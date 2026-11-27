@@ -5,10 +5,13 @@ import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
 import numpy as np
 
 from .data import load_measurements, select
-from .dipole import field, fit_moment
+from .dipole import field as dipole_field, fit_moment
+from .prism_analytic import field as prism_field, _rotation_matrix
+from .prism_fit import fit_magnetization
 from .metrics import calculate
 
 
@@ -34,31 +37,88 @@ def _magnet(magnets: dict, magnet_id: str) -> dict:
     center = np.asarray(item["center_m"], dtype=float)
     direction = np.asarray(item["moment_direction_global"], dtype=float)
     volume = float(item["volume_m3"])
-    if center.shape != (3,) or direction.shape != (3,) or not np.all(np.isfinite(center)):
-        raise ValueError(f"Invalid center or direction for magnet {magnet_id}")
-    if not np.all(np.isfinite(direction)) or np.linalg.norm(direction) == 0:
+    dimensions = np.asarray(item["dimensions_m"], dtype=float)
+    rotation = _rotation_matrix(item.get("rotation_global_from_local"))
+    if center.shape != (3,) or not np.all(np.isfinite(center)):
+        raise ValueError(f"Invalid center for magnet {magnet_id}")
+    if direction.shape != (3,) or not np.all(np.isfinite(direction)) or np.linalg.norm(direction) == 0:
         raise ValueError(f"Moment direction for magnet {magnet_id} must be finite and nonzero")
     if not np.isfinite(volume) or volume <= 0:
         raise ValueError(f"Volume for magnet {magnet_id} must be positive and finite")
-    return {"center_m": center, "direction": direction / np.linalg.norm(direction), "volume_m3": volume}
+    if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
+        raise ValueError(f"Dimensions for magnet {magnet_id} must be positive and finite")
+    if not np.isclose(float(np.prod(dimensions)), volume, rtol=1e-5, atol=0.0):
+        raise ValueError(
+            f"volume_m3 and product(dimensions_m) disagree for magnet {magnet_id}"
+        )
+    return {
+        "center_m": center,
+        "direction": direction / np.linalg.norm(direction),
+        "volume_m3": volume,
+        "dimensions_m": dimensions,
+        "rotation_global_from_local": rotation,
+    }
+
+
+def _predict(model: str, points: np.ndarray, spec: dict, params: dict) -> np.ndarray:
+    if model == "point_dipole":
+        return dipole_field(points, spec["center_m"], np.asarray(params["moment_Am2"]))
+    if model == "uniform_prism_exterior":
+        return prism_field(
+            points, spec["center_m"], spec["dimensions_m"],
+            np.asarray(params["magnetization_Am"]),
+            spec["rotation_global_from_local"],
+        )
+    raise ValueError(f"Unsupported model: {model}")
 
 
 def calibrate(data_path: str | Path, magnet_config_path: str | Path,
-              magnet_id: str) -> dict:
+              magnet_id: str, model: str = "point_dipole") -> dict:
+    if model not in {"point_dipole", "uniform_prism_exterior"}:
+        raise ValueError("model must be 'point_dipole' or 'uniform_prism_exterior'")
     data = load_measurements(data_path)
     subset = select(data, magnet_id, "calibration")
-    magnets = read_magnet_config(magnet_config_path)
-    spec = _magnet(magnets, magnet_id)
-    fit = fit_moment(subset["points_m"], subset["measured_B_T"],
-                     spec["center_m"], subset["sigma_B_T"])
-    predicted = fit["predicted_B_T"]
+    spec = _magnet(read_magnet_config(magnet_config_path), magnet_id)
+
+    if model == "point_dipole":
+        fit = fit_moment(subset["points_m"], subset["measured_B_T"],
+                         spec["center_m"], subset["sigma_B_T"])
+        predicted = fit["predicted_B_T"]
+        moment = np.asarray(fit["moment_Am2"])
+        fitted_parameters = 3
+        model_parameters = {
+            "moment_Am2": moment.tolist(),
+            "moment_magnitude_Am2": float(np.linalg.norm(moment)),
+        }
+    else:
+        fit = fit_magnetization(
+            subset["points_m"], subset["measured_B_T"], spec["center_m"],
+            spec["dimensions_m"], subset["sigma_B_T"],
+            spec["rotation_global_from_local"],
+        )
+        predicted = fit["predicted_B_T"]
+        magnetization = np.asarray(fit["magnetization_Am"])
+        fitted_parameters = 3
+        model_parameters = {
+            "magnetization_Am": magnetization.tolist(),
+            "magnetization_magnitude_Am": float(np.linalg.norm(magnetization)),
+            "moment_Am2": (magnetization * spec["volume_m3"]).tolist(),
+            "moment_magnitude_Am2": float(np.linalg.norm(magnetization) * spec["volume_m3"]),
+            "dimensions_m": spec["dimensions_m"].tolist(),
+            "rotation_global_from_local": spec["rotation_global_from_local"].tolist(),
+        }
+
     fit_metrics = calculate(subset["measured_B_T"], predicted,
-                            subset["sigma_B_T"], fitted_parameters=3)
+                            subset["sigma_B_T"], fitted_parameters=fitted_parameters)
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "evidence_status": "FITTED",
-        "model": "point_dipole",
-        "model_scope": "far-field baseline; not a finite-size magnet solver",
+        "model": model,
+        "model_scope": (
+            "Far-field point-dipole baseline."
+            if model == "point_dipole"
+            else "Exterior field of a uniformly magnetized rectangular prism; assumes uniform M."
+        ),
         "calibrated_magnet_id": magnet_id,
         "calibration_split": "calibration",
         "fit_timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -67,12 +127,15 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
         "fit_measurement_ids": subset["measurement_id"],
         "center_m": spec["center_m"].tolist(),
         "volume_m3": spec["volume_m3"],
-        "moment_Am2": fit["moment_Am2"],
-        "moment_magnitude_Am2": float(np.linalg.norm(fit["moment_Am2"])),
+        "magnet_dimensions_m": spec["dimensions_m"].tolist(),
+        "rotation_global_from_local": spec["rotation_global_from_local"].tolist(),
+        **model_parameters,
         "identifiability": {
             "design_matrix_rank": fit["rank"],
             "condition_number": fit["condition_number"],
             "singular_values": fit["singular_values"],
+            "parameter_covariance": fit.get("magnetization_covariance_A2m2"),
+            "covariance_interpretation": fit.get("covariance_interpretation"),
         },
         "calibration_fit_metrics": fit_metrics,
         "parameter_state": "FROZEN_AFTER_CALIBRATION",
@@ -83,19 +146,23 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
 def evaluate(data_path: str | Path, params_path: str | Path,
              magnet_id: str, split: str) -> dict:
     params = json.loads(Path(params_path).read_text(encoding="utf-8"))
-    if params.get("model") != "point_dipole":
+    model = params.get("model")
+    if model not in {"point_dipole", "uniform_prism_exterior"}:
         raise ValueError("Unsupported model in parameter file")
     if split == "calibration":
         raise ValueError("Evaluation command refuses calibration split; use validation or test")
     data = load_measurements(data_path)
     subset = select(data, magnet_id, split)
-    predicted = field(subset["points_m"], np.asarray(params["center_m"]),
-                      np.asarray(params["moment_Am2"]))
-    result_metrics = calculate(subset["measured_B_T"], predicted,
-                               subset["sigma_B_T"])
+    spec = {
+        "center_m": np.asarray(params["center_m"], dtype=float),
+        "dimensions_m": np.asarray(params.get("magnet_dimensions_m", params.get("dimensions_m")), dtype=float),
+        "rotation_global_from_local": _rotation_matrix(params.get("rotation_global_from_local")),
+    }
+    predicted = _predict(model, subset["points_m"], spec, params)
+    result_metrics = calculate(subset["measured_B_T"], predicted, subset["sigma_B_T"])
     return {
         "evidence_status": "VALIDATION_METRICS" if split == "validation" else "TEST_METRICS",
-        "model": params["model"],
+        "model": model,
         "parameter_source_magnet": params["calibrated_magnet_id"],
         "evaluated_magnet_id": magnet_id,
         "split": split,
@@ -111,33 +178,45 @@ def transfer(data_path: str | Path, params_path: str | Path,
              magnet_config_path: str | Path, target_magnet_id: str,
              mode: str, split: str = "test") -> dict:
     params = json.loads(Path(params_path).read_text(encoding="utf-8"))
-    if params.get("model") != "point_dipole":
+    model = params.get("model")
+    if model not in {"point_dipole", "uniform_prism_exterior"}:
         raise ValueError("Unsupported model in parameter file")
     if mode not in {"strict", "shared"}:
         raise ValueError("mode must be 'strict' or 'shared'")
     if split == "calibration":
         raise ValueError("Transfer evaluation cannot use calibration split")
-    magnets = read_magnet_config(magnet_config_path)
-    target = _magnet(magnets, target_magnet_id)
-    source_magnitude = float(params["moment_magnitude_Am2"])
-    if mode == "strict":
-        target_magnitude = source_magnitude
-        definition = "A moment magnitude unchanged; B center and direction are independent measured geometric inputs."
+    target = _magnet(read_magnet_config(magnet_config_path), target_magnet_id)
+
+    if model == "point_dipole":
+        source_magnitude = float(params["moment_magnitude_Am2"])
+        if mode == "strict":
+            target_magnitude = source_magnitude
+            definition = "A moment magnitude unchanged; B center and direction are independent geometric inputs."
+        else:
+            source_volume = float(params["volume_m3"])
+            target_magnitude = (source_magnitude / source_volume) * target["volume_m3"]
+            definition = "A effective magnetization held fixed; B measured volume, center and direction are inputs."
+        target_moment = target["direction"] * target_magnitude
+        predicted_params = {"moment_Am2": target_moment}
     else:
-        source_volume = float(params["volume_m3"])
-        if source_volume <= 0:
-            raise ValueError("Source magnet volume must be positive")
-        effective_magnetization_Am = source_magnitude / source_volume
-        target_magnitude = effective_magnetization_Am * target["volume_m3"]
-        definition = "A effective magnetization held fixed; B independently measured volume, center and direction are inputs."
-    target_moment = target["direction"] * target_magnitude
+        source_magnetization = np.asarray(params["magnetization_Am"], dtype=float)
+        source_magnitude = float(np.linalg.norm(source_magnetization))
+        source_moment_magnitude = source_magnitude * float(params["volume_m3"])
+        if mode == "strict":
+            target_magnetization_magnitude = source_moment_magnitude / target["volume_m3"]
+            definition = "A magnetic moment magnitude held fixed; B measured volume, center, dimensions, rotation and direction are inputs."
+        else:
+            target_magnetization_magnitude = source_magnitude
+            definition = "A magnetization magnitude held fixed; B measured center, dimensions, rotation and direction are inputs."
+        target_magnetization = target["direction"] * target_magnetization_magnitude
+        predicted_params = {"magnetization_Am": target_magnetization}
     data = load_measurements(data_path)
     subset = select(data, target_magnet_id, split)
-    predicted = field(subset["points_m"], target["center_m"], target_moment)
+    predicted = _predict(model, subset["points_m"], target, predicted_params)
     metrics = calculate(subset["measured_B_T"], predicted, subset["sigma_B_T"])
     return {
         "evidence_status": "TRANSFER_TEST_METRICS",
-        "model": params["model"],
+        "model": model,
         "source_magnet_id": params["calibrated_magnet_id"],
         "target_magnet_id": target_magnet_id,
         "transfer_mode": mode,
@@ -147,9 +226,12 @@ def transfer(data_path: str | Path, params_path: str | Path,
         "source_parameter_file_sha256": _sha256(params_path),
         "target_config_sha256": _sha256(magnet_config_path),
         "data_file_sha256": _sha256(data_path),
-        "predicted_moment_Am2": target_moment.tolist(),
+        "predicted_parameters": {
+            key: value.tolist() if isinstance(value, np.ndarray) else value
+            for key, value in predicted_params.items()
+        },
         "metrics": metrics,
-        "warning": "A transfer metric is only scientifically interpretable when B geometry/orientation and measurement coordinates were independently established."
+        "warning": "A transfer metric is interpretable only when B geometry, dimensions, orientation and measurement coordinates were independently established."
     }
 
 
