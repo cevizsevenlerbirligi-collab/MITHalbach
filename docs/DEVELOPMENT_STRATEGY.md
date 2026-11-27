@@ -10,7 +10,7 @@ Freeze the primary question and H1/H0/H2 hierarchy. Predeclare acceptance criter
 Declare SI units, global frame, probe sensing point and transforms. Preserve raw readings and hash raw/metadata files. Record instrument, axes, calibration state, temperature, background procedure and protocol version. Keep repeats until aggregation is justified. Derive uncertainty from actual device specifications, repeatability and positioning.
 
 ## Layer 2: physical forward models
-Dipole is the far-field baseline. The finite-prism solver assumes uniform magnetization and integrates magnetic surface charge over six faces. Verify quadrature convergence at actual sensor positions and check the far-field dipole limit. Compare models on identical held-out points. It does not automatically represent nonuniform magnetization, chamfers, temperature dependence or sensor volume averaging.
+The point dipole is the far-field baseline. The numerical finite-prism solver integrates magnetic surface charge over six faces using quadrature. A separate closed-form exterior solver uses the rectangular-prism geometry tensor Q and supports arbitrary uniform magnetization and source orientation. Compare the two independently implemented methods over off-symmetry points and test tensor symmetry, trace-free identity, rotation covariance and the far-field dipole limit. The analytic solver rejects interior and detected surface/edge-singular points. Both prism models assume uniform magnetization and do not automatically represent nonuniform material state, chamfers, temperature dependence or sensor volume averaging.
 
 ## Layer 3: parameter estimation
 Start with a low-parameter identifiable fit. Keep center, dimensions, orientation and sensor transforms independently measured unless identifiability analysis justifies fitting them. Inspect rank, singular values, condition number and residual structure before expanding parameters.
@@ -27,5 +27,5 @@ Lock geometry, target/leakage regions, weights and baseline before optimization.
 ## Layer 7: reproducibility
 Every run records code commit, config/input hashes, model, parameters and timestamp. Preserve failed runs and protocol deviations. No novelty claims without systematic literature review.
 
-## v0.2 increment
-Introduces a quadrature-based finite-prism forward model and raw-file provenance metadata. It does not complete covariance-aware fitting, physical calibration/transfer, two-magnet validation or Halbach optimization.
+## v0.2 scientific hardening increment
+Adds a closed-form exterior cuboid model and retains the quadrature solver as a second numerical implementation for cross-method checks. Agreement is software evidence only, not experimental validation. See docs/RESEARCH_REFERENCES.md.
