@@ -17,10 +17,14 @@
 - [ ] Covariance-aware fitting and prediction uncertainty.
 
 ## v0.3 calibration and model comparison
-- [ ] Model-selectable calibration workflow.
-- [ ] Finite-prism parameter identifiability and covariance.
+- [x] Model-selectable calibration workflow: point dipole or uniform rectangular prism.
+- [x] Linear weighted least-squares fit of global prism magnetization.
+- [x] Rank, singular-value and condition-number diagnostics.
+- [x] Conditional parameter covariance when component standard uncertainties are supplied.
+- [x] Frozen-parameter A evaluation and B no-refit transfer for finite-prism model.
 - [ ] Residual maps and distance-dependent error analysis.
-- [ ] Frozen-parameter A validation and B no-refit transfer for finite-prism model.
+- [ ] Predeclared model-comparison criteria tied to measured uncertainty.
+- [ ] Full CI pass on the integrated workflow changes.
 
 ## v0.4 experimental validation
 - [ ] Real A/B specimen metadata and Hall-probe data.
@@ -42,3 +46,6 @@
 
 ## Explicit non-goals
 No invented measurements, unsupported novelty claims, Halbach optimization before single-/two-magnet gates, or tuning on test data.
+
+## Evidence boundary
+The v0.3 implementation and synthetic tests establish software functionality only. They do not validate the uniform-magnetization assumption for any physical specimen.
