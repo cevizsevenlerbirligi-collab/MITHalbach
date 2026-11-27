@@ -8,37 +8,52 @@ The formula is evaluated in the prism-local frame, then rotated to global.
 Only exterior points are supported. Singular edge/vertex alignments are rejected.
 """
 from __future__ import annotations
+
 import numpy as np
+
 from .dipole import MU0
+
 
 def _rotation_matrix(value):
     if value is None:
         return np.eye(3)
-    r = np.asarray(value, dtype=float)
-    if r.shape != (3, 3) or not np.all(np.isfinite(r)):
+    rotation = np.asarray(value, dtype=float)
+    if rotation.shape != (3, 3) or not np.all(np.isfinite(rotation)):
         raise ValueError("rotation must be a finite 3x3 matrix")
-    if not np.allclose(r.T @ r, np.eye(3), atol=1e-8) or not np.isclose(np.linalg.det(r), 1.0, atol=1e-8):
+    if (not np.allclose(rotation.T @ rotation, np.eye(3), atol=1e-8)
+            or not np.isclose(np.linalg.det(rotation), 1.0, atol=1e-8)):
         raise ValueError("rotation must be a proper orthonormal matrix")
-    return r
+    return rotation
+
 
 def geometry_tensor(point_local_m, dimensions_m):
     """Return dimensionless 3x3 prism geometry tensor Q at one exterior point."""
-    p = np.asarray(point_local_m, dtype=float)
-    d = np.asarray(dimensions_m, dtype=float)
-    if p.shape != (3,) or not np.all(np.isfinite(p)):
+    point = np.asarray(point_local_m, dtype=float)
+    dimensions = np.asarray(dimensions_m, dtype=float)
+    if point.shape != (3,) or not np.all(np.isfinite(point)):
         raise ValueError("point_local_m must be a finite 3-vector")
-    if d.shape != (3,) or not np.all(np.isfinite(d)) or np.any(d <= 0):
+    if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError("dimensions_m must contain three positive finite lengths")
-    half = d / 2.0
-    tol = 1e-12 * max(float(np.max(d)), 1.0)
-    if np.all(np.abs(p) < half - tol):
+    half = dimensions / 2.0
+    tol = 1e-12 * max(float(np.max(dimensions)), 1.0)
+    if np.all(np.abs(point) < half - tol):
         raise ValueError("Closed-form exterior solver does not accept interior points")
-    if np.any(np.isclose(np.abs(p), half, rtol=0.0, atol=tol) &
-              (np.abs(p) <= half + tol)):
+
+    # Reject only points lying on the finite face rectangle, including its edges.
+    on_surface = False
+    for axis in range(3):
+        other_axes = [index for index in range(3) if index != axis]
+        on_face_plane = abs(abs(point[axis]) - half[axis]) <= tol
+        inside_face_bounds = all(abs(point[index]) <= half[index] + tol
+                                 for index in other_axes)
+        if on_face_plane and inside_face_bounds:
+            on_surface = True
+            break
+    if on_surface:
         raise ValueError("Field on prism surface is unsupported")
 
     # r[axis, endpoint] = observation coordinate - corresponding prism face.
-    r = np.column_stack((p + half, p - half))
+    r = np.column_stack((point + half, point - half))
     q = np.zeros((3, 3), dtype=float)
     cyclic = ((1, 2), (2, 0), (0, 1))
 
@@ -81,26 +96,29 @@ def geometry_tensor(point_local_m, dimensions_m):
             q[i, j] = -total
     return q
 
+
 def field(points_global_m, center_global_m, dimensions_m, magnetization_global_Am,
           rotation_global_from_local=None):
     """Return exterior B [T] for a uniformly magnetized rectangular prism."""
     points = np.asarray(points_global_m, dtype=float)
     center = np.asarray(center_global_m, dtype=float)
-    dims = np.asarray(dimensions_m, dtype=float)
+    dimensions = np.asarray(dimensions_m, dtype=float)
     magnetization = np.asarray(magnetization_global_Am, dtype=float)
     if points.ndim != 2 or points.shape[1] != 3 or not np.all(np.isfinite(points)):
         raise ValueError("points_global_m must be finite with shape (N,3)")
     if center.shape != (3,) or not np.all(np.isfinite(center)):
         raise ValueError("center_global_m must be a finite 3-vector")
-    if dims.shape != (3,) or not np.all(np.isfinite(dims)) or np.any(dims <= 0):
+    if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError("dimensions_m must be three positive finite lengths")
     if magnetization.shape != (3,) or not np.all(np.isfinite(magnetization)):
         raise ValueError("magnetization_global_Am must be a finite 3-vector")
     rotation = _rotation_matrix(rotation_global_from_local)
     local_points = (points - center) @ rotation
-    local_m = rotation.T @ magnetization
+    local_magnetization = rotation.T @ magnetization
     result = np.empty((len(points), 3), dtype=float)
     for index, point in enumerate(local_points):
-        q = geometry_tensor(point, dims)
-        result[index] = (MU0 / (4.0 * np.pi)) * (rotation @ q @ local_m)
+        q = geometry_tensor(point, dimensions)
+        result[index] = (MU0 / (4.0 * np.pi)) * (
+            rotation @ q @ local_magnetization
+        )
     return result
