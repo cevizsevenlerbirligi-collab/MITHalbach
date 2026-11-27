@@ -42,7 +42,7 @@ class MetricsTests(unittest.TestCase):
 
     def test_uncertainty_metrics_present(self):
         measured = np.ones((4, 3)) * 1e-3
-        predicted = measured + 1e-5
+        predicted = measured + 5e-6
         sigma = np.ones((4, 3)) * 1e-5
         result = calculate(measured, predicted, sigma)
         self.assertIn("reduced_chi_square", result["uncertainty_diagnostics"])
