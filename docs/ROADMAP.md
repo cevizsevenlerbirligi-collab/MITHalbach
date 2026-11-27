@@ -22,9 +22,9 @@
 - [x] Rank, singular-value and condition-number diagnostics.
 - [x] Conditional parameter covariance when component standard uncertainties are supplied.
 - [x] Frozen-parameter A evaluation and B no-refit transfer for finite-prism model.
+- [x] Synthetic end-to-end workflow tests and full CI pass (33 tests).
 - [ ] Residual maps and distance-dependent error analysis.
 - [ ] Predeclared model-comparison criteria tied to measured uncertainty.
-- [ ] Full CI pass on the integrated workflow changes.
 
 ## v0.4 experimental validation
 - [ ] Real A/B specimen metadata and Hall-probe data.
