@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "evidence_status": "PLANNED_PLACEHOLDER",
+  "warning": "Replace all values with independently measured specimen properties before scientific use. These are not verified magnet data.",
+  "magnets": {
+    "A": {
+      "center_m": [0.0, 0.0, 0.0],
+      "volume_m3": 1e-6,
+      "moment_direction_global": [0.0, 0.0, 1.0],
+      "dimensions_m": [0.01, 0.01, 0.01],
+      "nominal_material_note": "N52 was discussed in preliminary design only; actual grade/remanence not verified."
+    },
+    "B": {
+      "center_m": [0.0, 0.0, 0.0],
+      "volume_m3": 1e-6,
+      "moment_direction_global": [0.0, 0.0, 1.0],
+      "dimensions_m": [0.01, 0.01, 0.01],
+      "nominal_material_note": "Placeholder only. Measure this specimen independently."
+    }
+  }
+}
