@@ -1,10 +1,10 @@
 # MITHalbach
 ## Permanent-magnet field calibration, transferability and Halbach application
 
-**Release increment:** MAE v0.2  
+**Release increment:** MAE v0.2 development  
 **Evidence status:** research design + software prototype. No physical validation is claimed.
 
-MITHalbach asks whether a low-parameter physical field model calibrated on real magnet A predicts held-out A measurements and transfers to magnet B without refitting, within actual measurement-system uncertainty. Multi-magnet and variable-angle Halbach work are downstream applications.
+MITHalbach asks whether a low-parameter physical field model calibrated on real magnet A predicts held-out A measurements and transfers to magnet B without refitting, within the actual measurement-system uncertainty. Multi-magnet and variable-angle Halbach work are downstream applications.
 
 ## Scientific sequence
 1. Characterize measurement system, specimens and coordinate frames.
@@ -12,12 +12,13 @@ MITHalbach asks whether a low-parameter physical field model calibrated on real 
 3. Validate A on untouched positions.
 4. Transfer frozen parameters to B without refitting.
 5. Validate two-magnet vector superposition.
-6. Only then apply the model to Halbach geometry and optimization.
+6. Only then apply the validated model to Halbach geometry and optimization.
 
 ## Models
 - Point dipole: analytical far-field baseline.
-- Uniform rectangular prism: finite-size model using magnetic surface-charge integration over six faces with Gauss-Legendre quadrature. Numerical, not closed-form. Check convergence for actual geometry and observation grid.
-- The prism model assumes uniform magnetization; nonuniform material state, chamfers, sensor averaging and temperature dependence are not included automatically.
+- Rectangular prism, closed form: exterior vector field from the published geometry-tensor formulation; supports arbitrary uniform magnetization and prism orientation.
+- Rectangular prism, numerical reference: six-face magnetic surface-charge integration with Gauss-Legendre quadrature. It is used for cross-method checks and convergence diagnostics.
+- Both prism methods assume uniform magnetization. Nonuniform material state, chamfers, sensor averaging and temperature dependence are not included automatically. The closed-form implementation rejects interior and detected singular edge/surface points.
 
 ## Provenance
 Metadata validation and SHA-256 manifests register raw-file identity. A checksum does not establish measurement accuracy or authenticity.
@@ -30,6 +31,6 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-Unit tests use synthetic inputs and establish software behavior only. No synthetic output is experimental evidence. B parameters are never refitted. Halbach optimization remains blocked until earlier validation gates pass.
+Unit tests use synthetic inputs and establish software behavior only. Cross-method agreement is a numerical implementation check, not experimental validation. No synthetic output is experimental evidence. B parameters are never refitted. Halbach optimization remains blocked until earlier validation gates pass.
 
-See docs/DEVELOPMENT_STRATEGY.md, docs/RESEARCH_PROTOCOL.md, docs/METRICS.md and docs/ROADMAP.md.
+See docs/DEVELOPMENT_STRATEGY.md, docs/RESEARCH_PROTOCOL.md, docs/METRICS.md, docs/ROADMAP.md and docs/RESEARCH_REFERENCES.md.
