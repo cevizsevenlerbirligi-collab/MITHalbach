@@ -1,0 +1,21 @@
+# Measurement data dictionary
+
+The CSV template is `data/templates/measurements_template.csv`.
+
+| Column | Required | Unit / allowed values | Meaning |
+|---|---:|---|---|
+| measurement_id | yes | unique text | Stable identifier for this reading |
+| magnet_id | yes | text | Physical specimen identity, e.g. A or B |
+| split | yes | calibration / validation / test | Preassigned data role |
+| x_m, y_m, z_m | yes | m | Probe sensing-point coordinates in the declared global frame |
+| bx_T, by_T, bz_T | yes | T | Measured field vector in the same frame |
+| sigma_bx_T, sigma_by_T, sigma_bz_T | optional, all-or-none | T, positive | Standard uncertainty of each measured component |
+
+## Rules
+- One row represents one reading at one position. Repeated readings have distinct measurement_id values and a shared repeat/group identifier should be added in a future schema revision if needed.
+- Coordinates refer to the effective sensing location, not automatically the outside of the probe housing.
+- Background subtraction must be documented and applied consistently before rows are marked ready for model comparison.
+- Do not combine readings with different coordinate transforms without recording the transform.
+- Empty template values are not zero-valued measurements.
+- Do not put synthetic data in the raw measurement directory.
+- v0.1 requires all six field/position columns and treats uncertainty columns as optional but requires all three if any are supplied.
