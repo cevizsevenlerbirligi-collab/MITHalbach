@@ -1,0 +1,58 @@
+"""Command-line interface for the MITHalbach Analysis Engine."""
+from __future__ import annotations
+
+import argparse
+import sys
+
+from .workflow import calibrate, evaluate, transfer, write_json
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="mithalbach", description="MITHalbach Analysis Engine")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    fit = commands.add_parser("fit", help="Fit dipole moment using calibration rows only")
+    fit.add_argument("--data", required=True)
+    fit.add_argument("--magnet-config", required=True)
+    fit.add_argument("--magnet-id", required=True)
+    fit.add_argument("--out", required=True)
+
+    ev = commands.add_parser("evaluate", help="Evaluate frozen parameters on validation/test rows")
+    ev.add_argument("--data", required=True)
+    ev.add_argument("--params", required=True)
+    ev.add_argument("--magnet-id", required=True)
+    ev.add_argument("--split", choices=("validation", "test"), required=True)
+    ev.add_argument("--out", required=True)
+
+    tr = commands.add_parser("transfer", help="Evaluate A parameters on B without refitting")
+    tr.add_argument("--data", required=True)
+    tr.add_argument("--params", required=True)
+    tr.add_argument("--magnet-config", required=True)
+    tr.add_argument("--target-magnet-id", required=True)
+    tr.add_argument("--mode", choices=("strict", "shared"), required=True)
+    tr.add_argument("--split", choices=("validation", "test"), default="test")
+    tr.add_argument("--out", required=True)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "fit":
+            result = calibrate(args.data, args.magnet_config, args.magnet_id)
+        elif args.command == "evaluate":
+            result = evaluate(args.data, args.params, args.magnet_id, args.split)
+        else:
+            result = transfer(args.data, args.params, args.magnet_config,
+                              args.target_magnet_id, args.mode, args.split)
+        write_json(result, args.out)
+        print(f"Wrote {args.out}")
+        print(f"Evidence status: {result['evidence_status']}")
+        return 0
+    except (ValueError, KeyError, OSError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
