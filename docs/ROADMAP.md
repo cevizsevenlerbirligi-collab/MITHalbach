@@ -5,16 +5,20 @@
 
 ## v0.2 measurement integrity + finite-prism model
 - [x] Raw-file SHA-256 manifest and minimum metadata validation.
-- [x] Uniformly magnetized rectangular-prism surface-charge solver.
-- [x] Quadrature-order convergence diagnostic.
+- [x] Uniformly magnetized rectangular-prism surface-charge quadrature solver.
+- [x] Closed-form exterior rectangular-prism geometry-tensor solver.
+- [x] Cross-method comparison tests at generic exterior points.
+- [x] Geometry-tensor symmetry and trace-free tests.
+- [x] Magnetization linearity and rotation-covariance tests.
 - [x] Far-field dipole-limit regression test.
-- [ ] Independent cross-check against trusted analytical/reference implementation.
+- [ ] Additional stress tests near faces/edges and high aspect ratios.
+- [ ] Independent third-party implementation or FEM cross-check.
 - [ ] Actual sensor/fixture/specimen uncertainty budget.
 - [ ] Covariance-aware fitting and prediction uncertainty.
 
 ## v0.3 calibration and model comparison
 - [ ] Model-selectable calibration workflow.
-- [ ] Finite-prism identifiability and covariance.
+- [ ] Finite-prism parameter identifiability and covariance.
 - [ ] Residual maps and distance-dependent error analysis.
 - [ ] Frozen-parameter A validation and B no-refit transfer for finite-prism model.
 
@@ -29,9 +33,9 @@
 - [ ] Diagnose registration, fixture, background and specimen-state discrepancies.
 
 ## v0.6 Halbach application
-- [ ] Lock geometry and target/leakage volumes.
+- [ ] Lock final geometry and target/leakage volumes.
 - [ ] Multi-magnet vector field engine.
-- [ ] Baseline angle pattern and constraints.
+- [ ] Baseline angle pattern and physical constraints.
 - [ ] Target, leakage, homogeneity, direction, gradient and tolerance metrics.
 - [ ] Pareto optimization and tolerance analysis.
 - [ ] Experimental validation of selected configurations.
