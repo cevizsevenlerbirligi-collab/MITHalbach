@@ -11,10 +11,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mithalbach", description="MITHalbach Analysis Engine")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    fit = commands.add_parser("fit", help="Fit dipole moment using calibration rows only")
+    fit = commands.add_parser("fit", help="Fit calibration rows using a selected field model")
     fit.add_argument("--data", required=True)
     fit.add_argument("--magnet-config", required=True)
     fit.add_argument("--magnet-id", required=True)
+    fit.add_argument("--model", choices=("point_dipole", "uniform_prism_exterior"),
+                     default="point_dipole")
     fit.add_argument("--out", required=True)
 
     ev = commands.add_parser("evaluate", help="Evaluate frozen parameters on validation/test rows")
@@ -39,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "fit":
-            result = calibrate(args.data, args.magnet_config, args.magnet_id)
+            result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split)
         else:
