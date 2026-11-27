@@ -37,7 +37,8 @@ def _magnet(magnets: dict, magnet_id: str) -> dict:
     center = np.asarray(item["center_m"], dtype=float)
     direction = np.asarray(item["moment_direction_global"], dtype=float)
     volume = float(item["volume_m3"])
-    dimensions = np.asarray(item["dimensions_m"], dtype=float)
+    raw_dimensions = item.get("dimensions_m")
+    dimensions = None if raw_dimensions is None else np.asarray(raw_dimensions, dtype=float)
     rotation = _rotation_matrix(item.get("rotation_global_from_local"))
     if center.shape != (3,) or not np.all(np.isfinite(center)):
         raise ValueError(f"Invalid center for magnet {magnet_id}")
@@ -45,12 +46,13 @@ def _magnet(magnets: dict, magnet_id: str) -> dict:
         raise ValueError(f"Moment direction for magnet {magnet_id} must be finite and nonzero")
     if not np.isfinite(volume) or volume <= 0:
         raise ValueError(f"Volume for magnet {magnet_id} must be positive and finite")
-    if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
-        raise ValueError(f"Dimensions for magnet {magnet_id} must be positive and finite")
-    if not np.isclose(float(np.prod(dimensions)), volume, rtol=1e-5, atol=0.0):
-        raise ValueError(
-            f"volume_m3 and product(dimensions_m) disagree for magnet {magnet_id}"
-        )
+    if dimensions is not None:
+        if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
+            raise ValueError(f"Dimensions for magnet {magnet_id} must be positive and finite")
+        if not np.isclose(float(np.prod(dimensions)), volume, rtol=1e-5, atol=0.0):
+            raise ValueError(
+                f"volume_m3 and product(dimensions_m) disagree for magnet {magnet_id}"
+            )
     return {
         "center_m": center,
         "direction": direction / np.linalg.norm(direction),
@@ -60,10 +62,19 @@ def _magnet(magnets: dict, magnet_id: str) -> dict:
     }
 
 
+def _require_prism_geometry(spec: dict, magnet_id: str) -> None:
+    if spec["dimensions_m"] is None:
+        raise ValueError(
+            f"Finite-prism model requires dimensions_m for magnet {magnet_id}"
+        )
+
+
 def _predict(model: str, points: np.ndarray, spec: dict, params: dict) -> np.ndarray:
     if model == "point_dipole":
         return dipole_field(points, spec["center_m"], np.asarray(params["moment_Am2"]))
     if model == "uniform_prism_exterior":
+        if spec["dimensions_m"] is None:
+            raise ValueError("Finite-prism prediction requires magnet dimensions")
         return prism_field(
             points, spec["center_m"], spec["dimensions_m"],
             np.asarray(params["magnetization_Am"]),
@@ -91,6 +102,7 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
             "moment_magnitude_Am2": float(np.linalg.norm(moment)),
         }
     else:
+        _require_prism_geometry(spec, magnet_id)
         fit = fit_magnetization(
             subset["points_m"], subset["measured_B_T"], spec["center_m"],
             spec["dimensions_m"], subset["sigma_B_T"],
@@ -127,7 +139,9 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
         "fit_measurement_ids": subset["measurement_id"],
         "center_m": spec["center_m"].tolist(),
         "volume_m3": spec["volume_m3"],
-        "magnet_dimensions_m": spec["dimensions_m"].tolist(),
+        "magnet_dimensions_m": (
+            spec["dimensions_m"].tolist() if spec["dimensions_m"] is not None else None
+        ),
         "rotation_global_from_local": spec["rotation_global_from_local"].tolist(),
         **model_parameters,
         "identifiability": {
@@ -153,9 +167,10 @@ def evaluate(data_path: str | Path, params_path: str | Path,
         raise ValueError("Evaluation command refuses calibration split; use validation or test")
     data = load_measurements(data_path)
     subset = select(data, magnet_id, split)
+    raw_dimensions = params.get("magnet_dimensions_m", params.get("dimensions_m"))
     spec = {
         "center_m": np.asarray(params["center_m"], dtype=float),
-        "dimensions_m": np.asarray(params.get("magnet_dimensions_m", params.get("dimensions_m")), dtype=float),
+        "dimensions_m": None if raw_dimensions is None else np.asarray(raw_dimensions, dtype=float),
         "rotation_global_from_local": _rotation_matrix(params.get("rotation_global_from_local")),
     }
     predicted = _predict(model, subset["points_m"], spec, params)
@@ -199,6 +214,7 @@ def transfer(data_path: str | Path, params_path: str | Path,
         target_moment = target["direction"] * target_magnitude
         predicted_params = {"moment_Am2": target_moment}
     else:
+        _require_prism_geometry(target, target_magnet_id)
         source_magnetization = np.asarray(params["magnetization_Am"], dtype=float)
         source_magnitude = float(np.linalg.norm(source_magnetization))
         source_moment_magnitude = source_magnitude * float(params["volume_m3"])
