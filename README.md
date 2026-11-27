@@ -43,22 +43,22 @@ A gate is not passed merely because code executes. Each gate needs actual measur
 
 ## Physical model baseline
 
-For a point dipole with moment vector \\(\\mathbf m\\), centered at \\(\\mathbf r_0\\), at an observation point \\(\\mathbf r\\):
+For a point dipole with moment vector \(\mathbf m\), centered at \(\mathbf r_0\), at an observation point \(\mathbf r\):
 
-\\[
-\\mathbf B(\\mathbf r)=\\frac{\\mu_0}{4\\pi R^3}
-\\left[3(\\mathbf m\\cdot\\hat{\\mathbf R})\\hat{\\mathbf R}-\\mathbf m\\right],
-\\quad \\mathbf R=\\mathbf r-\\mathbf r_0.
-\\]
+\[
+\mathbf B(\mathbf r)=\frac{\mu_0}{4\pi R^3}
+\left[3(\mathbf m\cdot\hat{\mathbf R})\hat{\mathbf R}-\mathbf m\right],
+\quad \mathbf R=\mathbf r-\mathbf r_0.
+\]
 
-The dipole is a baseline, especially at distances large relative to magnet dimensions. It is not assumed valid in the near field. The dimensionless ratio \\(L/R\\) and measured residuals should be used to describe its domain of validity; a rule such as `R > 3L` is only a rough planning heuristic, not a universal guarantee.
+The dipole is a baseline, especially at distances large relative to magnet dimensions. It is not assumed valid in the near field. The dimensionless ratio \(L/R\) and measured residuals should be used to describe its domain of validity; a rule such as `R > 3L` is only a rough planning heuristic, not a universal guarantee.
 
 For a uniformly magnetized finite body, a volume representation is:
 
-\\[
-\\mathbf B(\\mathbf r)=\\frac{\\mu_0}{4\\pi}
-\\int_{V'}\\frac{3[\\mathbf M(\\mathbf r')\\cdot\\hat{\\mathbf R}]\\hat{\\mathbf R}-\\mathbf M(\\mathbf r')}{R^3}\\,dV'.
-\\]
+\[
+\mathbf B(\mathbf r)=\frac{\mu_0}{4\pi}
+\int_{V'}\frac{3[\mathbf M(\mathbf r')\cdot\hat{\mathbf R}]\hat{\mathbf R}-\mathbf M(\mathbf r')}{R^3}\,dV'.
+\]
 
 Possible implementations include a verified rectangular-prism closed form, equivalent surface-charge integration, or converged numerical volume integration. Any numerical integration must include mesh-convergence tests and an independent cross-check. This repository's first executable model is the dipole baseline only; the finite-size solver is explicitly pending.
 
@@ -75,16 +75,16 @@ Possible implementations include a verified rectangular-prism closed form, equiv
 
 ## Core metrics
 
-For residual vectors \\(\\mathbf e_i=\\mathbf B_{pred,i}-\\mathbf B_{meas,i}\\):
+For residual vectors \(\mathbf e_i=\mathbf B_{pred,i}-\mathbf B_{meas,i}\):
 
-- **Vector RMSE:** \\(\\sqrt{N^{-1}\\sum_i\\|\\mathbf e_i\\|^2}\\), tesla.
-- **Component RMSE / MAE / bias:** reported separately for \\(B_x,B_y,B_z\\).
-- **Vector MAE:** mean of \\(\\|\\mathbf e_i\\|\\).
+- **Vector RMSE:** \(\sqrt{N^{-1}\sum_i\|\mathbf e_i\|^2}\), tesla.
+- **Component RMSE / MAE / bias:** reported separately for \(B_x,B_y,B_z\).
+- **Vector MAE:** mean of \(\|\mathbf e_i\|\).
 - **Maximum component error:** detects worst component deviation.
 - **NRMSE:** vector RMSE divided by the measured field-magnitude range; undefined if the range is zero.
 - **Angular error:** angle between measured and predicted vectors, excluding points below a documented magnitude floor.
 - **Uncertainty-normalized residual:** component residual divided by its stated standard uncertainty.
-- **Reduced chi-square:** \\(\\chi^2_\\nu=\\sum(e_{ij}/\\sigma_{ij})^2/\\nu\\), only meaningful when uncertainty inputs and degrees of freedom are justified.
+- **Reduced chi-square:** \(\chi^2_\nu=\sum(e_{ij}/\sigma_{ij})^2/\nu\), only meaningful when uncertainty inputs and degrees of freedom are justified.
 - **1σ / 2σ coverage:** fraction of components whose standardized residual magnitude is within 1 / 2. This is diagnostic, not a stand-alone proof of model adequacy.
 
 For transfer, report A held-out error and B no-refit error side by side. Also report their difference and normalized/uncertainty-aware metrics. A raw error difference alone can mislead if field scales or uncertainties differ.
@@ -92,7 +92,7 @@ For transfer, report A held-out error and B no-refit error side by side. Also re
 ## Transfer protocols
 
 1. **Strict moment transfer:** carry the calibrated moment magnitude from A unchanged; use B's independently measured orientation and center as geometric inputs. No parameter optimization on B.
-2. **Shared-model physical-input transfer:** carry the calibrated effective magnetization \\(M_{eff}=|m_A|/V_A\\); multiply by B's independently measured volume and use B's independently measured orientation and center. No parameter optimization on B.
+2. **Shared-model physical-input transfer:** carry the calibrated effective magnetization \(M_{eff}=|m_A|/V_A\); multiply by B's independently measured volume and use B's independently measured orientation and center. No parameter optimization on B.
 
 These answer different questions and must be reported separately. The first tests direct moment transfer; the second tests model transfer when independently measured physical inputs are supplied. If the actual material state differs, the shared-input assumption may fail and must be discussed, not silently corrected by fitting B.
 
@@ -100,28 +100,28 @@ These answer different questions and must be reported separately. The first test
 
 Under the applicable linear-field assumptions:
 
-\\[
-\\mathbf B_{1+2}(\\mathbf r)=\\mathbf B_1(\\mathbf r)+\\mathbf B_2(\\mathbf r).
-\\]
+\[
+\mathbf B_{1+2}(\mathbf r)=\mathbf B_1(\mathbf r)+\mathbf B_2(\mathbf r).
+\]
 
 Measure each magnet alone and then both together in the same coordinate system and geometry. Define the interaction/consistency residual:
 
-\\[
-\\Delta\\mathbf B(\\mathbf r)=\\mathbf B_{meas,1+2}(\\mathbf r)-
-[\\mathbf B_{meas,1}(\\mathbf r)+\\mathbf B_{meas,2}(\\mathbf r)].
-\\]
+\[
+\Delta\mathbf B(\mathbf r)=\mathbf B_{meas,1+2}(\mathbf r)-
+[\mathbf B_{meas,1}(\mathbf r)+\mathbf B_{meas,2}(\mathbf r)].
+\]
 
 A nonzero residual does not automatically falsify superposition. Investigate remanence/operating-point changes, fixture displacement, coordinate errors, sensor drift and model assumptions.
 
 ## Halbach preliminary design (not validated)
 
-An earlier pre-design considered two coaxial parallel rings with 8 cubic magnets per ring (16 total), nominal cube dimensions 10×10×10 mm, ring radius about 40 mm and axial ring-center separation about 60 mm. Each magnet orientation \\(\\theta_i\\) is an optimization variable. These are planning values only, not a final or experimentally validated geometry. Nominal N52 \\(B_r\\approx1.45\\,T\\), volume \\(10^{-6}\\,m^3\\), and moment \\(m\\approx1.15\\,A\\cdot m^2\\) are theoretical estimates, not measured specimen properties.
+An earlier pre-design considered two coaxial parallel rings with 8 cubic magnets per ring (16 total), nominal cube dimensions 10×10×10 mm, ring radius about 40 mm and axial ring-center separation about 60 mm. Each magnet orientation \(\theta_i\) is an optimization variable. These are planning values only, not a final or experimentally validated geometry. Nominal N52 \(B_r\approx1.45\,T\), volume \(10^{-6}\,m^3\), and moment \(m\approx1.15\,A\cdot m^2\) are theoretical estimates, not measured specimen properties.
 
 Candidate Halbach metrics:
-- target-region mean field \\(\\langle|B|\\rangle_t\\);
-- leakage-region mean field \\(\\langle|B|\\rangle_l\\);
-- focus ratio \\(\\eta=\\int_{V_t}|B|dV/\\int_{V_l}|B|dV\\), with both volumes explicitly defined;
-- relative magnitude inhomogeneity \\(H_{rel}=\\sigma_{|B|,t}/\\langle|B|\\rangle_t\\);
+- target-region mean field \(\langle|B|\rangle_t\);
+- leakage-region mean field \(\langle|B|\rangle_l\);
+- focus ratio \(\eta=\int_{V_t}|B|dV/\int_{V_l}|B|dV\), with both volumes explicitly defined;
+- relative magnitude inhomogeneity \(H_{rel}=\sigma_{|B|,t}/\langle|B|\rangle_t\);
 - vector-direction variation, reported separately from magnitude homogeneity;
 - field gradient, with numerical differentiation/noise sensitivity documented;
 - sensitivity to angle, position and assembly tolerances.
@@ -154,7 +154,7 @@ It does **not** yet implement the finite-prism solver, raw instrument acquisitio
 
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python -m unittest discover -s tests -v
