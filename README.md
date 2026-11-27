@@ -17,7 +17,7 @@ MITHalbach asks whether a low-parameter physical field model calibrated on real 
 ## Models
 - Point dipole: analytical far-field baseline.
 - Rectangular prism, closed form: exterior vector field from the published geometry-tensor formulation; supports arbitrary uniform magnetization and prism orientation.
-- Rectangular prism, numerical reference: six-face magnetic surface-charge integration with Gauss-Legendre quadrature. It is used for cross-method checks and convergence diagnostics.
+- Rectangular prism, numerical reference: six-face magnetic surface-charge integration with Gauss-Legendre quadrature. Used for cross-method checks and convergence diagnostics.
 - Both prism methods assume uniform magnetization. Nonuniform material state, chamfers, sensor averaging and temperature dependence are not included automatically. The closed-form implementation rejects interior and detected singular edge/surface points.
 
 ## Provenance
@@ -26,7 +26,10 @@ Metadata validation and SHA-256 manifests register raw-file identity. A checksum
 ## Install and test
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows PowerShell:
+.venv\\Scripts\\Activate.ps1
+# macOS / Linux:
+source .venv/bin/activate
 python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
