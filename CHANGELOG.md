@@ -1,7 +1,15 @@
 # Changelog
 
-## 2026-11-27
-- Initialized the research specification and MITHalbach Analysis Engine (MAE) v0.1 foundation.
-- Added dipole baseline calibration, held-out evaluation, uncertainty diagnostics and no-refit transfer workflows.
-- Explicitly marked finite-size solver, multi-magnet workflow and Halbach optimizer as pending.
-- No experimental data or physical validation results were added.
+## 0.2.0
+- Added a numerical uniformly magnetized rectangular-prism field solver based on six-face magnetic surface-charge integration.
+- Added quadrature-order convergence diagnostics.
+- Added experiment metadata validation and SHA-256 raw/metadata manifests.
+- Added regression tests for far-field dipole behavior, finite center field, surface handling and provenance.
+- Expanded the layered scientific development strategy and roadmap.
+- No physical validation is claimed. The prism solver still requires an independent trusted-reference cross-check.
+
+## 0.1.0
+- Added research question, hypotheses and staged validation protocol.
+- Added point-dipole field and moment calibration.
+- Added frozen validation and strict/shared no-refit transfer.
+- Added vector-field metrics, uncertainty diagnostics and synthetic tests.
