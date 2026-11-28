@@ -50,9 +50,9 @@
 - [x] Optional multi-resolution finalist verification for both baseline and candidate, with adjacent-level metric convergence diagnostics.
 - [ ] Additional continuous-domain, mechanical, thermal and material constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (151-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (153-test CI pass).
 - [x] Seeded Monte Carlo lower-tail robust angle optimization (P05 focus ratio, P95 homogeneity/direction), paired common random numbers, minimum valid-fraction and per-metric coverage gates; integrated into config workflow.
-- [x] Seeded differential-evolution population search (DE/rand/1/bin) with periodic angle wrapping, configurable population/generations and deterministic tests (151-test CI pass); treated as a global-search heuristic, not a proof of global optimality.
+- [x] Seeded differential-evolution population search (DE/rand/1/bin) with periodic angle wrapping, configurable population/generations and deterministic tests (153-test CI pass); treated as a global-search heuristic, not a proof of global optimality.
 - [x] Full joint Gaussian tolerance covariance across all magnets and 11 per-magnet variables, with symmetry/PSD/shape validation and seeded sampling.
 - [ ] Formal global-optimality bounds and data-driven estimation/validation of tolerance covariance.
 - [ ] Experimental validation of selected configurations.
@@ -62,7 +62,7 @@
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
 - [x] CLI workflows for multi-magnet field prediction, Halbach design preflight, region evaluation, field-gradient diagnostics and angle optimization/robustness.
-- [x] Coordinate-preserving SVG residual maps and plotting CLI (151-test CI pass).
+- [x] Coordinate-preserving SVG residual maps and plotting CLI (153-test CI pass).
 - [x] Coordinate-resolved target-region field-gradient samples and dependency-free SVG visualization (Frobenius norm or axial dBz/dz).
 
 ## Explicit non-goals
