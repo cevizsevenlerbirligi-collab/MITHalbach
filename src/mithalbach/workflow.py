@@ -254,8 +254,27 @@ def evaluate(data_path: str | Path, params_path: str | Path,
         raise ValueError("Unsupported model in parameter file")
     if split == "calibration":
         raise ValueError("Evaluation command refuses calibration split; use validation or test")
+    calibrated_magnet_id = params.get("calibrated_magnet_id")
+    if calibrated_magnet_id != magnet_id:
+        raise ValueError(
+            "Evaluation magnet_id must match the parameter artifact's calibrated_magnet_id; "
+            "use the no-refit transfer workflow for another specimen"
+        )
+    fit_ids = params.get("fit_measurement_ids")
+    if not isinstance(fit_ids, list) or not fit_ids or any(
+        not isinstance(value, str) or not value for value in fit_ids
+    ):
+        raise ValueError("Parameter artifact must contain non-empty fit_measurement_ids")
+    if len(set(fit_ids)) != len(fit_ids):
+        raise ValueError("Parameter artifact fit_measurement_ids must be unique")
     data = load_measurements(data_path)
     subset = select(data, magnet_id, split)
+    overlap = set(fit_ids).intersection(subset["measurement_id"])
+    if overlap:
+        raise ValueError(
+            "Evaluation split overlaps calibration fit_measurement_ids; "
+            "held-out evaluation is not independent"
+        )
     raw_dimensions = params.get("magnet_dimensions_m", params.get("dimensions_m"))
     spec = {
         "center_m": np.asarray(params["center_m"], dtype=float),

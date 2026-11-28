@@ -152,6 +152,19 @@ class WorkflowTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate(self.data_path, self.params_path, "A", "calibration")
 
+    def test_evaluation_rejects_parameters_from_a_different_magnet(self):
+        fitted = calibrate(self.data_path, self.config_path, "A")
+        write_json(fitted, self.params_path)
+        with self.assertRaisesRegex(ValueError, "calibrated_magnet_id"):
+            evaluate(self.data_path, self.params_path, "B", "test")
+
+    def test_evaluation_rejects_overlap_with_calibration_measurement_ids(self):
+        fitted = calibrate(self.data_path, self.config_path, "A")
+        fitted["fit_measurement_ids"].append("A-20")
+        write_json(fitted, self.params_path)
+        with self.assertRaisesRegex(ValueError, "overlaps calibration"):
+            evaluate(self.data_path, self.params_path, "A", "validation")
+
 
 if __name__ == "__main__":
     unittest.main()

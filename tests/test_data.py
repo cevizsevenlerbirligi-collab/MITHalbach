@@ -24,6 +24,26 @@ class PositionUncertaintyDataTests(unittest.TestCase):
         finally:
             tmp.cleanup()
 
+    def test_duplicate_csv_header_names_rejected(self):
+        header = "measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T,bx_T"
+        row = "m1,A,validation,0.1,0.2,0.3,1e-3,2e-3,3e-3,9e-3"
+        tmp, path = self._write(header, row)
+        try:
+            with self.assertRaisesRegex(ValueError, "must be unique"):
+                load_measurements(path)
+        finally:
+            tmp.cleanup()
+
+    def test_whitespace_padded_csv_header_rejected(self):
+        header = "measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T "
+        row = "m1,A,validation,0.1,0.2,0.3,1e-3,2e-3,3e-3"
+        tmp, path = self._write(header, row)
+        try:
+            with self.assertRaisesRegex(ValueError, "whitespace"):
+                load_measurements(path)
+        finally:
+            tmp.cleanup()
+
     def test_partial_position_uncertainty_columns_rejected(self):
         header = "measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T,sigma_x_m"
         row = "m1,A,validation,0.1,0.2,0.3,1e-3,2e-3,3e-3,1e-5"

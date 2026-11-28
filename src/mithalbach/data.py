@@ -18,6 +18,12 @@ def load_measurements(path: str | Path) -> dict:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None:
             raise ValueError("CSV has no header")
+        if any(not isinstance(name, str) or not name.strip() for name in reader.fieldnames):
+            raise ValueError("CSV header names must be non-empty strings")
+        if any(name != name.strip() for name in reader.fieldnames):
+            raise ValueError("CSV header names must not contain leading or trailing whitespace")
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("CSV header names must be unique")
         missing = [name for name in REQUIRED if name not in reader.fieldnames]
         if missing:
             raise ValueError(f"Missing required CSV columns: {', '.join(missing)}")
