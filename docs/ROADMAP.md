@@ -46,7 +46,8 @@
 - [ ] Lock final geometry and target/leakage volumes.
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [x] Virtual design preflight: unique ring IDs, valid/non-overlapping oriented magnet geometry, disjoint cylindrical objective regions and sampled quadrature-point clearance from magnet volumes.
-- [ ] Baseline angle pattern comparison and additional continuous-domain, mechanical, thermal and material constraints.
+- [x] Matched-resolution initial-pattern versus optimized-pattern comparison, reporting per-metric absolute/relative changes with preferred directions.
+- [ ] Additional continuous-domain, mechanical, thermal and material constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
 - [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (149-test CI pass).
 - [x] Seeded Monte Carlo lower-tail robust angle optimization (P05 focus ratio, P95 homogeneity/direction), paired common random numbers, minimum valid-fraction and per-metric coverage gates; integrated into config workflow.
