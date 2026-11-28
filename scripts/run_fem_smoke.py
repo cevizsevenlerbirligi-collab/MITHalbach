@@ -152,6 +152,19 @@ def main() -> int:
         max_mesh_size_mb=64.0,
     )
     mesh_group_validation = validate_msh_physical_groups(case / "case.msh")
+    diagnostic_command = [
+        getdp, "cuboid_samples.pro", "-msh", "case.msh",
+        "-solve", "Magnetostatics_phi", "-pos", "Magnetostatics_phi",
+    ]
+    diagnostic = subprocess.run(
+        diagnostic_command, cwd=case, check=True, capture_output=True, text=True, timeout=180
+    )
+    (case / "getdp_diagnostic.stdout.log").write_text(diagnostic.stdout, encoding="utf-8")
+    (case / "getdp_diagnostic.stderr.log").write_text(diagnostic.stderr, encoding="utf-8")
+    diagnostic_files = ["res/hc.pos", "res/phi.pos", "res/h.pos", "res/b.pos"]
+    missing_diagnostics = [name for name in diagnostic_files if not (case / name).is_file()]
+    if missing_diagnostics:
+        raise RuntimeError(f"GetDP diagnostic post-operation files missing: {missing_diagnostics}")
     samples = parse_getdp_point_samples(
         case, measurement_ids, points, coordinate_tolerance_m=1e-8
     )
@@ -192,6 +205,13 @@ def main() -> int:
         "point_sampling_deck": sampling,
         "run": run,
         "mesh_physical_group_validation": mesh_group_validation,
+        "diagnostic_post_operation": {
+            "command": diagnostic_command,
+            "stdout_log": "case/getdp_diagnostic.stdout.log",
+            "stderr_log": "case/getdp_diagnostic.stderr.log",
+            "files": diagnostic_files,
+            "sha256": {name: sha256(case / name) for name in diagnostic_files},
+        },
         "parsed_samples": samples,
         "field_magnitudes_T": magnitudes,
     }
