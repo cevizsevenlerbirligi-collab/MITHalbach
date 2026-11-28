@@ -77,11 +77,13 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [ ] Experimentally measured assembly tolerance distributions.
 - [ ] Real two-magnet and Halbach experimental validation.
 
-### 5. Reproducibility and reporting
+### 5. Reproducibility, reporting and learning
 
 - [x] Markdown research report and machine-readable SHA-256 run manifest.
 - [x] CLI workflows for calibration, evaluation, transfer, comparison, array field, Halbach validation/evaluation/optimization, residual maps and reporting.
 - [x] Validation matrix, evidence vocabulary, dependency gates and model-selection preregistration template.
+- [x] Evidence-driven self-improvement protocol and reusable failure/learning record templates.
+- [ ] Automated agent execution of the full inspect -> reproduce -> fix -> regression -> independent verification cycle.
 - [ ] Complete provenance for every optimizer and FEM execution, including resource profile, environment and all solver settings.
 - [ ] Clean-install end-to-end reproducibility test using documented example workflows.
 - [ ] Integrated interactive virtual-laboratory interface.
@@ -136,10 +138,10 @@ A passing CI run establishes software behavior only. Agreement among solvers sha
 
 ## Current development rule
 
-Continue the virtual laboratory in small, testable stages. For every new structure:
+Follow `docs/SELF_IMPROVEMENT_LOOP.md` for each development cycle. For every new structure:
 1. State the physical or software failure mode it prevents.
 2. Implement explicit input and numerical validation.
 3. Add deterministic tests, including adversarial and failure cases.
-4. Update the roadmap and validation matrix.
+4. Update the roadmap, validation matrix and learning record.
 5. Run CI and inspect failures before claiming completion.
 6. Keep the main branch and open pull request untouched unless explicitly authorized.
