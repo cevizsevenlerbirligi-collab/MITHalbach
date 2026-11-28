@@ -54,7 +54,22 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--out", required=True)
     tr.add_argument("--distance-bin-edges-m", nargs="+", type=float,
                     help="Optional increasing distance-bin edges from target magnet center, in metres")
+    ev.add_argument("--spatial-bin-edges-x-m", nargs="+", type=float)
+    ev.add_argument("--spatial-bin-edges-y-m", nargs="+", type=float)
+    ev.add_argument("--spatial-bin-edges-z-m", nargs="+", type=float)
+    tr.add_argument("--spatial-bin-edges-x-m", nargs="+", type=float)
+    tr.add_argument("--spatial-bin-edges-y-m", nargs="+", type=float)
+    tr.add_argument("--spatial-bin-edges-z-m", nargs="+", type=float)
     return parser
+
+
+def _spatial_edges(args):
+    values = [args.spatial_bin_edges_x_m, args.spatial_bin_edges_y_m, args.spatial_bin_edges_z_m]
+    if all(value is None for value in values):
+        return None
+    if any(value is None for value in values):
+        raise ValueError("Provide spatial bin edges for all three axes or none")
+    return values
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -73,14 +88,14 @@ def main(argv: list[str] | None = None) -> int:
             result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,
-                              args.distance_bin_edges_m)
+                              args.distance_bin_edges_m, _spatial_edges(args))
         elif args.command == "compare":
             result = compare_models(args.data, args.params_a, args.params_b,
                                     args.magnet_id, args.split)
         else:
             result = transfer(args.data, args.params, args.magnet_config,
                               args.target_magnet_id, args.mode, args.split,
-                              args.distance_bin_edges_m)
+                              args.distance_bin_edges_m, _spatial_edges(args))
         write_json(result, args.out)
         print(f"Wrote {args.out}")
         print(f"Evidence status: {result['evidence_status']}")
