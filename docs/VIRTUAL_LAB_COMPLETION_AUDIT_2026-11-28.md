@@ -159,3 +159,20 @@ This updates the execution status for the Python software test suite only. It do
 Therefore, the CI log's successful FEM-related test messages must be interpreted as **SYNTHETICALLY_WORKFLOW_TESTED**. The repository remains without confirmed actual Gmsh/GetDP execution, actual three-level mesh convergence, air-domain sensitivity, or target-laptop benchmarking.
 
 The weighted acceptance rules are now defined in [VIRTUAL_LAB_COMPLETION_SCORECARD.md](VIRTUAL_LAB_COMPLETION_SCORECARD.md). No numeric completion score is assigned until its checks are assessed against evidence.
+
+## 9. First actual Gmsh/GetDP execution and failure-driven repair
+
+**Attempted run:** [real-fem-smoke #46160726209](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)  
+**Toolchain:** Gmsh 4.14.0; GetDP 3.5.0  
+**Outcome:** Both tools ran and produced a mesh and solution files, but the smoke test correctly failed because all three sampled B vectors were zero. This is an invalid model execution, not a successful FEM evidence gate.
+
+The retained MSH4 artifact showed that the magnet volume was not assigned to physical group 1 and the outer boundary surfaces were not assigned to physical group 3. The generated OpenCASCADE entity bounding boxes were expanded by approximately 1e-7 m, while the selector tolerance was only about 3e-9 m. The magnet and boundary selectors therefore returned empty groups without causing Gmsh to exit with an error.
+
+Corrective commits:
+- `c5f8644`: replace six fragile exterior surface bounding-box queries with a topological boundary construction.
+- `605a3c7`: enlarge the region-selection tolerance to account for observed OpenCASCADE bounding-box expansion.
+- `b524af7`: add a regression assertion for the larger selection tolerance.
+- `1763995`: add MSH4 physical-group validation to the real FEM smoke runner.
+- `3cedc3a`: record the failure, artifact evidence and root-cause analysis in [LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md).
+
+The smoke runner now requires populated magnet, air and outer-boundary physical groups before it can promote the run, and still rejects zero/near-zero sampled fields. A rerun on the corrected generator is pending. Until that rerun passes, the actual FEM gate remains **NOT PASSED**; mesh convergence and air-domain sensitivity remain unverified.
