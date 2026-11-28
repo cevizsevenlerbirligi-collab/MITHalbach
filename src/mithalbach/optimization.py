@@ -346,9 +346,9 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
         "joint_tolerance_covariance_dimension": None if joint_covariance is None else int(joint_covariance.shape[0]),
         "metric_distributions": summaries,
         "warning": (
-            "Synthetic tolerance propagation only. Perturbations are independent Gaussian draws; "
-            "the model does not include measured manufacturing distributions, mutual demagnetization "
-            "or correlated fixture errors."
+            "Synthetic tolerance propagation only. The supplied covariance describes assumed Gaussian "
+            "tolerances, not measured manufacturing distributions. Mutual demagnetization, nonlinear "
+            "material response and unmodeled fixture effects are not included."
         ),
     }
 
