@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .workflow import calibrate, evaluate, transfer, write_json
+from .workflow import calibrate, compare_models, evaluate, transfer, write_json
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,6 +28,14 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--distance-bin-edges-m", nargs="+", type=float,
                     help="Optional increasing distance-bin edges from magnet center, in metres")
 
+    cmp = commands.add_parser("compare", help="Compare two frozen models on identical held-out rows")
+    cmp.add_argument("--data", required=True)
+    cmp.add_argument("--params-a", required=True)
+    cmp.add_argument("--params-b", required=True)
+    cmp.add_argument("--magnet-id", required=True)
+    cmp.add_argument("--split", choices=("validation", "test"), required=True)
+    cmp.add_argument("--out", required=True)
+
     tr = commands.add_parser("transfer", help="Evaluate A parameters on B without refitting")
     tr.add_argument("--data", required=True)
     tr.add_argument("--params", required=True)
@@ -49,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,
                               args.distance_bin_edges_m)
+        elif args.command == "compare":
+            result = compare_models(args.data, args.params_a, args.params_b,
+                                    args.magnet_id, args.split)
         else:
             result = transfer(args.data, args.params, args.magnet_config,
                               args.target_magnet_id, args.mode, args.split,
