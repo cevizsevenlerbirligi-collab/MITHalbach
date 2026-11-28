@@ -7,6 +7,15 @@ from mithalbach.cli import build_parser, _spatial_edges
 
 class CliParserTests(unittest.TestCase):
 
+    def test_plot_residuals_command(self):
+        args = build_parser().parse_args([
+            "plot-residuals", "--input", "e.json", "--out", "map.svg",
+            "--plane", "xz", "--component", "bz",
+        ])
+        self.assertEqual(args.command, "plot-residuals")
+        self.assertEqual(args.plane, "xz")
+        self.assertEqual(args.component, "bz")
+
     def test_package_version_matches_development_release(self):
         self.assertEqual(__version__, "0.3.0.dev0")
 
