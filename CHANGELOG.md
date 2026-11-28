@@ -3,7 +3,7 @@
 ## 0.3.0.dev0
 - Added scale-aware numerical stress tests for the finite-prism solvers.
 - Added per-measurement residual analysis and explicit distance-bin diagnostics.
-- Added first-order parameter/position covariance propagation and strict/shared transfer covariance mapping.
+- Added first-order and seeded Monte Carlo parameter/position uncertainty propagation, with invalid-sample accounting and strict/shared transfer covariance mapping.
 - Added paired frozen-model comparison with conditional Gaussian AIC/AICc/BIC.
 - Added independent volume-integral prism solver for numerical cross-checking.
 - Added multi-magnet vector superposition, per-magnet contributions and oriented-box overlap checks.
