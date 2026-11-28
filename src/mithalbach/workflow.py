@@ -545,7 +545,9 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             seed=settings.get("seed", 2026),
             mutation_factor=settings.get("mutation_factor", 0.7),
             crossover_probability=settings.get("crossover_probability", 0.9),
-            **common_options,
+            solver=solver, order=order,
+            target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
+            leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
         )
     elif robust_mode:
         optimized = optimizer(
