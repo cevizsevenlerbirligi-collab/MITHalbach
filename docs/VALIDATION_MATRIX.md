@@ -8,6 +8,7 @@ This matrix distinguishes software checks from scientific evidence.
 | Analytic prism | test_prism_analytic.py | Closed-form properties, rotation, exterior/surface handling | Uniform magnetization of real specimens |
 | Surface quadrature | test_prism.py | Quadrature behavior and numerical convergence | Independent physical validation |
 | Volume integral | test_prism_volume.py | Separate integral representation, analytic comparison, far-field limit | Third-party FEM agreement |
+| Three-formulation solver cross-check | test_solver_crosscheck.py | Per-point and maximum relative vector errors for surface/volume quadrature against closed form, separate final-order gates | Uniform-magnetization physical assumption or real-magnet accuracy |
 | Calibration/provenance | test_engine.py, test_provenance.py | Calibration-only fitting, rank/conditioning, hashes and metadata | Accuracy/authenticity of unmeasured inputs |
 | Residual diagnostics | test_residuals.py, test_residual_plot.py, test_engine.py | Per-row residuals, standardized values, distance bins, 3D spatial cells and coordinate-preserving SVG maps | Whether residuals are caused by a particular physical mechanism |
 | Linearized uncertainty | test_uncertainty.py | Jacobian covariance propagation, PSD/shape checks | Correctness of supplied uncertainty budget |
