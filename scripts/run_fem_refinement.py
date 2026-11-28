@@ -196,7 +196,7 @@ def main() -> int:
     level_specs = [
         ("coarse", 0.0050, 0.0200),
         ("medium", 0.0025, 0.0100),
-        ("fine", 0.00125, 0.0075),
+        ("fine", 0.00125, 0.0050),
     ]
     levels = [
         run_case(root, name, h_mag, h_air, PADDING_M, gmsh, getdp, library)
