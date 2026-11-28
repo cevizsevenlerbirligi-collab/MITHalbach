@@ -26,7 +26,8 @@
 - [x] Frozen-parameter A evaluation and B no-refit transfer for finite-prism model.
 - [x] Synthetic end-to-end workflow tests and full CI pass (33 tests).
 - [x] Per-measurement residual vectors, norms, standardized residuals and explicit distance-bin diagnostics integrated into frozen A evaluation and B transfer.
-- [ ] Spatial residual maps/plots with coordinate-preserving visualization.
+- [x] Coordinate-preserving 3D spatial residual bins with original IDs and cell bounds integrated into evaluation/transfer CLI (104-test CI pass).
+- [ ] Spatial residual plots/heatmaps with coordinate-preserving visualization.
 - [x] Paired comparison of frozen dipole/prism predictions on identical held-out rows, with residual metrics and conditional Gaussian AIC/AICc/BIC when justified component uncertainties exist (72-test CI pass).
 - [ ] Pre-register decision thresholds and model-selection policy tied to measurement uncertainty before examining final test results.
 
