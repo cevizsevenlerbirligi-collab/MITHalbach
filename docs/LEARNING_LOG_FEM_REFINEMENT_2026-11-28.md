@@ -37,13 +37,13 @@ GetDP's official elasticity template includes a 6-point rule for `Triangle2` and
 - Large fixed air domain for mesh refinement, followed by a separate larger-domain sensitivity case.
 - Independent closed-form rectangular-prism B reference; the existing test suite cross-checks this analytic implementation against surface-charge quadrature.
 
-## 4. Verification status
+## 4. First successful quadratic-element refinement result
 
-The new quadratic-element refinement run is pending. Do not promote the P2 approach until:
-1. GetDP accepts the `Tetrahedron2` integration rule;
-2. all three mesh levels solve and produce finite non-zero fields;
-3. mesh change is below 3%;
-4. analytic vector error is below 10%;
-5. air-domain sensitivity is below 2%.
+Run [#46162684988](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162684988) executed the three P2 levels plus the larger-domain case. The case-local Triangle2/Tetrahedron2 integration extension worked. Results:
+- finest adjacent mesh change: **4.6585%**, failing the preregistered 3% threshold;
+- maximum analytic vector error: **1.4816%**, passing the 10% threshold;
+- air-domain sensitivity: **1.6753%**, passing the 2% threshold.
 
-A successful P2 run would still be a numerical validation of the idealized uniform-remanence, linear-isotropic cuboid model, not experimental validation of a real magnet.
+The analytic and air-domain checks now pass. Only mesh convergence remains. The threshold is unchanged. A fourth `ultra_fine` level has been added with 0.75 mm magnet mesh and 1.5 mm near-air mesh, retaining the same 30 mm far-air mesh, 300 mm air padding and quadratic elements. This tests whether the 4.66% adjacent-level difference falls below 3% without relaxing the acceptance criteria.
+
+A passing P2 run would still be a numerical validation of the idealized uniform-remanence, linear-isotropic cuboid model, not experimental validation of a real magnet.
