@@ -4,7 +4,7 @@
 **Affected subsystem:** Gmsh geometry generation / GetDP scalar-potential FEM  
 **First real-solver run:** [run #46160726209](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)  
 **Initial commit:** `cf7e920753574d5d73fe2f35a7817ea52337d619`  
-**Failure classification:** CONFIRMED GEOMETRY/PHYSICAL-GROUP SELECTION DEFECT
+**Failure classification:** CONFIRMED FIRST-STAGE GEOMETRY/PHYSICAL-GROUP DEFECT; ZERO-FIELD ROOT CAUSE STILL UNDER INVESTIGATION
 
 ## 1. Observation
 
@@ -36,11 +36,11 @@ The generated geometry used a bounding-box selection tolerance of approximately 
 
 GetDP consequently assembled a trivial zero solution with a zero residual. The successful exit code did not indicate that the intended physical groups were present.
 
-## 3. Confirmed root cause
+## 3. Confirmed first defect and remaining unknown
 
-The geometry generator used a selection tolerance smaller than the geometric bounding-box expansion introduced by the OpenCASCADE BooleanFragments operation. The generated mesh therefore did not associate the intended magnet and exterior boundary entities with their declared physical groups.
+The geometry generator used a selection tolerance smaller than the geometric bounding-box expansion introduced by the OpenCASCADE BooleanFragments operation. The generated mesh therefore did not associate the intended magnet and exterior boundary entities with their declared physical groups. This first defect is directly confirmed by the MSH4 entity records.
 
-This is a geometry/region-selection defect, not evidence that GetDP's magnetostatic formulation itself is incorrect.
+However, the corrected rerun below shows that fixing physical-group membership alone did **not** yet produce non-zero exterior B samples. Therefore, the first defect is real but is not the complete explanation for the zero-field symptom. The remaining cause may involve source-function assembly, scalar-potential formulation, solution interpretation or field post-processing. It must not be guessed.
 
 ## 4. Corrective changes
 
@@ -53,16 +53,19 @@ This is a geometry/region-selection defect, not evidence that GetDP's magnetosta
 4. Add an MSH4 entity parser to the real FEM smoke runner. It requires non-empty physical groups for magnet volume 1, air volume 2 and outer boundary surface 3 before the run can be promoted.
 5. Keep the non-zero field assertion. A zero field at all selected points remains a hard failure.
 
-## 5. Verification status
+## 5. Verification status after first correction
 
-The corrective code is committed to `virtual-lab-development`. It is **not yet verified** until a subsequent real Gmsh/GetDP run shows:
-- magnet volume entities associated with physical tag 1;
-- air volume entities associated with physical tag 2;
-- exterior surface entities associated with physical tag 3;
-- non-zero finite B vectors at the exact sample points;
-- no unexpected GetDP warnings affecting the model.
+Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) confirms the geometry-selection correction:
+- magnet volume entity 1 is assigned physical tag 1;
+- air volume entity 2 is assigned physical tag 2;
+- exterior surface entities 7 through 12 are assigned physical tag 3;
+- the MSH4 physical-group validator passes.
 
-Even after this smoke test passes, mesh convergence, air-domain sensitivity and analytical benchmark agreement remain separate gates.
+But GetDP still returns zero B vectors at all three exterior sample points. The solve now has 252 mesh nodes, 1,394 elements and 74 scalar-potential degrees of freedom; the solver residual converges to approximately 7.52e-37. A tiny residual alone does not establish that the intended source field was assembled.
+
+A diagnostic pass has now been added to invoke the official GetDP `Magnetostatics_phi` post-operation and preserve `hc.pos`, `phi.pos`, `h.pos` and `b.pos`. Inspect these files on the next run to determine whether the remanence source is present in the model and whether the zero occurs in the solved field or only in point sampling.
+
+The FEM gate remains **NOT PASSED** until the exterior samples are finite and non-zero and the source/field diagnostics are physically coherent. Mesh convergence, air-domain sensitivity and analytical benchmark agreement remain separate gates.
 
 ## 6. General engineering lesson
 
