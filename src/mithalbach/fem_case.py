@@ -90,7 +90,7 @@ def write_cuboid_getdp_case(
     h_near = math.sqrt(h_magnet * h_air) if near_mesh_size_m is None else float(near_mesh_size_m)
     if not math.isfinite(h_near) or h_near < h_magnet or h_near > h_air:
         raise ValueError("near_mesh_size_m must be finite and between magnet_mesh_size_m and air_mesh_size_m")
-    local_box_half = max(max(dimensions) * 3.0, max(dimensions) / 2.0 + 0.02)
+    local_box_half = max(max(dimensions) * 2.5, max(dimensions) / 2.0 + 0.015)
     near_transition = max(min(dimensions) * 1.5, 4.0 * h_magnet)
     box_thickness = max(min(dimensions), 0.01)
 
