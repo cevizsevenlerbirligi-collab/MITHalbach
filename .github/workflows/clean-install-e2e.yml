@@ -1,0 +1,60 @@
+name: clean-install-end-to-end
+
+on:
+  push:
+    branches: [virtual-lab-development]
+  workflow_dispatch:
+
+jobs:
+  clean-install-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create clean environment and install package
+        run: |
+          python -m venv .venv
+          . .venv/bin/activate
+          python -m pip install --upgrade pip
+          python -m pip install --no-cache-dir .
+          command -v mithalbach
+          mithalbach --help
+      - name: Run deterministic Halbach preflight and evaluation
+        run: |
+          . .venv/bin/activate
+          mkdir -p artifacts/clean-install
+          mithalbach halbach-validate \
+            --config config/halbach.example.json \
+            --regions config/regions.example.json \
+            --n-r 2 --n-phi 8 --n-z 2 \
+            --out artifacts/clean-install/halbach-preflight.json
+          mithalbach halbach-evaluate \
+            --config config/halbach.example.json \
+            --regions config/regions.example.json \
+            --solver analytic --order 16 \
+            --n-r 2 --n-phi 8 --n-z 2 \
+            --out artifacts/clean-install/halbach-evaluation.json
+      - name: Generate report and provenance manifest
+        run: |
+          . .venv/bin/activate
+          mithalbach report \
+            --results artifacts/clean-install/halbach-evaluation.json \
+            --out artifacts/clean-install/report.md \
+            --manifest-out artifacts/clean-install/manifest.json \
+            --revision "$(git rev-parse HEAD)" \
+            --note "Deterministic synthetic clean-install workflow; no experimental data."
+          test -s artifacts/clean-install/halbach-preflight.json
+          test -s artifacts/clean-install/halbach-evaluation.json
+          test -s artifacts/clean-install/report.md
+          test -s artifacts/clean-install/manifest.json
+      - name: Upload clean-install evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mithalbach-clean-install-e2e
+          path: artifacts/clean-install/
+          if-no-files-found: warn
+          retention-days: 30
