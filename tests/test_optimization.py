@@ -46,7 +46,7 @@ class HalbachOptimizationTests(unittest.TestCase):
         kwargs = dict(
             ring_specs=self.ring_specs, angles_rad=self.angles,
             target_region=self.target, leakage_region=self.leakage,
-            sample_count=4, seed=17, angle_sigma_rad=0.01,
+            sample_count=4, seed=17, angle_sigma_rad=0.01, orientation_sigma_rad=0.005,
             target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
         )
         first = robustness_analysis(**kwargs)
