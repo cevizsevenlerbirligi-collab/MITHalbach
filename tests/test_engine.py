@@ -99,6 +99,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertIsNotNone(validation["residual_analysis"]["distance_analysis"])
         self.assertEqual(validation["residual_analysis"]["spatial_analysis"]["n_points_in_grid"], 10)
         self.assertEqual(validation["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
+        monte_carlo = evaluate(
+            self.data_path, params_path, "A", "validation",
+            uncertainty_method="monte_carlo", uncertainty_samples=50, uncertainty_seed=11,
+        )
+        self.assertEqual(
+            monte_carlo["prediction_uncertainty"]["evidence_status"],
+            "MONTE_CARLO_PREDICTION_UNCERTAINTY",
+        )
+        self.assertEqual(monte_carlo["prediction_uncertainty"]["seed"], 11)
         self.assertFalse(validation["refitting_performed"])
         self.assertLess(validation["metrics"]["vector_rmse_T"], 1e-12)
 
