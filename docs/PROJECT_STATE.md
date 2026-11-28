@@ -91,7 +91,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [ ] Agent-assisted test execution and diff review with explicit human approval for scientific thresholds and protected branches.
 - [ ] Persistent reviewed failure corpus with regression fixtures linked to each resolved issue.
 - [ ] Complete provenance for every optimizer/FEM execution, including resource profile, environment and solver settings.
-- [ ] Clean-install end-to-end reproducibility test.
+- [x] Clean-install end-to-end reproducibility workflow: fresh venv, installed CLI entrypoint, Halbach preflight/evaluation, report and SHA-256 manifest; [run #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772).
 - [ ] Integrated interactive virtual-laboratory interface.
 
 ### 6. Laptop-aware execution
@@ -218,3 +218,11 @@ This update is a static repository/documentation audit. It does not promote any 
 - [ ] Automatic unit conversion and strict ingestion-boundary unit/frame guards.
 
 Software uncertainty gate: **PASS for the declared synthetic workflow**. Physical uncertainty budget: **OPEN** pending traceable measurement records.
+
+
+## Clean-install reproducibility result (2026-11-28)
+
+- Added `[project.scripts]` mapping `mithalbach = "mithalbach.cli:main"` to `pyproject.toml`; this repaired the missing installed console command.
+- [Clean-install end-to-end run #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772) passed on a fresh Python 3.12 virtual environment.
+- Halbach preflight returned `VIRTUAL_DESIGN_PREFLIGHT_PASSED`; the analytic evaluation returned `SIMULATED_HALBACH_METRICS`; report and provenance manifest were generated and inspected.
+- This verifies clean package installation and a deterministic synthetic CLI workflow. It does not establish physical Halbach performance.
