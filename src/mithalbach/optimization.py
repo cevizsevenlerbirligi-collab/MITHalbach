@@ -426,6 +426,10 @@ def optimize_robust_angles(ring_specs, initial_angles_rad, target_region,
     options = dict(robustness_options)
     sample_count = options.pop("sample_count", 100)
     seed = options.pop("seed", 2026)
+    robust_target_resolution = tuple(options.pop("target_resolution", target_resolution))
+    robust_leakage_resolution = tuple(options.pop("leakage_resolution", leakage_resolution))
+    robust_solver = options.pop("solver", solver)
+    robust_order = options.pop("order", order)
     if not isinstance(sample_count, int) or sample_count < 20:
         raise ValueError("Robust optimization requires sample_count >= 20")
     if not isinstance(seed, int):
@@ -449,9 +453,9 @@ def optimize_robust_angles(ring_specs, initial_angles_rad, target_region,
         try:
             result = robustness_analysis(
                 ring_specs, candidate, target_region, leakage_region,
-                sample_count=sample_count, seed=seed, solver=solver, order=order,
-                target_resolution=target_resolution,
-                leakage_resolution=leakage_resolution, **options,
+                sample_count=sample_count, seed=seed, solver=robust_solver, order=robust_order,
+                target_resolution=robust_target_resolution,
+                leakage_resolution=robust_leakage_resolution, **options,
             )
             evaluations += 1
             valid_fraction = result["valid_samples"] / sample_count
