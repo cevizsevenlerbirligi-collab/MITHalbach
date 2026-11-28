@@ -1,70 +1,145 @@
 # MITHalbach project state snapshot
 
-**Snapshot date:** 2026-11-27  
-**Evidence status:** research design + software prototype; no completed physical validation.
+**Snapshot date:** 2026-11-28  
+**Development branch:** `virtual-lab-development`  
+**Evidence status:** substantial virtual research software prototype; no physical validation is claimed.
 
 ## Research identity
-MITHalbach is a model-reliability and transferability study for permanent-magnet magnetic-field prediction, followed by multi-magnet and variable-angle Halbach application. It is not merely an angle optimizer or a visualization project.
 
-## Core question
-Can a low-parameter physically interpretable field model calibrated on a real magnet A predict independent locations of A and transfer to a second magnet B without parameter refitting, within the actual measurement system's uncertainty? After this is established, can single-magnet predictions be vector-superposed to predict multi-magnet measurements and support a robust Halbach design?
+MITHalbach studies physically interpretable magnetic-field models for finite permanent magnets, their calibration and transferability, then applies validated single-magnet models to multi-magnet systems and variable-angle Halbach design.
 
-## Hypothesis hierarchy
-- H1 primary: calibration on A plus frozen parameters yields acceptable independent A prediction and no-refit B transfer under a criterion declared before evaluation.
-- H0: at least one required independent stage fails that criterion.
-- H2 conditional application: after single-magnet and two-magnet gates pass, variable angles improve a declared multi-objective field-performance trade-off relative to a defined baseline, without unacceptable sensitivity to tolerances.
+The primary physical object is a finite cuboid magnet, not a sphere. The point-dipole model is retained only as a far-field baseline and comparison model. The finite rectangular-prism model is the principal lightweight geometry-aware analytical model. Gmsh + GetDP is the planned independent 3D FEM checkpoint.
 
-## Research sequence and status
-| Gate | Required evidence | State on 2026-11-27 |
-|---|---|---|
-| 1. Measurement/model definition | Coordinate system, units, geometry, sensor and uncertainty specifications, background protocol, equations | Design defined; actual sensor/specimen inventory must be reconfirmed |
-| 2. A calibration | Real A measurements, calibration-only fit, saved parameter provenance | Not performed |
-| 3. A held-out validation | Untouched A validation points, residual maps and predeclared criterion | Not performed |
-| 4. B transfer | Independently characterized B, frozen A parameters, strict/shared tests | Not performed |
-| 5. Two-magnet superposition | Separate B1 and B2 measurements plus combined measurement at identical points | Not performed |
-| 6. Halbach application | Final geometry, objective volumes, optimization, uncertainty/tolerance study and experimental check | Preliminary concept only |
+## Core research question
 
-## Physical and geometric design notes
-- Permanent-magnet field depends on geometry, magnetization magnitude/direction, observation location, material state and coordinate registration.
-- Dipole model is the first analytical baseline. It is expected to be most defensible in the far field; near-field validity must be established empirically and against a finite-size model.
-- Finite-size field integral is part of the theoretical formulation, but no finite-prism solver is currently implemented in v0.1.
-- Earlier Halbach pre-design: two parallel coaxial rings, 8 cubic magnets per ring, 16 total; cube edge 10 mm; ring radius approximately 40 mm; axial center separation approximately 60 mm; each magnet angle theta_i independently variable. All are planning values, not final measured dimensions.
-- Earlier nominal material assumptions: N52, Br approximately 1.45 T, cube volume 1e-6 m^3 and dipole moment approximately 1.15 A m^2. These are theoretical planning estimates only. Real Br and moment have not been measured.
+Can a low-parameter physically interpretable field model calibrated on a real magnet A predict held-out A observations and transfer to magnet B without refitting, within a predeclared criterion tied to the measurement system's uncertainty? After that gate passes, can single-magnet predictions support two-magnet superposition and a robust variable-angle Halbach design?
 
-## Calibration parameterization in v0.1
-The first engine estimates the three Cartesian components of the dipole moment vector by linear weighted least squares, assuming the magnet center is independently known and fixed. It does not fit the center, sensor alignment, background field or magnet geometry. This narrow parameterization reduces confounding but makes accurate independent center/coordinate characterization essential.
+## Evidence and implementation status
 
-The fit uses the dipole model design matrix and optional component standard uncertainties. A rank-deficient design is rejected. The design-matrix condition number is reported as a diagnostic. This is a software starting point, not a claim that the dipole is the final physical model.
+### 1. Field models
 
-## Transfer semantics in v0.1
-- Strict mode holds the fitted moment magnitude from A fixed and uses B's independently measured center and direction.
-- Shared mode holds A's effective magnetization magnitude |m_A|/V_A fixed and scales it by B's independently measured volume; B's center and direction remain independent geometric inputs.
-- Neither mode refits on B.
-- Both tests require a consistent global coordinate frame and correctly measured B geometry/orientation. The transfer modes answer different questions and must not be merged.
+- [x] Point-dipole analytical far-field baseline.
+- [x] Uniformly magnetized cuboid analytical exterior solution.
+- [x] Six-face surface-charge quadrature.
+- [x] Separate volume-integral quadrature formulation.
+- [x] Three-formulation numerical cross-check and stress tests.
+- [x] Weighted/unweighted dipole and cuboid parameter fitting.
+- [x] Gmsh geometry / GetDP scalar-potential model-deck generator for one axis-aligned cuboid.
+- [x] External process orchestration, timeout, mesh-size guard, logs and SHA-256 manifest.
+- [x] Exact-point GetDP sampling deck generator and strict SimpleTable B-vector parser.
+- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator, currently tested only with synthetic fixtures.
+- [ ] Actual Gmsh/GetDP execution on a real installed toolchain.
+- [ ] Rotated-cuboid FEM geometry.
+- [ ] FEM mesh-refinement and air-domain sensitivity using actual solver outputs.
+- [ ] Third-party FEM comparison with real/known reference data.
 
-## Metrics available in v0.1
-- Vector RMSE, vector MAE, magnitude RMSE.
-- Component RMSE, MAE and bias.
-- Maximum absolute component error.
-- NRMSE normalized by measured field-magnitude range (undefined for zero range).
-- Mean and maximum angular error with a configurable field floor at the metric-function level.
-- Standardized component residuals, reduced chi-square, 1σ and 2σ coverage when component standard uncertainties are provided.
-- Calibration design-matrix rank and condition number.
-- Two-magnet vector-sum residual metrics.
-- Halbach target/leakage means, integrated focus ratio eta, target relative magnitude inhomogeneity Hrel and target mean direction deviation.
-- Not yet implemented: correlated covariance, Monte Carlo propagation, uncertainty maps, gradient metric, tolerance Monte Carlo, full A/B paired comparison report, finite-size model comparison and optimizer.
+**FEM boundary:** generated GetDP model assumes an axis-aligned cuboid, prescribed uniform remanence, constant isotropic relative permeability, a linear recoil-line material law and a finite air box with a zero scalar-potential outer boundary. It requires the official GetDP scalar-potential library file. The generated deck and mocked runner tests do not prove that GetDP has solved the model correctly.
 
-## Experimental measurement principles
-- Use a 3-axis sensor where possible; record sensor range, resolution, accuracy, calibration and effective sensing location.
-- Measure and document background field under comparable conditions.
-- Use a fixed global coordinate frame; record all sensor/magnet transformations.
-- Repeat measurements at each point; preserve raw readings.
-- Predefine calibration and validation locations; do not reuse fit points as validation.
-- Record actual magnet dimensions, mass, orientation, temperature and fixture tolerances.
-- Use SI units throughout.
+### 2. Calibration, validation and transfer workflows
 
-## Research integrity
-No "first in the world" claim is approved. No synthetic output may be called measured. No calibration fit may be called validation. No B parameter adjustment may be hidden inside a transfer test. A nonzero two-magnet residual is not automatically a failure of Maxwell's superposition principle; fixture error, specimen state and registration must be investigated. Halbach optimization is blocked until the preceding validation gates are supported.
+- [x] SI-based CSV schema and calibration/validation/test splits.
+- [x] Calibration-only parameter estimation with rank, singular-value and conditioning diagnostics.
+- [x] Frozen parameter artifacts and SHA-256 source/config provenance.
+- [x] Held-out A evaluation workflow.
+- [x] Strict and shared no-refit A-to-B transfer workflows.
+- [ ] Real A calibration and untouched A validation.
+- [ ] Independently characterized B and no-refit transfer evaluation.
+- [ ] Acceptance thresholds preregistered from actual sensor uncertainty.
 
-## Current software release
-MAE v0.1 is a local Python command-line prototype. It ingests a measurement CSV, fits a dipole moment from A calibration rows, evaluates held-out data and performs strict/shared B transfer without refitting. It also includes standalone vector superposition and Halbach region metric functions. Synthetic tests validate software behavior only. They do not validate the physical model.
+### 3. Diagnostics and uncertainty
+
+- [x] Vector and magnitude error metrics, component bias and standardized residuals.
+- [x] Distance-bin and 3D spatial residual diagnostics.
+- [x] Dependency-free SVG residual and field-gradient maps.
+- [x] Paired dipole/prism comparison on identical held-out rows.
+- [x] Conditional AIC/AICc/BIC under stated uncertainty assumptions.
+- [x] First-order parameter/position covariance propagation.
+- [x] Seeded Monte Carlo propagation and invalid-sample accounting.
+- [ ] Full correlated sensor/geometry/parameter covariance in fitting and workflow.
+- [ ] Sensor averaging, probe alignment and magnet-dimension uncertainty models.
+- [ ] Data-derived uncertainty distributions and preregistered pass/fail thresholds.
+
+### 4. Multi-magnet and Halbach design
+
+- [x] Vector superposition for oriented cuboid magnets.
+- [x] Per-magnet field contributions.
+- [x] Oriented-box overlap checks.
+- [x] Variable-angle multi-ring geometry.
+- [x] Target/leakage cylindrical quadrature and field-gradient metrics.
+- [x] Focus ratio, target/leakage mean field, magnitude homogeneity and direction deviation.
+- [x] Geometric preflight and conservative continuous cylindrical-region clearance bounds.
+- [x] Coordinate and multi-start search, differential-evolution heuristic search.
+- [x] Pareto filtering, paired baseline comparison and multi-resolution stability checks.
+- [x] Seeded tolerance Monte Carlo and lower-tail robust optimization.
+- [ ] Exact general 3D region/OBB intersection certification.
+- [ ] Complete mechanical, thermal, material and demagnetization constraints.
+- [ ] Formal global-optimality bounds.
+- [ ] Experimentally measured assembly tolerance distributions.
+- [ ] Real two-magnet and Halbach experimental validation.
+
+### 5. Reproducibility and reporting
+
+- [x] Markdown research report and machine-readable SHA-256 run manifest.
+- [x] CLI workflows for calibration, evaluation, transfer, comparison, array field, Halbach validation/evaluation/optimization, residual maps and reporting.
+- [x] Validation matrix, evidence vocabulary, dependency gates and model-selection preregistration template.
+- [ ] Complete provenance for every optimizer and FEM execution, including resource profile, environment and all solver settings.
+- [ ] Clean-install end-to-end reproducibility test using documented example workflows.
+- [ ] Integrated interactive virtual-laboratory interface.
+
+### 6. Laptop-aware execution
+
+Target development laptop:
+- Intel Core i5-1135G7.
+- 8 GB RAM.
+- Intel Iris Xe integrated graphics.
+- Windows 64-bit.
+
+Current software policy:
+- NumPy CPU execution is the default; no GPU acceleration is assumed.
+- Analytic prism calculations are preferred for routine sweeps.
+- Surface quadrature supports memory-bounded point batching.
+- Volume quadrature evaluates one observation point at a time.
+- Large analytic point sets require caller-side chunking.
+- Workload estimates are heuristic and do not automatically reduce point count, quadrature order, Monte Carlo sample count or optimizer coverage.
+- FEM is reserved for a small number of single-cuboid benchmark checkpoints, not dense full-volume sweeps.
+
+Still required:
+- [ ] Benchmark-derived memory/time profiles on the target laptop.
+- [ ] FEM mesh-size ladder chosen from measured peak RAM and solver time.
+- [ ] Cancellation, checkpoint and resume for long optimization/Monte Carlo runs.
+- [ ] Resource-aware batching for all solver and optimizer paths.
+- [ ] Thermal and wall-clock pilot measurements on the target laptop.
+
+## Scientific dependency gates
+
+1. **Single-cuboid numerical reliability:** analytic/surface/volume agreement, stress tests, and a real FEM benchmark when available.
+2. **Calibration identifiability:** calibration-only fitting, full rank, conditioning diagnostics and frozen provenance.
+3. **Independent prediction:** held-out A evaluation with residual and uncertainty diagnostics.
+4. **Cross-specimen transfer:** frozen A parameters and independently characterized B.
+5. **Two-magnet superposition:** isolated and combined fields at identical registered points.
+6. **Halbach application:** only after preceding gates, with explicit objective regions, geometry checks, Pareto trade-offs and tolerance robustness.
+7. **Experimental validation:** real Hall-probe data and a measurement uncertainty budget.
+
+Failure at an upstream gate blocks scientific claims downstream. Software features may be developed in parallel, but outputs must remain labelled as unvalidated until their evidence gate is passed.
+
+## Evidence vocabulary
+
+- `CODED`
+- `UNIT_TESTED`
+- `NUMERICALLY_CROSS_CHECKED`
+- `SYNTHETICALLY_WORKFLOW_TESTED`
+- `HELD_OUT_PREDICTION_EVALUATED`
+- `CROSS_SPECIMEN_TRANSFER_EVALUATED`
+- `EXPERIMENTALLY_VALIDATED`
+
+A passing CI run establishes software behavior only. Agreement among solvers sharing the same uniform-magnetization assumption does not establish the physical correctness of that assumption. A successful external process does not establish mesh convergence. A hash establishes file identity, not measurement truth.
+
+## Current development rule
+
+Continue the virtual laboratory in small, testable stages. For every new structure:
+1. State the physical or software failure mode it prevents.
+2. Implement explicit input and numerical validation.
+3. Add deterministic tests, including adversarial and failure cases.
+4. Update the roadmap and validation matrix.
+5. Run CI and inspect failures before claiming completion.
+6. Keep the main branch and open pull request untouched unless explicitly authorized.
