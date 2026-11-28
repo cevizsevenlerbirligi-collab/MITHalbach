@@ -204,3 +204,16 @@ This update is a static repository/documentation audit. It does not promote any 
 - Worst final relative vector error against the closed-form prism solution: 4.98e-13; worst order-32-to-48 relative change: 1.37e-14.
 - The independent numerical-method gate passes for this declared matrix. This does not validate real-magnet constitutive assumptions.
 - Unified correlated uncertainty, clean-install reproduction and target-machine benchmarking remain open.
+
+
+## Joint correlated uncertainty engine (2026-11-28)
+
+- [x] Versioned joint state schema with source IDs, roles, declared units, coordinate frames, characteristic scales and provenance references.
+- [x] Full joint covariance validation (symmetry, positive semidefiniteness and zero-variance consistency).
+- [x] Correlated central finite-difference propagation, including cross-source covariance terms and cross-point output covariance.
+- [x] Seeded full-covariance Monte Carlo with invalid-sample accounting and empirical intervals.
+- [x] End-to-end synthetic validation: 5,000/5,000 valid samples; maximum linearized-vs-Monte-Carlo sigma difference 1.6144% (8% limit); non-zero cross-point covariance. See [run #46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455).
+- [ ] Actual measured sensor/probe/specimen covariance and source distributions; synthetic fixtures are not experimental uncertainty evidence.
+- [ ] Automatic unit conversion and strict ingestion-boundary unit/frame guards.
+
+Software uncertainty gate: **PASS for the declared synthetic workflow**. Physical uncertainty budget: **OPEN** pending traceable measurement records.
