@@ -239,7 +239,7 @@ def write_cuboid_getdp_case(
         "geometry_selection_tolerance_m": tolerance,
         "mesh_sizes_m": {"magnet": h_magnet, "near_air": h_near, "far_air": h_air},
         "mesh_refinement_strategy": {
-            "type": "Gmsh Distance + Threshold background field",
+            "type": "Gmsh Distance + Threshold + Box background fields",
             "distance_source": "six magnet faces",
             "size_min_m": h_magnet,
             "size_near_air_m": h_near,
