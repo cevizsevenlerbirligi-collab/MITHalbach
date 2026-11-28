@@ -1,0 +1,143 @@
+# Virtual Laboratory Completion Audit
+
+**Audit date:** 2026-11-28  
+**Audited ref:** `virtual-lab-development`  
+**Audited commit:** `2737a5f0a88c9762b47f5a28409b1c7dad11bb09`  
+**Audit type:** Static repository and test-source inspection  
+**Execution status:** No local Python suite, Gmsh solve, GetDP solve, or target-laptop benchmark was executed during this audit.
+
+## 1. Decision
+
+The virtual laboratory is a substantial software prototype with working implementation paths represented in source and tests. It is **not yet a fully verified virtual research environment** and is **not scientifically complete**.
+
+The repository contains analytical field models, calibration and evaluation workflows, transfer logic, multi-magnet superposition, Halbach geometry/metrics, several optimizer strategies, robustness simulation, reporting/provenance, resource estimates, and a staged FEM integration.
+
+The main remaining gap is no longer simply the absence of software modules. It is the lack of execution evidence for several critical paths, incomplete physical-model scope, and missing measured inputs needed to set defensible thresholds.
+
+## 2. Evidence classification
+
+| Area | Static source evidence | Test-source evidence | Execution evidence in this audit | Status |
+|---|---|---|---|---|
+| Analytic dipole/prism | Present | Present in repository | Not run | CODED; test execution NOT VERIFIED |
+| Surface and volume numerical formulations | Present | Present | Not run | CODED; numerical cross-check NOT RE-RUN |
+| Calibration / frozen evaluation / transfer | Present | Present in repository | Not run | CODED; synthetic workflow status NOT RE-VERIFIED |
+| Multi-magnet superposition | Present | Present in repository | Not run | CODED; physical interaction assumptions remain |
+| Halbach geometry and region metrics | Present | Present in repository | Not run | CODED; physical validation absent |
+| Nominal, multi-start and differential-evolution search | Present | Present in repository | Not run | CODED; heuristic, no global certificate |
+| Tolerance Monte Carlo and covariance inputs | Present | Present in repository | Not run | CODED; input distributions are assumptions unless measured |
+| Gmsh/GetDP case generation | Present | Text/model tests exist | No actual solver execution | MODEL DECK GENERATED, UNEXECUTED |
+| FEM process runner / parser | Present | Mock executables and synthetic files | No actual solver execution | SYNTHETICALLY WORKFLOW TESTED by design; actual FEM NOT EXECUTED |
+| FEM three-level evaluator | Present | Synthetic fixtures | No actual FEM samples | EVALUATOR CODED; real mesh convergence NOT ESTABLISHED |
+| Resource planning | Present | Unit tests present | No laptop profiling | HEURISTIC ONLY |
+| Reporting / hashes | Present | Unit tests present | Not run | CODED; end-to-end clean install NOT VERIFIED |
+
+A source file or test file being present is not evidence that the current commit passed it. The exact CI result must be obtained from the workflow run for the exact commit.
+
+## 3. Confirmed repository consistency defects
+
+### 3.1 Optimization documentation path contains installation guide content
+
+`docs/OPTIMIZATION_ROBUSTNESS.md` was titled as an optimization/robustness guide but contained installation and general usage instructions, duplicating `docs/INSTALLATION.md`. This audit replaces it with documentation matching the actual optimizer implementation.
+
+### 3.2 Metrics dictionary understated implemented Halbach functionality
+
+`docs/METRICS.md` labelled Halbach metrics as planned/not implemented, while the source and tests include target/leakage metrics, homogeneity, direction deviation, and field-gradient summaries. This audit corrects the documentation while preserving the limitations.
+
+These are documentation consistency defects. They do not establish a defect in the underlying numerical implementation.
+
+## 4. Highest-priority unresolved technical gates
+
+### P0: Execute and validate the real FEM toolchain
+
+1. Install or locate actual Gmsh and GetDP executables and record exact versions.
+2. Verify the official GetDP scalar-potential library file and its exact revision/hash.
+3. Generate one modest axis-aligned cuboid case.
+4. Run Gmsh and GetDP, preserving complete logs, mesh and deck hashes.
+5. Confirm that exact-point B-vector outputs are generated and parsed from actual solver output.
+6. Run at least three systematically refined mesh levels at identical global coordinates.
+7. Repeat with increased air-domain padding to quantify outer-boundary sensitivity.
+8. Compare with the analytic prism solution only under matching constitutive assumptions.
+
+Do not call a mocked-process test an FEM solve. Do not call one successful solve mesh convergence.
+
+### P1: Numerical and physical-model scope
+
+- Add rotated-cuboid FEM geometry and verify rotation covariance against the analytic model.
+- Confirm the scalar-potential source sign, physical group assignments, outer boundary and exported field quantity against the actual GetDP template and solver output.
+- Keep the uniform prescribed magnetization and linear recoil-line assumptions explicit.
+- Mutual demagnetization, nonlinear B-H response, anisotropy and thermal dependence remain outside the current multi-magnet model.
+
+### P1: Uncertainty completeness
+
+The current prediction workflow does not yet provide a unified joint covariance covering sensor calibration, probe-axis alignment, probe sensitive-element offset, specimen dimensions, specimen center/orientation, magnetization direction and fitted parameters. The Halbach tolerance Monte Carlo supports selected covariance inputs, but those inputs are not automatically measured distributions.
+
+Required next layer:
+- define a versioned uncertainty-source schema;
+- retain covariance units, coordinate frames, source and provenance;
+- validate positive-semidefinite joint covariance;
+- propagate correlated sources through the complete prediction;
+- compare linearized propagation with seeded Monte Carlo;
+- distinguish aleatoric measurement variation from epistemic/model discrepancy.
+
+### P1: Resource and execution reliability
+
+The resource planner is explicitly heuristic. It does not establish actual peak memory or runtime. The target Windows laptop requires measured pilot profiles for:
+- analytic prism, surface quadrature and volume integration;
+- multi-magnet point evaluation;
+- Halbach region evaluation and optimization;
+- Monte Carlo uncertainty and tolerance loops;
+- Gmsh mesh generation and GetDP solve.
+
+Also unresolved: cancellation, checkpoint/resume, bounded end-to-end batching, thermal throttling and process cleanup after interruption.
+
+### P2: Optimizer evidence
+
+The optimizer has nominal coordinate search, seeded multi-start, differential evolution, Pareto filtering, matched baseline comparison, resolution-ladder evaluation and tolerance Monte Carlo. These are implemented heuristic/search tools, not a proof of global optimality.
+
+Still required:
+- compare search methods on the same frozen cases and budgets;
+- repeat with independent seeds and report score/metric distributions;
+- document stopping conditions and evaluation budgets;
+- verify finalists at higher integration resolution;
+- use measured assembly tolerance distributions;
+- retain Pareto alternatives rather than hiding trade-offs;
+- keep objective weights and hard constraints preregistered.
+
+### P2: End-to-end reproducibility and automated audit
+
+- Clean installation from the documented environment.
+- Full unit suite and exact CI run captured for the same commit.
+- Synthetic end-to-end path from example input through report and manifest.
+- A repository auditor that checks documentation links, stale status labels, required provenance fields, test inventory, and evidence vocabulary.
+- A durable failure corpus in which each resolved failure is linked to a regression test and learning record.
+
+## 5. External evidence dependencies that software cannot manufacture
+
+These are not solvable by adding more synthetic tests:
+
+- Real A calibration and untouched A validation data.
+- Independently characterized magnet B and no-refit transfer data.
+- Sensor calibration, probe geometry/alignment and repeatability records.
+- Measured isolated and combined two-magnet fields.
+- Measured assembly tolerances for the selected Halbach geometry.
+- Physical Halbach field-map validation.
+
+Until these exist, the corresponding scientific claims remain BLOCKED, not failed and not passed.
+
+## 6. Immediate execution order
+
+1. Verify the local toolchain and run one real coarse Gmsh/GetDP case.
+2. Fix any deck, boundary, parser or executable compatibility failure found by that run.
+3. Run the three-level mesh ladder and air-domain sensitivity.
+4. Run the full Python suite on the exact resulting commit and capture CI.
+5. Add a clean-install end-to-end workflow.
+6. Implement the joint uncertainty-source schema and tests.
+7. Benchmark actual laptop resource use and implement safe cancellation/checkpointing.
+8. Compare optimizer strategies under fixed evaluation budgets.
+9. Proceed to physical measurements only when the lab protocol and instrument metadata are ready.
+
+## 7. Audit conclusion
+
+The virtual laboratory is **software-feature rich but evidence-incomplete**. The immediate critical path is actual external FEM execution, followed by reproducible numerical convergence and target-machine profiling. Further optimizer complexity should not take priority over proving that the independent solver pipeline works.
+
+This audit is a static inspection record. It does not claim that tests passed, FEM ran, numerical convergence was demonstrated, or experiments were performed.
