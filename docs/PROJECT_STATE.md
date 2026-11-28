@@ -56,7 +56,8 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] Conditional AIC/AICc/BIC under stated uncertainty assumptions.
 - [x] First-order parameter/position covariance propagation.
 - [x] Seeded Monte Carlo propagation and invalid-sample accounting.
-- [ ] Unified full correlated sensor/geometry/parameter covariance in fitting and workflow (partial covariance propagation and seeded Monte Carlo already exist).
+- [x] Generic full joint covariance schema, correlated propagation, cross-point covariance and seeded Monte Carlo; synthetic end-to-end workflow passed.
+- [ ] Integrate joint uncertainty schema with calibration/evaluation workflows and replace synthetic sources with traceable measured sensor/specimen covariance.
 - [ ] Sensor averaging, probe alignment and magnet-dimension uncertainty models.
 - [ ] Data-derived uncertainty distributions and preregistered pass/fail thresholds.
 
@@ -194,7 +195,7 @@ This update is a static repository/documentation audit. It does not promote any 
 - FEM refinement gate: PASS. The evidence artifact was downloaded and inspected, not inferred from workflow status alone.
 - Ultra-fine GetDP solve: 258.98 s; mesh 35.05 MB on hosted CI. Peak RAM and target Windows laptop performance remain unmeasured.
 - This is numerical evidence for one idealized axis-aligned cuboid, not a real-magnet validation or a multi-magnet/Halbach validation.
-- Next priorities: independent numerical method, unified correlated uncertainty model, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling.
+- Next priorities: integrate joint uncertainty into calibration/evaluation, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling and automated repository auditing.
 
 
 ## Independent numerical-method evidence (2026-11-28)
@@ -203,7 +204,7 @@ This update is a static repository/documentation audit. It does not promote any 
 - Four geometry families passed: generic cuboid, high-aspect-ratio cuboid, rotated cuboid and geometrically scaled micro-cuboid.
 - Worst final relative vector error against the closed-form prism solution: 4.98e-13; worst order-32-to-48 relative change: 1.37e-14.
 - The independent numerical-method gate passes for this declared matrix. This does not validate real-magnet constitutive assumptions.
-- Unified correlated uncertainty, clean-install reproduction and target-machine benchmarking remain open.
+- Joint correlated uncertainty software gate passed on synthetic fixtures; physical source distributions remain open. Clean-install reproduction and target-machine benchmarking remain open.
 
 
 ## Joint correlated uncertainty engine (2026-11-28)
