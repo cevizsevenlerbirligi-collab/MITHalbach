@@ -25,7 +25,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e .
-      - name: Run three-level FEM and analytic benchmark
+      - name: Run four-level P2 FEM and analytic benchmark
         run: python scripts/run_fem_refinement.py --output artifacts/fem-refinement
       - name: Upload refinement evidence
         if: always()
