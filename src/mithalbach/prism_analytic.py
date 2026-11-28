@@ -35,7 +35,9 @@ def geometry_tensor(point_local_m, dimensions_m):
     if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError("dimensions_m must contain three positive finite lengths")
     half = dimensions / 2.0
-    tol = 1e-12 * max(float(np.max(dimensions)), 1.0)
+    # Scale-aware tolerance: an absolute 1e-12 m floor breaks geometric
+    # similarity for micro/nano-scale prisms.
+    tol = 64.0 * np.finfo(float).eps * float(np.max(dimensions))
     if np.all(np.abs(point) < half - tol):
         raise ValueError("Closed-form exterior solver does not accept interior points")
 
