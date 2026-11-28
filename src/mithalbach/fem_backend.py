@@ -309,7 +309,7 @@ def write_getdp_point_sampling_deck(case_directory, source_model_file,
     if len(set(measurement_ids)) != len(measurement_ids):
         raise ValueError("measurement_ids must be unique")
 
-    output_root = _safe_getdp_literal_path(root, output_directory, "output_directory")
+    output_root = _safe_getdp_literal_path(root, str(output_directory), "output_directory")
     output_root.mkdir(parents=True, exist_ok=True)
 
     sample_files = [output_root / f"point_{index:05d}.txt" for index in range(len(points))]
