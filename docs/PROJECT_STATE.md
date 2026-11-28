@@ -258,3 +258,33 @@ Code commit `69d6548baa06b96d9c127da1dc5823607e300a7f` adds strict JSON parsing 
 The new hardening is CODED but must not be labelled CI_PASSED until the exact-head workflow has completed successfully. See [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md).
 
 The current development branch remains separate from `main`. The last verified `main` SHA is `5520237f3918415467308470e1338df24cfd990c`; do not modify or merge it during this work.
+
+
+## Latest code-integrity and CI snapshot (2026-11-28)
+
+**Code commit:** `b747e701149fdc29c36f246eb35c7a5653af4fd7`  
+**Branch:** `virtual-lab-development`  
+**Main branch:** unchanged at `5520237f3918415467308470e1338df24cfd990c`.
+
+### Verified on b747e70
+- [Security audit #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): PASS. `pip check` clean; runtime and full declared dependency audits found no known vulnerabilities; Bandit and compile checks passed; Linux full suite **253 tests passed** in 26.020 s.
+- The same workflow's Windows job passed **19 focused local-platform tests** in 5.247 s.
+- [Scientific engine tests #46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847): PASS.
+- [Independent volume integral #46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845): PASS for the declared synthetic matrix.
+- [Joint uncertainty #46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881): PASS for synthetic covariance workflow only.
+- [Clean install #46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [benchmark harness #46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), and [real FEM smoke #46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948): PASS.
+- [Four-level FEM refinement #46177408830](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408830): still running when this snapshot was written. An earlier run on commit `a1a6723` completed with mesh, analytic and air-domain gates PASS; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253), SHA-256 `9759a4e76993517c30570b21d225b3b8b8e94889b6619c6cf464c08c46d7cef5`.
+
+### Newly closed data-integrity gaps
+- `evaluate` now rejects parameter artifacts calibrated on a different magnet. Cross-specimen evaluation must use the dedicated transfer workflow, which applies B's independently supplied geometry.
+- `evaluate` now rejects missing/duplicate calibration measurement IDs and any overlap between fit IDs and the selected held-out split.
+- CSV ingestion rejects duplicate or whitespace-padded header names before DictReader can silently shadow columns.
+- Regression tests were added for each case. See [evaluation specimen identity learning record](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md).
+
+### Current blockers
+- Repeated FEM refinement on b747e70 remains pending; prior inspected FEM convergence is valid only for its exact commit and declared idealized geometry.
+- Target Windows laptop runtime, peak memory and thermal measurements are not available from hosted runners.
+- Automated repository auditor, cancellation/checkpoint/resume and complete provenance for every optimizer/FEM execution remain open.
+- Physical A/B, two-magnet and Halbach measurements remain unavailable.
+
+The virtual-lab score remains **NOT ASSIGNED**. The 95/100 target is not achieved; the target-machine resource gate and learning/auditor gate remain open. No physical validation is claimed.

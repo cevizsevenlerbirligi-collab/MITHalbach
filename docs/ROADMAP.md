@@ -2,7 +2,7 @@
 
 ## v0.1 research foundation
 - [x] Research question, hypotheses, data splits, frozen calibration, A validation and no-refit B transfer workflow.
-- [x] SI-based data schema, metadata checks and SHA-256 provenance.
+- [x] SI-based data schema, metadata checks, unique CSV header enforcement and SHA-256 provenance.
 
 ## v0.2 finite cuboid field models
 - [x] Point-dipole far-field baseline.
@@ -130,3 +130,19 @@ See [local-platform security review](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.m
 6. Populate the claim-to-evidence ledger and obtain independent review.
 
 The 95/100 virtual-lab target remains unawarded until all seven scorecard hard gates pass. Physical validation remains a separate requirement for the full scientific objective.
+
+
+## 2026-11-28 verification and integrity update (code commit b747e70)
+
+- [x] Security audit passed on the current code commit: both declared dependency audit sets found no known vulnerabilities; Bandit and compile checks passed; full Linux suite passed **253 tests**. [Run #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
+- [x] Focused Windows local-platform suite passed **19 tests** on Windows Server 2025 / Python 3.12. [Same security workflow, Windows job](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
+- [x] Scientific engine tests passed on b747e70. [#46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847).
+- [x] Independent volume verification passed. [#46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845).
+- [x] Joint correlated uncertainty synthetic verification passed. [#46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881).
+- [x] Clean-install E2E, benchmark harness and real FEM smoke passed. [#46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [#46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), [#46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948).
+- [x] Calibration/evaluation specimen identity guard, calibration-ID overlap guard and duplicate CSV header rejection implemented with regression tests.
+- [ ] Repeated four-level FEM refinement on b747e70 is still running. Previously inspected four-level convergence evidence remains scoped to commit a1a6723 and its idealized axis-aligned cuboid case.
+- [ ] Target Windows laptop profiling and actual local browser run.
+- [ ] Automated repository auditor and persistent reviewed failure corpus.
+
+The exact evidence, limitations and residual risks are recorded in the security review and learning records linked from KNOWLEDGE_BASE_INDEX.md.

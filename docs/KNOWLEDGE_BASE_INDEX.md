@@ -15,6 +15,8 @@ This index is the entry point for accumulated, reviewable project knowledge. It 
 | [FINAL_RESEARCH_ACCEPTANCE.md](FINAL_RESEARCH_ACCEPTANCE.md) | Mandatory completion and final-proof criteria |
 | [EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](EXPERIMENTAL_MEASUREMENT_PROTOCOL.md) | Single-magnet, transfer, multi-magnet and Halbach measurement protocol |
 | [CLAIM_EVIDENCE_LEDGER_TEMPLATE.md](CLAIM_EVIDENCE_LEDGER_TEMPLATE.md) | Claim-to-evidence traceability template |
+| [LEARNING_LOG_LOCAL_PLATFORM_TEST_ISOLATION_2026-11-28.md](LEARNING_LOG_LOCAL_PLATFORM_TEST_ISOLATION_2026-11-28.md) | Cross-platform local API test failure, isolation correction and verification |
+| [LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md) | Specimen identity and calibration/held-out split integrity correction |
 | [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md) | Local HTTP threat model, dependency/static audit evidence and residual risks |\n| [AGENT_EXECUTION_CONTRACT.md](AGENT_EXECUTION_CONTRACT.md) | Rules for bounded agent-led development |
 | [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) | Reproduce, diagnose, repair, test and learn cycle |
 | [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md) | Reusable failure and learning record |

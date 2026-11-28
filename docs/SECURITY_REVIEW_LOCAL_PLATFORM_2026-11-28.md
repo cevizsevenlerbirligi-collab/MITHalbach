@@ -3,7 +3,8 @@
 **Review date:** 2026-11-28  
 **Authorized branch:** `virtual-lab-development`  
 **Security baseline assessed:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21`  
-**Hardening implementation under verification:** `69d6548baa06b96d9c127da1dc5823607e300a7f`  
+**Hardening implementation:** `69d6548baa06b96d9c127da1dc5823607e300a7f`  
+**Data-integrity correction:** `b747e701149fdc29c36f246eb35c7a5653af4fd7`  
 **Review type:** source review, dependency audit, static analysis and adversarial unit tests  
 **Decision:** local-only prototype; no authorization for LAN, shared-host or public deployment.
 
@@ -65,7 +66,7 @@ The above is a dated scan result, not a guarantee against newly disclosed vulner
 6. **Test side effects:** HTTP integration tests now use an isolated temporary result directory rather than writing into the repository's real result directory.
 7. **Missing cross-platform CI:** added a Windows-hosted focused local-platform test job using the same pinned official actions.
 
-These changes are **implemented but not yet accepted as verified** until CI on the exact current branch head completes. The new tests are regression evidence only after their run passes.
+These changes are verified by the later code commit b747e70: Linux security/full suite passed 253 tests, and the focused Windows suite passed 19 tests. The initial test failure and isolation correction are retained in [the local-platform test learning record](LEARNING_LOG_LOCAL_PLATFORM_TEST_ISOLATION_2026-11-28.md).
 
 ## 4. Residual risks and deployment restrictions
 
@@ -113,15 +114,15 @@ Do not expose FEM through the browser until a separate threat model addresses ex
 | Bandit and compile checks on a1a6723 | PASS |
 | Full 244-test suite on a1a6723 | PASS |
 | Source-level HTTP/FEM boundary review | REVIEWED; residual risks recorded |
-| Strict JSON, body-length and artifact-retention regression tests on 69d6548 | PENDING CI |
-| Windows-hosted local-platform test job on 69d6548 | PENDING CI |
-| Full scientific CI on 69d6548 | PENDING CI |
+| Strict JSON, body-length and artifact-retention regression tests on b747e70 | PASS: Linux full suite and Windows focused suite |
+| Windows-hosted local-platform test job on b747e70 | PASS: 19 focused tests |
+| Full scientific CI on b747e70 | PASS for engine, independent volume, uncertainty, clean install, benchmark and FEM smoke; repeated FEM refinement pending |
 | Actual Windows laptop local-platform test | NOT RUN |
 | LAN exposure check on target laptop | NOT RUN |
 | Independent professional penetration test | NOT PERFORMED |
 
 ## 7. Final security decision
 
-The current design is appropriately narrow for a local-only analytic prototype, but it is **not production-secure** and has no authentication boundary against other local processes. The first full audit baseline passed dependency, static-analysis, compile and 244-test gates. A second hardening pass addresses strict JSON parsing, exact body length, disk artifact retention, test isolation and Windows CI. Do not promote the second pass to PASS until its exact-head CI evidence is available.
+The current design is appropriately narrow for a local-only analytic prototype, but it is **not production-secure** and has no authentication boundary against other local processes. The first full audit baseline passed dependency, static-analysis, compile and 244-test gates. The hardening pass addresses strict JSON parsing, exact body length, disk artifact retention, test isolation and Windows CI; these changes passed on b747e70 with 253 Linux tests and 19 focused Windows tests. A further scientific data-integrity pass prevents specimen mismatch and calibration/held-out ID overlap, also passing the 253-test suite. Repeated FEM refinement is still pending, and target-laptop validation remains unrun.
 
 No physical experiment, scientific model validity or experimental claim is established by this security review.

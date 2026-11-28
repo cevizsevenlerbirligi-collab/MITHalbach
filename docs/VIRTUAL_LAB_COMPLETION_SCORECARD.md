@@ -97,20 +97,21 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 **Current numeric score: NOT YET ASSIGNED.** The FEM, independent numerical-method, synthetic uncertainty software and clean-install reproducibility gates now pass for their declared scopes. The remaining hard-gate ceiling is **94/100** until target-machine resource measurement and learning/auditor gates pass. Actual measured uncertainty distributions and physical validation remain separate evidence dependencies. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
-## 7. Latest complete CI baseline and pending hardening
+## 7. Latest code-integrity baseline
 
-**Assessed commit:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21` on `virtual-lab-development`.
+**Assessed code commit:** `b747e701149fdc29c36f246eb35c7a5653af4fd7` on `virtual-lab-development`.
 
-- [Security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783): PASS; no known dependency vulnerabilities found in the audited declared dependency sets; Bandit and compile checks passed; **244 tests passed**.
-- [Scientific engine suite #46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817): PASS.
-- [Independent volume verification #46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794): PASS for the declared synthetic numerical matrix.
-- [Joint correlated uncertainty #46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859): PASS for synthetic data; no measured physical covariance is implied.
-- [Clean install #46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [benchmark harness #46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), and [real FEM smoke #46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787): PASS.
-- Repeated FEM refinement #46175827844 was still in progress at the time of the snapshot; prior inspected FEM convergence remains valid for its own commit and idealized case.
+- [Security audit #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): PASS. Runtime and declared build/optional dependency audits found no known vulnerabilities; Bandit and compile checks passed; **253 tests passed** on Linux in 26.020 s.
+- Windows-focused local-platform tests in the same workflow: **19 tests passed** in 5.247 s.
+- [Scientific engine suite #46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847): PASS.
+- [Independent volume verification #46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845): PASS for the declared synthetic numerical matrix.
+- [Joint correlated uncertainty #46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881): PASS for synthetic inputs only.
+- [Clean install #46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [benchmark harness #46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), and [real FEM smoke #46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948): PASS.
+- Repeated four-level FEM refinement [#46177408830](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408830) is still running. Previously inspected FEM convergence evidence on commit `a1a6723` passed for one idealized axis-aligned cuboid; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253).
 
-**Subsequent hardening code:** commit `69d6548baa06b96d9c127da1dc5823607e300a7f` adds strict JSON parsing, exact request-body length validation, 100-artifact disk retention, isolated test outputs and Windows-hosted focused tests. These additions remain **PENDING** until exact-head CI completes. The Windows-hosted job does not replace target-laptop validation.
+The latest code also rejects cross-specimen misuse of `evaluate` parameters, calibration/held-out ID overlap, and ambiguous CSV headers. See [the specimen identity learning record](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md).
 
-The numeric score remains **NOT ASSIGNED**. The 95/100 target is not achieved: target-machine profiling and learning/auditor gates remain open, and the 95-point score requires all seven hard gates. Real measurement and physical validation remain separate from the virtual-lab score.
+**Numeric score: NOT ASSIGNED.** The 95/100 pre-experimental target is not achieved. Target-laptop runtime/peak-RAM/thermal measurement and the learning/auditor hard gate remain open. The hosted benchmark is not a target-machine benchmark. Real measured uncertainty and physical validation remain separate evidence dependencies.
 
 ## 8. Update protocol
 

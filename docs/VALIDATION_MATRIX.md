@@ -9,6 +9,7 @@ This matrix distinguishes software checks from scientific evidence. The authorit
 | Surface quadrature | test_prism.py | Quadrature behavior and numerical convergence | Independent physical validation |
 | Volume integral | test_prism_volume.py | Separate integral representation, analytic comparison, far-field limit | Third-party FEM agreement |
 | Three-formulation solver cross-check | test_solver_crosscheck.py | Per-point and maximum relative vector errors for surface/volume quadrature against closed form | Uniform-magnetization physical assumption or real-magnet accuracy |
+| Dataset schema and evaluation integrity | test_data.py, test_engine.py | Unique CSV headers, non-empty schema, calibration specimen identity, disjoint fit/held-out measurement IDs and explicit no-refit transfer boundary | Accuracy/authenticity of supplied measurements or independent B characterization |
 | Calibration/provenance | test_engine.py, test_provenance.py | Calibration-only fitting, rank/conditioning, hashes and metadata | Accuracy/authenticity of unmeasured inputs |
 | Residual diagnostics | test_residuals.py, test_residual_plot.py, test_engine.py | Per-row residuals, standardized values, distance bins, 3D spatial cells and coordinate-preserving SVG maps | Unique physical cause of residuals |
 | Linearized uncertainty | test_uncertainty.py | Jacobian covariance propagation, PSD/shape checks | Correctness of supplied uncertainty budget |
@@ -60,3 +61,6 @@ The static repository audit is recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11
 ## Security evidence
 
 The local API and dependency/static scan evidence is recorded in [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md). The review distinguishes a passed CI baseline from later hardening awaiting exact-head CI. Loopback-only must not be interpreted as authenticated or safe for remote/shared-machine deployment.
+
+
+The evaluation workflow now refuses cross-specimen use of a frozen calibration artifact. Use `transfer` for B, which requires B's own geometry/configuration and records `refitting_performed: false`. This prevents a specimen mismatch from being mislabeled as ordinary held-out validation.
