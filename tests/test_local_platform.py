@@ -97,10 +97,14 @@ class LocalPlatformPayloadTests(unittest.TestCase):
 
 class LocalPlatformHTTPTests(unittest.TestCase):
     def setUp(self):
-        self.results_tmp = TemporaryDirectory(dir=str(Path(__file__).resolve().parents[1]))
+        self.repo_tmp = TemporaryDirectory()
+        self.root_patcher = patch(
+            "mithalbach.local_platform.ROOT", Path(self.repo_tmp.name)
+        )
+        self.root_patcher.start()
         self.results_patcher = patch(
             "mithalbach.local_platform.RESULTS_DIR",
-            Path(self.results_tmp.name) / "platform-jobs",
+            Path(self.repo_tmp.name) / "results" / "platform-jobs",
         )
         self.results_patcher.start()
         self.server = LocalPlatformHTTPServer(("127.0.0.1", 0))
@@ -114,7 +118,8 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=2)
         self.results_patcher.stop()
-        self.results_tmp.cleanup()
+        self.root_patcher.stop()
+        self.repo_tmp.cleanup()
 
     def request(self, path, method="GET", body=None, origin=None, host=None):
         data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode("utf-8"))
@@ -221,7 +226,7 @@ class LocalPlatformHTTPTests(unittest.TestCase):
                 if payload["status"] == "completed":
                     break
                 time.sleep(0.02)
-            self.assertEqual(payload["status"], "completed")
+            self.assertEqual(payload["status"], "completed", payload)
             self.assertEqual(payload["result"]["evidence_status"], "TEST")
             self.assertNotIn("result_path", payload)
             self.assertNotIn("C:\\", json.dumps(payload))
