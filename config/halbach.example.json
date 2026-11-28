@@ -71,6 +71,7 @@
       3,
       12,
       3
-    ]
+    ],
+    "orientation_sigma_rad": 0.003
   }
 }
