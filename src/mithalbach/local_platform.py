@@ -240,15 +240,23 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def setup(self) -> None:
+        super().setup()
+        self.connection.settimeout(5.0)
+
+    def _request_host_is_local(self) -> bool:
+        expected_host = f"127.0.0.1:{self.server.server_port}"
+        return self.headers.get("Host") == expected_host
+
     def _request_origin_is_local(self) -> bool:
         expected_host = f"127.0.0.1:{self.server.server_port}"
-        if self.headers.get("Host") != expected_host:
-            return False
-        origin = self.headers.get("Origin")
-        return origin == f"http://{expected_host}"
+        return (
+            self._request_host_is_local()
+            and self.headers.get("Origin") == f"http://{expected_host}"
+        )
 
     def do_GET(self) -> None:
-        if not self._request_origin_is_local():
+        if not self._request_host_is_local():
             self._send_json(403, {"error": "Local host/origin required"})
             return
         path = urlsplit(self.path)
@@ -327,6 +335,9 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
                              if value["status"] in {"completed", "failed"}]
                 if completed:
                     del self.server.jobs[completed[0]]
+                else:
+                    self._send_json(429, {"error": "Job history is full; restart the local platform"})
+                    return
             self.server.jobs[job_id] = {"status": "queued", "request": request}
             try:
                 self.server.job_queue.put_nowait(job_id)
