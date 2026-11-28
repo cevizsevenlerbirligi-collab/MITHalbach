@@ -24,9 +24,7 @@ The refinement runner was changed to request Gmsh second-order tetrahedra (`Mesh
 
 The installed official `Lib_Magnetostatics_a_phi.pro` integration block declared `Tetrahedron` but not `Tetrahedron2`. This is a compatibility gap in the integration definition, not a failed physical solve.
 
-GetDP's official elasticity template includes:
-`{ GeoElement Tetrahedron2; NumberOfPoints 15; }`
-The case-local refinement runner now adds this exact 15-point Gauss rule to a **copy** of the official magnetostatics library when element order 2 is requested. The installed system library is never modified. Both the original library hash and patched runtime-copy hash are recorded.
+GetDP's official elasticity template includes a 6-point rule for `Triangle2` and a 15-point rule for `Tetrahedron2`. The case-local refinement runner now adds both rules to a **copy** of the official magnetostatics library when element order 2 is requested. The installed system library is never modified. Both the original library hash and patched runtime-copy hash are recorded.
 
 ## 3. Current refinement design
 
