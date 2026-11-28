@@ -110,6 +110,7 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertEqual(result["evidence_status"], "SIMULATED_DIFFERENTIAL_EVOLUTION_OPTIMIZATION")
         self.assertEqual(result["design_preflight"]["evidence_status"], "VIRTUAL_DESIGN_PREFLIGHT_PASSED")
         self.assertEqual(result["population_size"], 8)
+        self.assertEqual(result["baseline_design_comparison"]["evidence_status"], "SIMULATED_DESIGN_COMPARISON")
         self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
 
     def test_halbach_robust_optimization_workflow(self):
