@@ -176,3 +176,20 @@ Every Halbach optimization workflow now re-evaluates the initial angle pattern a
 The comparison reports absolute and relative changes for integrated focus ratio, target mean magnitude, leakage mean magnitude, target magnitude inhomogeneity and target direction deviation. Preferred directions are stated per metric. A metric can be marked improved or not improved, but no aggregate claim is made that a candidate is universally superior. Objective weights and Pareto trade-offs remain explicit.
 
 This is a deterministic model comparison, not an uncertainty-adjusted statistical test or experimental performance claim. Finalists should be re-evaluated at higher resolution and under the robustness model.
+
+## Multi-resolution finalist verification
+
+An optional top-level `verification` block in the Halbach optimization JSON can request a strictly increasing region-quadrature ladder:
+
+~~~json
+{
+  "verification": {
+    "resolution_ladder": [[4, 16, 4], [8, 32, 8], [12, 48, 12]],
+    "relative_tolerance": 0.02
+  }
+}
+~~~
+
+After optimization, both the initial angle pattern and selected candidate are re-evaluated at every resolution using the same solver and quadrature order. Adjacent-level absolute and relative changes are reported for each design and metric. This reveals whether the reported metrics are sensitive to the region integration resolution.
+
+The tolerance is a numerical stability threshold, not a measurement uncertainty or physical acceptance threshold. A stable quadrature result can still be physically wrong if the magnetization/material assumptions are wrong.
