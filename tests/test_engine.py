@@ -63,7 +63,7 @@ class WorkflowTests(unittest.TestCase):
         m_a = np.array([0.15, -0.08, 0.72])
         m_b = np.array([0.15, -0.08, 0.72])
         center = np.zeros(3)
-        rows = ["measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T,sigma_bx_T,sigma_by_T,sigma_bz_T"]
+        rows = ["measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T,sigma_bx_T,sigma_by_T,sigma_bz_T,sigma_x_m,sigma_y_m,sigma_z_m"]
         for magnet_id, moment in (("A", m_a), ("B", m_b)):
             for i in range(30):
                 point = rng.normal(size=3) * 0.06 + np.array([0.0, 0.0, 0.16])
@@ -72,7 +72,7 @@ class WorkflowTests(unittest.TestCase):
                 b = field(point.reshape(1, 3), center, moment)[0]
                 rows.append(",".join([f"{magnet_id}-{i}", magnet_id, split] +
                                      [f"{v:.12g}" for v in point] +
-                                     [f"{v:.12g}" for v in b] + ["1e-9"] * 3))
+                                     [f"{v:.12g}" for v in b] + ["1e-9"] * 3 + ["1e-5"] * 3))
         self.data_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
         config = {"magnets": {
             "A": {"center_m": [0, 0, 0], "volume_m3": 1e-6, "moment_direction_global": [0.15, -0.08, 0.72]},
@@ -87,6 +87,7 @@ class WorkflowTests(unittest.TestCase):
         fitted = calibrate(self.data_path, self.config_path, "A")
         write_json(fitted, self.params_path)
         self.assertEqual(fitted["evidence_status"], "FITTED")
+        self.assertIsNotNone(fitted["identifiability"]["parameter_covariance"])
         self.assertEqual(len(fitted["fit_measurement_ids"]), 20)
 
         validation = evaluate(
@@ -95,11 +96,13 @@ class WorkflowTests(unittest.TestCase):
         )
         self.assertEqual(len(validation["residual_analysis"]["records"]), 10)
         self.assertIsNotNone(validation["residual_analysis"]["distance_analysis"])
+        self.assertEqual(validation["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
         self.assertFalse(validation["refitting_performed"])
         self.assertLess(validation["metrics"]["vector_rmse_T"], 1e-12)
 
         transferred = transfer(self.data_path, self.params_path, self.config_path, "B", "strict")
         self.assertFalse(transferred["refitting_performed"])
+        self.assertEqual(transferred["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
         self.assertLess(transferred["metrics"]["vector_rmse_T"], 1e-12)
 
     def test_evaluation_refuses_calibration_split(self):
