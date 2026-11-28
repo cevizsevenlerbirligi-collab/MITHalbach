@@ -74,6 +74,29 @@ class ExternalFemRunnerTests(unittest.TestCase):
                 [[0.0, 0.0, 0.0], [0.1, 0.1, 0.1]], ["P1", "P1"],
             )
 
+    def test_point_sampling_rejects_quoted_path_injection(self):
+        with self.assertRaises(ValueError):
+            write_getdp_point_sampling_deck(
+                self.root, "cube.pro", "cube_samples.pro",
+                [[0.0, 0.0, 0.0]], ["P1"],
+                post_file='samples"; SystemCall["whoami"]; Include "x.pro',
+            )
+        with self.assertRaises(ValueError):
+            write_getdp_point_sampling_deck(
+                self.root, "cube.pro", "cube_samples.pro",
+                [[0.0, 0.0, 0.0]], ["P1"],
+                output_directory='samples"; SystemCall["whoami"];',
+            )
+
+    def test_run_rejects_getdp_option_or_identifier_injection(self):
+        for key, value in (
+            ("resolution_id", "--help"),
+            ("post_operation_id", "Bad Name"),
+            ("post_operation_id", "Solve;SystemCall"),
+        ):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                self.run_case(**{key: value})
+
     def test_parser_returns_vector_fields_and_hashes(self):
         output = self.root / "fem_samples"
         output.mkdir()
