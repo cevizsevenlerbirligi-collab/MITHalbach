@@ -23,7 +23,8 @@
 - [x] Conditional parameter covariance when component standard uncertainties are supplied.
 - [x] Frozen-parameter A evaluation and B no-refit transfer for finite-prism model.
 - [x] Synthetic end-to-end workflow tests and full CI pass (33 tests).
-- [ ] Residual maps and distance-dependent error analysis.
+- [x] Per-measurement residual vectors, norms, standardized residuals and explicit distance-bin diagnostics integrated into frozen A evaluation and B transfer.
+- [ ] Spatial residual maps/plots with coordinate-preserving visualization.
 - [ ] Predeclared model-comparison criteria tied to measured uncertainty.
 
 ## v0.4 experimental validation
