@@ -1,195 +1,96 @@
-# Installation and Usage
+# Halbach Optimization and Robustness
 
-## Requirements
+## Scope
 
-- Python 3.10 or newer. Python 3.12 is the CI reference version.
-- NumPy 1.26 or newer.
-- Git (optional, recommended for cloning and revision tracking).
+This document describes the implemented numerical search and tolerance-analysis layer. It does not claim a global optimum or experimentally validated performance.
 
-The core package has no paid API, cloud service or proprietary solver dependency.
+Relevant implementation: `src/mithalbach/optimization.py`. Workflow integration: `src/mithalbach/workflow.py`. Tests: `tests/test_optimization.py` and `tests/test_virtual_workflows.py`.
 
-## 1. Obtain the repository
+## Design variables and metrics
 
-Clone the repository or download the source from the development branch:
+The optimizer varies the magnetization angle of each magnet in the declared ring system. The evaluation uses the same geometry, target/leakage regions, field solver and quadrature settings for candidate designs.
 
-```bash
-git clone https://github.com/salihdursun127-fesdpr/MITHalbach.git
-cd MITHalbach
-git checkout virtual-lab-development
-```
+Reported metrics include:
+- integrated target-to-leakage focus ratio, eta;
+- target mean field magnitude;
+- leakage mean field magnitude;
+- target relative magnitude inhomogeneity, Hrel;
+- target mean direction deviation.
 
-The repository is private; GitHub authentication is required for cloning if you do not already have access.
+The weighted scalar score currently uses a weighted log focus ratio minus weighted homogeneity and normalized direction-deviation penalties. The weights are explicit inputs. This score is a preference model, not a law of physics. Always retain the individual metrics and Pareto alternatives.
 
-## 2. Create an isolated environment
+## Implemented search methods
 
-### Windows PowerShell
+### Deterministic coordinate search
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
+`optimize_angles` perturbs one angle at a time in positive and negative directions. It accepts a local improvement, reduces the step after a sweep with no improvement, and stops at the configured sweep/step limits.
 
-If PowerShell blocks activation, use the current-user execution policy permitted by your device policy, or invoke the environment interpreter directly:
+This is a local derivative-free heuristic. Its result depends on the initial angle vector, step sizes, objective weights, region definitions, solver and quadrature resolution.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
+### Seeded multi-start coordinate search
 
-### Windows Command Prompt
+`multi_start_optimize` runs coordinate search from the supplied initial vector and seeded perturbed starts. It reports successful and failed starts and selects the highest score among successful runs.
 
-```bat
-py -3.12 -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
+Multi-start reduces dependence on one initial point but does not prove global optimality. Report the number of starts, seed, failures, evaluation counts and spread of final metrics.
 
-### macOS / Linux
+### Differential evolution
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -e .
-```
+`differential_evolution_optimize` provides a population-based stochastic search with an explicit seed, population size and generation count. Treat it as a second search strategy, not as a certified global solver. Compare it against coordinate search under a matched field-evaluation budget.
 
-## 3. Verify installation
+### Pareto filtering
 
-```bash
-python -m unittest discover -s tests -v
-mithalbach --help
-```
+`pareto_front` retains candidates not dominated when maximizing eta and minimizing Hrel and direction deviation. A Pareto set exposes trade-offs; it does not select the application-preferred design automatically.
 
-The test suite uses synthetic inputs. A passing suite establishes software behavior, not physical validation of a magnet.
+## Robustness analysis
 
-## 4. Measurement data
+`robustness_analysis` perturbs selected inputs and evaluates the resulting design distribution. Supported perturbation inputs include:
+- magnetization-angle standard deviation;
+- common per-axis position standard deviation or a full 3x3 position covariance;
+- relative dimension standard deviation;
+- magnetization magnitude relative standard deviation;
+- orientation perturbation standard deviation;
+- optional joint per-magnet covariance.
 
-Start from `data/templates/measurements_template.csv`. Required columns identify the measurement, magnet, split, sensing-point coordinates and measured field vector.
+The joint covariance currently uses 11 perturbation coordinates per magnet: center offset (3), relative dimensions (3), orientation perturbation (3), in-plane magnetization-angle perturbation (1), and magnetization-magnitude perturbation (1).
 
-Optional uncertainty groups:
-- `sigma_bx_T,sigma_by_T,sigma_bz_T`: all three or none.
-- `sigma_x_m,sigma_y_m,sigma_z_m`: all three or none.
+The function checks covariance shape, symmetry and positive semidefiniteness, uses a fixed random seed when supplied, and records invalid samples. Output summaries include mean, standard deviation and empirical 5th/50th/95th percentiles.
 
-Uncertainty values must be positive standard uncertainties. Do not fill empty template cells with zeros. Do not place synthetic data in `data/raw/`.
+**Critical limitation:** Gaussian distributions and covariance values are only assumptions unless estimated from actual assembly/metrology data. The Monte Carlo result is a conditional simulation, not a measured reliability probability.
 
-## 5. Core CLI workflows
+## Robust objective
 
-### Calibrate a dipole or finite prism
+`optimize_robust_angles` can rank candidates using a lower-tail robustness objective based on repeated tolerance simulations. The user must define the tolerance model, sample count, seed, minimum valid fraction and field-evaluation resolution. A small sample count is useful for software tests, not for a stable tail-probability estimate.
 
-```powershell
-mithalbach fit --data data/raw/measurements.csv --magnet-config config/magnets.json --magnet-id A --model uniform_prism_exterior --out results/A-prism-parameters.json
-```
+## Matched baseline and resolution verification
 
-For the far-field baseline, use `--model point_dipole`.
+The workflow re-evaluates the initial pattern and selected candidate using matched geometry, regions, solver and quadrature settings. It can also evaluate both designs over a strictly increasing region-quadrature ladder.
 
-### Evaluate frozen parameters
+These checks answer two limited questions:
+1. Did the selected candidate improve the declared metrics relative to the specified baseline under the same numerical setup?
+2. Are those metrics sensitive to the chosen region-integration resolution?
 
-```powershell
-mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism-parameters.json --magnet-id A --split validation --out results/A-validation.json --distance-bin-edges-m 0 0.02 0.04 0.08 0.16
-```
+They do not establish statistical significance, material-model correctness, or physical performance.
 
-Distance-bin edges are explicit in metres. If omitted, row-level residuals are still generated but no distance-bin summary is calculated.
+## Recommended reproducible procedure
 
-### Transfer A parameters to B without refitting
+1. Freeze magnet geometry, material assumptions, target/leakage regions and objective definitions.
+2. Record a baseline design before optimization.
+3. Declare objective weights, hard constraints, solver and initial quadrature resolution.
+4. Run coordinate search and seeded multi-start.
+5. Run differential evolution under a comparable field-evaluation budget.
+6. Retain the Pareto set and report all objective components.
+7. Re-evaluate finalists at a finer quadrature ladder.
+8. Build tolerance covariance from measured assembly/metrology data where possible.
+9. Run seeded robustness analysis and report requested, valid and invalid sample counts.
+10. Archive configuration, seed, code revision, inputs, outputs and hashes.
 
-```powershell
-mithalbach transfer --data data/raw/measurements.csv --params results/A-prism-parameters.json --magnet-config config/magnets.json --target-magnet-id B --mode shared --split test --out results/B-transfer.json
-```
+## Not implemented or not established
 
-Choose and document `strict` or `shared` before examining B test results.
+- Certified global optimality.
+- Formal uncertainty-adjusted statistical comparison of candidates.
+- Empirically measured manufacturing/assembly tolerance distributions.
+- Mechanical stress, fixture design, thermal behavior, irreversible demagnetization, nonlinear B-H response or anisotropy.
+- Mutual demagnetization between magnets.
+- Experimental confirmation that the optimized design achieves the predicted field.
 
-### Compare two frozen models on held-out data
-
-```powershell
-mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
-```
-
-### Render a coordinate-preserving residual map
-
-~~~powershell
-mithalbach plot-residuals --input results/A-validation.json --out results/A-residual-map.svg --plane xy --component norm
-~~~
-
-### Generate a research report and manifest
-
-```powershell
-mithalbach report --results results/A-validation.json results/B-transfer.json results/A-model-comparison.json --out results/research-report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
-```
-
-## 6. Multi-magnet and Halbach CLI
-
-Use the illustrative configurations only as software examples. Their dimensions and magnetization values are not measured specimen data.
-
-~~~powershell
-mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
-
-mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
-
-mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
-~~~
-
-## 7. Python API for virtual magnet systems
-
-The same geometry and optimization layers are also available as Python APIs. See:
-- `docs/MULTI_MAGNET_ENGINE.md`
-- `docs/HALBACH_GEOMETRY.md`
-- `docs/OPTIMIZATION_ROBUSTNESS.md`
-
-Example import:
-
-```python
-from mithalbach.halbach import generate_ring, evaluate_regions
-
-magnets = generate_ring(
-    ring_id="R1",
-    count=8,
-    radius_m=0.04,
-    z_center_m=0.0,
-    dimensions_m=[0.01, 0.01, 0.01],
-    magnetization_magnitude_Am=8e5,
-    magnetization_angles_rad=[0.0] * 8,
-)
-```
-
-The example values are illustrative placeholders, not verified magnet properties.
-
-## 8. Scientific evidence boundary
-
-- Synthetic tests are not experimental results.
-- Surface and volume solvers share a uniform-magnetization physical assumption.
-- The volume-integral solver is a separate numerical formulation, not a third-party FEM validation.
-- Prediction uncertainty is currently first-order and conditional on supplied covariance assumptions.
-- Halbach optimization results depend on declared objective weights, regions, quadrature resolution and tolerances.
-- No result should be called experimentally validated until compared with independent real measurements and their uncertainty budget.
-
-## Field-gradient maps
-
-When `halbach-evaluate` is run with `gradient_step_m`, the result now preserves each target quadrature point and its finite-difference gradient tensor summaries. `plot-gradients` renders the Frobenius norm or axial `dBz/dz` component on an xy/xz/yz projection. The map contains only evaluated quadrature points; it does not interpolate between them.
-
-## Matched baseline comparison
-
-Every Halbach optimization workflow now re-evaluates the initial angle pattern and the selected candidate using exactly the same magnet geometry, target/leakage regions, field solver and quadrature resolutions. The output is stored under `baseline_design_comparison`.
-
-The comparison reports absolute and relative changes for integrated focus ratio, target mean magnitude, leakage mean magnitude, target magnitude inhomogeneity and target direction deviation. Preferred directions are stated per metric. A metric can be marked improved or not improved, but no aggregate claim is made that a candidate is universally superior. Objective weights and Pareto trade-offs remain explicit.
-
-This is a deterministic model comparison, not an uncertainty-adjusted statistical test or experimental performance claim. Finalists should be re-evaluated at higher resolution and under the robustness model.
-
-## Multi-resolution finalist verification
-
-An optional top-level `verification` block in the Halbach optimization JSON can request a strictly increasing region-quadrature ladder:
-
-~~~json
-{
-  "verification": {
-    "resolution_ladder": [[4, 16, 4], [8, 32, 8], [12, 48, 12]],
-    "relative_tolerance": 0.02
-  }
-}
-~~~
-
-After optimization, both the initial angle pattern and selected candidate are re-evaluated at every resolution using the same solver and quadrature order. Adjacent-level absolute and relative changes are reported for each design and metric. This reveals whether the reported metrics are sensitive to the region integration resolution.
-
-The tolerance is a numerical stability threshold, not a measurement uncertainty or physical acceptance threshold. A stable quadrature result can still be physically wrong if the magnetization/material assumptions are wrong.
+Do not promote a candidate from simulated design to experimentally validated design without the measurement protocol and independent field-map evidence.
