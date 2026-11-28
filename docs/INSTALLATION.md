@@ -113,9 +113,21 @@ mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.
 mithalbach report --results results/A-validation.json results/B-transfer.json results/A-model-comparison.json --out results/research-report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
 ```
 
-## 6. Python API for virtual magnet systems
+## 6. Multi-magnet and Halbach CLI
 
-The multi-magnet and Halbach geometry layers are currently exposed as Python APIs. See:
+Use the illustrative configurations only as software examples. Their dimensions and magnetization values are not measured specimen data.
+
+~~~powershell
+mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
+
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
+
+mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
+~~~
+
+## 7. Python API for virtual magnet systems
+
+The same geometry and optimization layers are also available as Python APIs. See:
 - `docs/MULTI_MAGNET_ENGINE.md`
 - `docs/HALBACH_GEOMETRY.md`
 - `docs/OPTIMIZATION_ROBUSTNESS.md`
@@ -138,7 +150,7 @@ magnets = generate_ring(
 
 The example values are illustrative placeholders, not verified magnet properties.
 
-## 7. Scientific evidence boundary
+## 8. Scientific evidence boundary
 
 - Synthetic tests are not experimental results.
 - Surface and volume solvers share a uniform-magnetization physical assumption.
