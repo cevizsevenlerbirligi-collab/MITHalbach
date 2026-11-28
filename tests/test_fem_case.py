@@ -47,6 +47,14 @@ class CuboidFemCaseGenerationTests(unittest.TestCase):
                 rotation_global_from_local=[[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]],
             )
 
+    def test_negative_zero_remanence_components_are_normalized(self):
+        write_cuboid_getdp_case(
+            self.root, remanence_vector_T=(1.45, -0.0, 0.0)
+        )
+        pro = (self.root / "cuboid.pro").read_text(encoding="utf-8")
+        self.assertIn("Vector[-1153873.3374162412, 0, 0]", pro)
+        self.assertNotIn("-0,", pro)
+
     def test_invalid_dimensions_and_material_values_rejected(self):
         with self.assertRaises(ValueError):
             write_cuboid_getdp_case(self.root, dimensions_m=(0.01, 0.0, 0.01))

@@ -24,7 +24,10 @@ def _vector3(value, label, positive=False):
 
 
 def _number(value):
-    return format(float(value), ".17g")
+    number = float(value)
+    if number == 0.0:
+        return "0"
+    return format(number, ".17g")
 
 
 def write_cuboid_getdp_case(
