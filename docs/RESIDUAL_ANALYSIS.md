@@ -55,3 +55,13 @@ mithalbach evaluate --data data/raw/measurements.csv --params results/A_fit.json
 ~~~
 
 These are spatially registered summaries, not rendered plots. Plotting is a separate visualization layer.
+
+## SVG residual maps
+
+The dependency-free `plot-residuals` command renders a 2D projection of the recorded measurement locations, colored by residual norm or one residual component. It preserves discrete sample locations and measurement IDs in SVG tooltips; it does not interpolate unsampled field values.
+
+~~~powershell
+mithalbach plot-residuals --input results/A-validation.json --out results/A-residual-map.svg --plane xy --component norm
+~~~
+
+Choose `xy`, `xz` or `yz` explicitly. The generated SVG is hashed and its evidence status is reported.
