@@ -13,7 +13,7 @@ permissions:
 jobs:
   security-and-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out authorized development branch
         uses: actions/checkout@v4
@@ -28,9 +28,23 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install .
           python -m pip install pip-audit bandit
-      - name: Audit installed Python dependencies
-        run: pip-audit --strict
-      - name: Static security scan of local HTTP boundary
-        run: bandit -q -r src/mithalbach/local_platform.py -ll
+      - name: Verify installed dependency consistency
+        run: python -m pip check
+      - name: Audit declared project dependencies and transitive dependencies
+        run: pip-audit . --strict --format=json --output=pip-audit-report.json
+      - name: Static security scan of project source
+        run: bandit -q -r src -ll -f json -o bandit-report.json
+      - name: Compile source and tests
+        run: python -m compileall -q src tests
       - name: Run complete test suite
         run: python -m unittest discover -s tests -v
+      - name: Upload security audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mithalbach-security-audit-evidence
+          path: |
+            pip-audit-report.json
+            bandit-report.json
+          if-no-files-found: ignore
+          retention-days: 14
