@@ -86,6 +86,7 @@ class VirtualWorkflowTests(unittest.TestCase):
             leakage_resolution=(2, 8, 2), gradient_step_m=1e-4,
         )
         self.assertEqual(result["evidence_status"], "SIMULATED_HALBACH_METRICS")
+        self.assertEqual(result["design_preflight"]["evidence_status"], "VIRTUAL_DESIGN_PREFLIGHT_PASSED")
         self.assertIsNotNone(result["target_gradient_metrics"])
         self.assertEqual(
             len(result["target_gradient_samples"]),
