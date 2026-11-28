@@ -60,6 +60,7 @@ For each important claim, maintain the exact claim, scope and operating domain, 
 ## Review cadence
 
 At the beginning of each development session, read this index, project state, roadmap, validation matrix and latest learning records. At the end, update only claims whose evidence actually changed.
+- [Clean-install end-to-end reproducibility evidence](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md): fresh virtual environment, installed CLI, Halbach preflight/evaluation and report-manifest workflow.
 - [Local verification runbook](LOCAL_VERIFICATION_RUNBOOK.md)
 - [Virtual-lab completion audit](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md)
 
