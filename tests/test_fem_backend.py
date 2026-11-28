@@ -158,7 +158,7 @@ class ExternalFemRunnerTests(unittest.TestCase):
     def test_stale_mesh_is_not_accepted_when_gmsh_creates_nothing(self):
         (self.root / "case.msh").write_text("stale mesh", encoding="utf-8")
         no_mesh_script = self.root / "no_mesh_gmsh.py"
-        no_mesh_script.write_text("pass\\n", encoding="utf-8")
+        no_mesh_script.write_text("pass" + chr(10), encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "non-empty mesh"):
             self.run_case(gmsh_command=[sys.executable, str(no_mesh_script)])
         self.assertFalse((self.root / "case.msh").exists())
@@ -166,7 +166,7 @@ class ExternalFemRunnerTests(unittest.TestCase):
     def test_stale_field_output_is_not_accepted_when_getdp_creates_nothing(self):
         (self.root / "field.pos").write_text("stale field", encoding="utf-8")
         no_output_script = self.root / "no_output_getdp.py"
-        no_output_script.write_text("pass\\n", encoding="utf-8")
+        no_output_script.write_text("pass" + chr(10), encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "missing or empty"):
             self.run_case(getdp_command=[sys.executable, str(no_output_script)])
         self.assertFalse((self.root / "field.pos").exists())
@@ -175,7 +175,7 @@ class ExternalFemRunnerTests(unittest.TestCase):
         old_manifest = self.root / "fem_run_manifest.json"
         old_manifest.write_text('{"evidence_status":"OLD_SUCCESS"}', encoding="utf-8")
         no_mesh_script = self.root / "no_mesh_gmsh.py"
-        no_mesh_script.write_text("pass\\n", encoding="utf-8")
+        no_mesh_script.write_text("pass" + chr(10), encoding="utf-8")
         with self.assertRaises(RuntimeError):
             self.run_case(gmsh_command=[sys.executable, str(no_mesh_script)])
         self.assertFalse(old_manifest.exists())
