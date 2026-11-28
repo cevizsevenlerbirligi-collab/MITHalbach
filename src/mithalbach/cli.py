@@ -326,8 +326,6 @@ def main(argv: list[str] | None = None) -> int:
             print("Evidence status: " + result["evidence_status"])
             return 0
         if args.command == "halbach-validate":
-            import json
-            from pathlib import Path
             config = json.loads(Path(args.config).read_text(encoding="utf-8"))
             regions = json.loads(Path(args.regions).read_text(encoding="utf-8"))
             result = validate_halbach_design(
