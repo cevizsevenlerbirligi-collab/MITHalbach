@@ -8,6 +8,7 @@ import numpy as np
 REQUIRED = ("measurement_id", "magnet_id", "split", "x_m", "y_m", "z_m",
             "bx_T", "by_T", "bz_T")
 SIGMA = ("sigma_bx_T", "sigma_by_T", "sigma_bz_T")
+POSITION_SIGMA = ("sigma_x_m", "sigma_y_m", "sigma_z_m")
 VALID_SPLITS = {"calibration", "validation", "test"}
 
 
@@ -22,7 +23,10 @@ def load_measurements(path: str | Path) -> dict:
             raise ValueError(f"Missing required CSV columns: {', '.join(missing)}")
         has_sigma = [name in reader.fieldnames for name in SIGMA]
         if any(has_sigma) and not all(has_sigma):
-            raise ValueError("Uncertainty columns must be supplied all together or not at all")
+            raise ValueError("Field uncertainty columns must be supplied all together or not at all")
+        has_position_sigma = [name in reader.fieldnames for name in POSITION_SIGMA]
+        if any(has_position_sigma) and not all(has_position_sigma):
+            raise ValueError("Position uncertainty columns must be supplied all together or not at all")
         rows = list(reader)
     if not rows:
         raise ValueError("CSV contains no measurement rows")
@@ -51,6 +55,7 @@ def load_measurements(path: str | Path) -> dict:
         "points_m": numeric(("x_m", "y_m", "z_m")),
         "measured_B_T": numeric(("bx_T", "by_T", "bz_T")),
         "sigma_B_T": numeric(SIGMA) if all(has_sigma) else None,
+        "sigma_position_m": numeric(POSITION_SIGMA) if all(has_position_sigma) else None,
     }
     if result["sigma_B_T"] is not None and np.any(result["sigma_B_T"] <= 0):
         raise ValueError("All supplied component standard uncertainties must be positive")
@@ -68,4 +73,5 @@ def select(data: dict, magnet_id: str, split: str) -> dict:
         "points_m": data["points_m"][mask],
         "measured_B_T": data["measured_B_T"][mask],
         "sigma_B_T": data["sigma_B_T"][mask] if data["sigma_B_T"] is not None else None,
+        "sigma_position_m": data["sigma_position_m"][mask] if data.get("sigma_position_m") is not None else None,
     }
