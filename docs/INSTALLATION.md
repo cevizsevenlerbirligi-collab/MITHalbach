@@ -107,6 +107,16 @@ Choose and document `strict` or `shared` before examining B test results.
 mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
 ```
 
+### Run Halbach design preflight
+
+Run geometry and evaluation-domain gates before expensive field evaluation or optimization:
+
+~~~powershell
+mithalbach halbach-validate --config config/halbach.example.json --regions config/regions.example.json --n-r 4 --n-phi 16 --n-z 4 --out results/design-preflight.json
+~~~
+
+The preflight rejects overlapping magnet volumes, duplicate ring IDs, overlapping target/leakage regions, and quadrature points inside or on magnet surfaces. It checks the actual quadrature points, not every point in the continuous cylindrical regions. It does not establish structural, thermal or material safety.
+
 ### Render a target-region field-gradient map
 
 First run a Halbach evaluation with a finite-difference step:
