@@ -1,0 +1,133 @@
+# Virtual Laboratory Architecture and Dependency Gates
+
+## System objective
+
+Build a virtual research environment in which every downstream result depends on explicitly checked upstream structures. The system must make it difficult to turn an unverified assumption into a confident-looking conclusion.
+
+## Dependency chain
+
+~~~text
+Raw inputs + metadata + SHA-256
+              |
+              v
+Single-magnet field solvers
+(dipole / analytic prism / surface quadrature / volume integral)
+              |
+              v
+Calibration + identifiability + frozen parameter artifact
+              |
+              v
+Held-out A evaluation and no-refit B transfer
+              |
+              +-----------------------------+
+              |                             |
+              v                             v
+Residual diagnostics                Uncertainty propagation
+(distance + 3D spatial bins)         (parameter + probe position)
+              |                             |
+              +--------------+--------------+
+                             |
+                             v
+                    Paired model comparison
+                             |
+                             v
+                Multi-magnet vector superposition
+                             |
+                             v
+                 Variable-angle Halbach geometry
+                             |
+                             v
+          Target/leakage metrics + field gradients
+                             |
+                             v
+              Coordinate / multi-start optimization
+                             |
+                             v
+                Monte Carlo tolerance analysis
+                             |
+                             v
+              Report + machine-readable manifest
+~~~
+
+## Hard dependency gates
+
+### Gate A: single-magnet numerical reliability
+Required:
+- solver stress tests;
+- scale covariance and far-field consistency;
+- analytic/surface/volume cross-checks;
+- explicit exterior/surface limitations.
+
+Failure consequence: do not trust calibration, residual diagnostics or any array optimization built on the affected solver.
+
+### Gate B: calibration and identifiability
+Required:
+- calibration rows only;
+- full-rank parameter design;
+- singular values and condition number;
+- frozen parameter artifact with source hashes;
+- covariance only when justified input uncertainties exist.
+
+Failure consequence: no prediction uncertainty claim and no downstream parameter interpretation.
+
+### Gate C: independent prediction
+Required:
+- held-out A validation;
+- no refitting;
+- residual and uncertainty diagnostics;
+- same-point paired model comparisons.
+
+Failure consequence: do not declare a model suitable for the application or use it as a validated source for Halbach design.
+
+### Gate D: cross-specimen transfer
+Required:
+- frozen A parameters;
+- independently established B geometry/direction/volume;
+- declared strict/shared hypothesis;
+- uncertainty-aware B test evaluation.
+
+Failure consequence: no claim of transferability.
+
+### Gate E: multi-magnet superposition
+Required:
+- trusted single-magnet field predictions;
+- non-overlapping geometry;
+- identical coordinate frame and sample locations;
+- explicit fixed-magnetization assumption.
+
+Failure consequence: do not interpret multi-magnet residuals as evidence about physical superposition.
+
+### Gate F: Halbach optimization
+Required:
+- explicit geometry and magnetization-angle convention;
+- fixed target/leakage volumes;
+- declared objective weights or Pareto criteria;
+- solver and quadrature resolution checks;
+- seeded tolerance distributions.
+
+Failure consequence: no unique "best" geometry claim. Report trade-offs and assumptions.
+
+## Failure propagation rules
+
+- Missing uncertainty never becomes zero uncertainty.
+- Invalid geometry is rejected, not silently repaired.
+- Overlapping magnets are rejected before field evaluation.
+- Test split is not used for fitting, threshold selection or optimizer tuning.
+- A failed Monte Carlo sample is counted and reported, not silently discarded.
+- A lower RMSE does not establish physical correctness.
+- Agreement between numerical solvers does not establish the uniform-magnetization assumption.
+- A hash establishes file identity, not measurement truth.
+- A successful CI run establishes tested software behavior only.
+
+## Evidence vocabulary
+
+Use one of these labels in reports:
+- CODED
+- UNIT_TESTED
+- NUMERICALLY_CROSS_CHECKED
+- SYNTHETICALLY_WORKFLOW_TESTED
+- HELD_OUT_PREDICTION_EVALUATED
+- CROSS_SPECIMEN_TRANSFER_EVALUATED
+- EXPERIMENTALLY_VALIDATED
+
+Do not promote a result to a stronger label without the corresponding evidence.
