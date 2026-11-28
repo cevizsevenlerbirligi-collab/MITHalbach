@@ -59,6 +59,8 @@ def load_measurements(path: str | Path) -> dict:
     }
     if result["sigma_B_T"] is not None and np.any(result["sigma_B_T"] <= 0):
         raise ValueError("All supplied component standard uncertainties must be positive")
+    if result["sigma_position_m"] is not None and np.any(result["sigma_position_m"] <= 0):
+        raise ValueError("All supplied position standard uncertainties must be positive")
     return result
 
 
