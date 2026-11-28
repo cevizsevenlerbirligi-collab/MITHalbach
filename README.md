@@ -73,6 +73,7 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Halbach geometry](docs/HALBACH_GEOMETRY.md)
 - [Optimization and robustness](docs/OPTIMIZATION_ROBUSTNESS.md)
 - [Residual analysis](docs/RESIDUAL_ANALYSIS.md)
+- [Three-formulation prism solver cross-check](docs/SOLVER_CROSSCHECK.md)
 - [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
 - [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
@@ -94,7 +95,7 @@ mithalbach halbach-optimize --config config/halbach.example.json --regions confi
 
 ## Scientific limitations
 
-- All prism solvers assume uniform magnetization. The volume-integral method is a separate numerical formulation, not independent physical validation.
+- All prism solvers assume uniform magnetization. The three-formulation cross-check tests numerical agreement, not independent physical validation or measured-magnet accuracy.
 - No third-party FEM cross-check or real A/B measurement validation is included yet.
 - Prediction covariance is currently first-order and conditional on supplied assumptions; correlated geometry/sensor covariance and full Monte Carlo prediction propagation remain future work.
 - The optimizer is a local coordinate search, not a global-optimum solver.
