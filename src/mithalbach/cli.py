@@ -276,8 +276,6 @@ def main(argv: list[str] | None = None) -> int:
             print("Evidence status: " + result["evidence_status"])
             return 0
         if args.command == "fem-validate":
-            import json
-            from pathlib import Path
             payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
             result = evaluate_mesh_refinement(
                 payload["mesh_levels"],
