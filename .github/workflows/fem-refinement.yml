@@ -5,6 +5,9 @@ on:
     branches: [virtual-lab-development]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   real-fem-refinement:
     runs-on: ubuntu-latest
