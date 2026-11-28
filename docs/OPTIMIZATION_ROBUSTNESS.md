@@ -168,3 +168,11 @@ The example values are illustrative placeholders, not verified magnet properties
 ## Field-gradient maps
 
 When `halbach-evaluate` is run with `gradient_step_m`, the result now preserves each target quadrature point and its finite-difference gradient tensor summaries. `plot-gradients` renders the Frobenius norm or axial `dBz/dz` component on an xy/xz/yz projection. The map contains only evaluated quadrature points; it does not interpolate between them.
+
+## Matched baseline comparison
+
+Every Halbach optimization workflow now re-evaluates the initial angle pattern and the selected candidate using exactly the same magnet geometry, target/leakage regions, field solver and quadrature resolutions. The output is stored under `baseline_design_comparison`.
+
+The comparison reports absolute and relative changes for integrated focus ratio, target mean magnitude, leakage mean magnitude, target magnitude inhomogeneity and target direction deviation. Preferred directions are stated per metric. A metric can be marked improved or not improved, but no aggregate claim is made that a candidate is universally superior. Objective weights and Pareto trade-offs remain explicit.
+
+This is a deterministic model comparison, not an uncertainty-adjusted statistical test or experimental performance claim. Finalists should be re-evaluated at higher resolution and under the robustness model.
