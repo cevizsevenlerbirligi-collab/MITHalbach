@@ -60,7 +60,7 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             with patch("mithalbach.local_platform.ROOT", Path(directory)), patch(
                 "mithalbach.local_platform.MAX_RETAINED_ARTIFACTS", 2
             ):
-                _prune_result_artifacts(root)
+                _prune_result_artifacts(root, reserve_slot=True)
             generated = [item for item in root.iterdir() if item.suffix == ".json"]
             self.assertEqual(len(generated), 1)
             self.assertTrue(unrelated.exists())
