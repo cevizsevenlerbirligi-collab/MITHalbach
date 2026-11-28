@@ -38,7 +38,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Variable-angle radial/tangential ring geometry and multi-ring construction.
    - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
    - Seeded coordinate/multi-start and differential-evolution angle optimization, Pareto filtering, correlated Monte Carlo tolerance studies.
-   - Hard preflight gates for ring/magnet geometry, target/leakage region separation and sampled solver-domain clearance.
+   - Hard preflight gates for ring/magnet geometry, target/leakage region separation, conservative continuous cylindrical-region clearance and sampled solver-domain clearance.
    - Matched-resolution baseline-versus-optimized per-metric comparison and optional multi-resolution finalist verification.
 
 ## Installation

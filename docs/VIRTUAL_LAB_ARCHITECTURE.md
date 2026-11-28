@@ -103,6 +103,7 @@ Failure consequence: do not interpret multi-magnet residuals as evidence about p
 Required:
 - explicit geometry and magnetization-angle convention;
 - fixed target/leakage volumes;
+- continuous conservative region-to-magnet clearance bounds and sampled evaluation-point clearance;
 - declared objective weights or Pareto criteria;
 - solver and quadrature resolution checks;
 - seeded tolerance distributions.

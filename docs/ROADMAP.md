@@ -41,7 +41,8 @@
 - [x] Coordinate, multi-start and differential-evolution heuristic searches.
 - [x] Pareto filtering, paired baseline comparison and multi-resolution stability diagnostics.
 - [x] Seeded tolerance Monte Carlo, lower-tail robust optimization and joint covariance support.
-- [ ] Continuous-domain clearance and complete mechanical/material/thermal constraints.
+- [x] Conservative continuous cylindrical-region-to-oriented-box clearance gate using exact radial projection bounds and axial intervals, plus sampled evaluation-point checks.
+- [ ] Exact 3D region/OBB intersection certification and complete mechanical/material/thermal constraints.
 - [ ] Formal global-optimality bounds and data-derived tolerance distributions.
 - [ ] Experimental validation of selected Halbach configuration.
 

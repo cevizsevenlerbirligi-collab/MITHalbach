@@ -33,6 +33,39 @@ class DesignConstraintTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ring_id values must be unique"):
             validate_halbach_design([self.ring, duplicate], self.target, self.leakage)
 
+    def test_continuous_target_region_overlap_rejected_even_if_samples_miss(self):
+        target = {
+            "r_min_m": 0.03, "r_max_m": 0.05,
+            "z_min_m": 0.02, "z_max_m": 0.04,
+        }
+        with self.assertRaisesRegex(ValueError, "Continuous conservative clearance"):
+            validate_halbach_design(
+                [self.ring], target, self.leakage,
+                target_resolution=(2, 4, 2), leakage_resolution=(2, 8, 2),
+            )
+
+    def test_continuous_leakage_region_overlap_rejected(self):
+        leakage = {
+            "r_min_m": 0.03, "r_max_m": 0.05,
+            "z_min_m": 0.02, "z_max_m": 0.04,
+        }
+        with self.assertRaisesRegex(ValueError, "Continuous conservative clearance"):
+            validate_halbach_design(
+                [self.ring], self.target, leakage,
+                target_resolution=(2, 8, 2), leakage_resolution=(2, 4, 2),
+            )
+
+    def test_radial_overlap_but_axial_separation_passes(self):
+        leakage = {
+            "r_min_m": 0.03, "r_max_m": 0.05,
+            "z_min_m": 0.05, "z_max_m": 0.06,
+        }
+        result = validate_halbach_design(
+            [self.ring], self.target, leakage,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        self.assertTrue(result["hard_gates"]["leakage_continuous_conservative_clearance"])
+
     def test_quadrature_inside_magnet_rejected(self):
         ring = dict(self.ring, radius_m=0.01, z_center_m=0.0)
         target = {"r_min_m": 0.0, "r_max_m": 0.015, "z_min_m": -0.01, "z_max_m": 0.01}

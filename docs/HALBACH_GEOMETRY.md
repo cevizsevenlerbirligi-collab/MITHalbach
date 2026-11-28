@@ -39,6 +39,7 @@ Target and leakage volumes are explicit inputs. The focus ratio is not a scale-f
 - No temperature dependence, manufacturing tolerance, fixture error or probe uncertainty in this geometry layer.
 - No optimization is performed here.
 - Metrics depend on declared target/leakage regions and quadrature resolution.
+- The design preflight now checks conservative continuous radial/axial projection bounds between each oriented cuboid and the full cylindrical/annular target and leakage regions, in addition to sampled quadrature points. The interval test is designed to avoid false negatives but can reject some non-intersecting layouts; it is not an exact 3D intersection certificate.
 - The ideal Halbach pattern is only a baseline; variable-angle finite-array optimization is a later stage.
 
 ## Field-gradient diagnostics
