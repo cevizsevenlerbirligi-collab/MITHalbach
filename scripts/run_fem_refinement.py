@@ -32,7 +32,7 @@ DIMENSIONS_M = (0.01, 0.01, 0.01)
 CENTER_M = (0.0, 0.0, 0.0)
 REMANENCE_T = 1.2
 MU_R = 1.0
-PADDING_M = 0.06
+PADDING_M = 0.30
 
 # These criteria are fixed before inspecting this run's results.
 MAX_MESH_CHANGE_RELATIVE = 0.03
@@ -119,6 +119,7 @@ def run_case(
     magnet_mesh_size_m: float,
     air_mesh_size_m: float,
     air_padding_m: float,
+    near_mesh_size_m: float,
     gmsh: str,
     getdp: str,
     library_source: Path,
@@ -137,6 +138,7 @@ def run_case(
         air_padding_m=air_padding_m,
         magnet_mesh_size_m=magnet_mesh_size_m,
         air_mesh_size_m=air_mesh_size_m,
+        near_mesh_size_m=near_mesh_size_m,
     )
     sampling = write_getdp_point_sampling_deck(
         case,
@@ -168,8 +170,9 @@ def run_case(
 
     return {
         "name": name,
-        "characteristic_size_m": air_mesh_size_m,
+        "characteristic_size_m": near_mesh_size_m,
         "magnet_mesh_size_m": magnet_mesh_size_m,
+        "near_mesh_size_m": near_mesh_size_m,
         "air_mesh_size_m": air_mesh_size_m,
         "air_padding_m": air_padding_m,
         "model_generation": model,
@@ -194,13 +197,13 @@ def main() -> int:
     library = locate_getdp_library()
 
     level_specs = [
-        ("coarse", 0.0050, 0.0200),
-        ("medium", 0.0025, 0.0100),
-        ("fine", 0.00125, 0.0050),
+        ("coarse", 0.0050, 0.0300, 0.0100),
+        ("medium", 0.0025, 0.0300, 0.0050),
+        ("fine", 0.00125, 0.0300, 0.0025),
     ]
     levels = [
-        run_case(root, name, h_mag, h_air, PADDING_M, gmsh, getdp, library)
-        for name, h_mag, h_air in level_specs
+        run_case(root, name, h_mag, h_air, PADDING_M, h_near, gmsh, getdp, library)
+        for name, h_mag, h_air, h_near in level_specs
     ]
 
     magnetization = [REMANENCE_T / MU0, 0.0, 0.0]
@@ -232,7 +235,8 @@ def main() -> int:
         "fine_larger_air_domain",
         magnet_mesh_size_m=level_specs[-1][1],
         air_mesh_size_m=level_specs[-1][2],
-        air_padding_m=0.07,
+        air_padding_m=0.35,
+        near_mesh_size_m=level_specs[-1][3],
         gmsh=gmsh,
         getdp=getdp,
         library_source=library,
@@ -282,7 +286,7 @@ def main() -> int:
         "mesh_levels": levels,
         "air_domain_sensitivity": {
             "baseline_padding_m": PADDING_M,
-            "larger_padding_m": 0.07,
+            "larger_padding_m": 0.35,
             "baseline_B_T": fine_B.tolist(),
             "larger_domain_B_T": larger_B.tolist(),
             "per_point_relative_change": relative_changes.tolist(),
