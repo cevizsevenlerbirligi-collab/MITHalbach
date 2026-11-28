@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from mithalbach.halbach import generate_ring, generate_system, cylindrical_grid, evaluate_regions
+from mithalbach.halbach import generate_ring, generate_system, cylindrical_grid, evaluate_regions, calculate_field_gradient
 
 
 class HalbachGeometryTests(unittest.TestCase):
@@ -77,6 +77,19 @@ class HalbachGeometryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cylindrical_grid(0.03, 0.01, -0.01, 0.01)
 
+
+    def test_field_gradient_has_expected_tensor_shape(self):
+        magnets = generate_ring(
+            "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            magnetization_angles_rad=np.zeros(8),
+        )
+        gradient = calculate_field_gradient(
+            np.array([[0.0, 0.0, 0.015], [0.0, 0.005, 0.015]]),
+            magnets, step_m=1e-4,
+        )
+        self.assertEqual(gradient.shape, (2, 3, 3))
+        self.assertTrue(np.all(np.isfinite(gradient)))
+
     def test_region_metrics_evaluate_ring_system(self):
         magnets = generate_ring(
             "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
@@ -87,11 +100,12 @@ class HalbachGeometryTests(unittest.TestCase):
             {"r_min_m": 0.0, "r_max_m": 0.02, "z_min_m": -0.004, "z_max_m": 0.004},
             {"r_min_m": 0.06, "r_max_m": 0.08, "z_min_m": -0.004, "z_max_m": 0.004},
             solver="analytic", target_resolution=(3, 12, 3),
-            leakage_resolution=(3, 12, 3),
+            leakage_resolution=(3, 12, 3), gradient_step_m=1e-4,
         )
         self.assertEqual(result["evidence_status"], "SIMULATED_HALBACH_METRICS")
         self.assertGreater(result["metrics"]["target_mean_magnitude_T"], 0)
         self.assertGreater(result["metrics"]["integrated_focus_ratio_eta"], 0)
+        self.assertGreater(result["target_gradient_metrics"]["mean_frobenius_norm_T_per_m"], 0)
 
 
 if __name__ == "__main__":
