@@ -70,6 +70,29 @@ class HalbachOptimizationTests(unittest.TestCase):
         self.assertEqual(first["successful_starts"], 2)
         self.assertEqual(first["seed"], 23)
 
+
+    def test_correlated_position_tolerance_covariance(self):
+        covariance = [
+            [1e-8, 2e-9, 0.0],
+            [2e-9, 2e-8, 1e-9],
+            [0.0, 1e-9, 3e-8],
+        ]
+        result = robustness_analysis(
+            self.ring_specs, self.angles, self.target, self.leakage,
+            sample_count=3, seed=29, position_covariance_m2=covariance,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        np.testing.assert_allclose(result["position_covariance_m2"], covariance)
+        self.assertEqual(result["valid_samples"] + result["invalid_samples"], 3)
+
+    def test_invalid_position_tolerance_covariance_rejected(self):
+        with self.assertRaises(ValueError):
+            robustness_analysis(
+                self.ring_specs, self.angles, self.target, self.leakage,
+                sample_count=2,
+                position_covariance_m2=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -0.1]],
+            )
+
     def test_invalid_tolerance_rejected(self):
         with self.assertRaises(ValueError):
             robustness_analysis(
