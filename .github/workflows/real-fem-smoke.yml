@@ -1,0 +1,37 @@
+name: real-fem-smoke
+
+on:
+  push:
+    branches: [virtual-lab-development]
+  workflow_dispatch:
+
+jobs:
+  gmsh-getdp-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Gmsh and GetDP from Ubuntu packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gmsh getdp
+          gmsh -version
+          getdp -version
+          dpkg-query -W gmsh getdp
+      - name: Install MITHalbach
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Execute actual Gmsh and GetDP case
+        run: python scripts/run_fem_smoke.py --output artifacts/fem-smoke
+      - name: Upload solver evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mithalbach-real-fem-smoke
+          path: artifacts/fem-smoke/
+          if-no-files-found: warn
+          retention-days: 30
