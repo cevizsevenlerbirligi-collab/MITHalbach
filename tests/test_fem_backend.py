@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from mithalbach.fem_backend import run_getdp_case
+from mithalbach.fem_backend import (run_getdp_case, write_getdp_point_sampling_deck, parse_getdp_point_samples)
 
 
 class ExternalFemRunnerTests(unittest.TestCase):
@@ -45,6 +45,95 @@ class ExternalFemRunnerTests(unittest.TestCase):
         }
         options.update(overrides)
         return run_getdp_case(**options)
+
+    def test_point_sampling_deck_generates_expected_onpoint_records(self):
+        result = write_getdp_point_sampling_deck(
+            self.root, "cube.pro", "cube_samples.pro",
+            [[0.01, 0.02, 0.03], [-0.01, 0.0, 0.02]],
+            ["A-01", "A-02"],
+        )
+        self.assertEqual(result["evidence_status"], "FEM_POINT_SAMPLING_DECK_GENERATED")
+        self.assertEqual(len(result["expected_output_files"]), 2)
+        post = (self.root / "mithalbach_point_samples.pro").read_text(encoding="utf-8")
+        self.assertIn("OnPoint { 0.01, 0.02, 0.029999999999999999 }", post)
+        model = (self.root / "cube_samples.pro").read_text(encoding="utf-8")
+        self.assertIn('Include "mithalbach_point_samples.pro";', model)
+
+    def test_point_sampling_rejects_invalid_getdp_identifier(self):
+        with self.assertRaises(ValueError):
+            write_getdp_point_sampling_deck(
+                self.root, "cube.pro", "cube_samples.pro",
+                [[0.0, 0.0, 0.0]], ["P1"],
+                post_operation_id="Bad Name",
+            )
+
+    def test_point_sampling_rejects_duplicate_ids(self):
+        with self.assertRaises(ValueError):
+            write_getdp_point_sampling_deck(
+                self.root, "cube.pro", "cube_samples.pro",
+                [[0.0, 0.0, 0.0], [0.1, 0.1, 0.1]], ["P1", "P1"],
+            )
+
+    def test_parser_returns_vector_fields_and_hashes(self):
+        output = self.root / "fem_samples"
+        output.mkdir()
+        (output / "point_00000.txt").write_text(
+            "1.0e-2 2.0e-2 3.0e-2 0.1 0.2 0.3\n", encoding="utf-8"
+        )
+        (output / "point_00001.txt").write_text(
+            "-1.0e-2 0.0 2.0e-2 -0.1 0.0 0.4\n", encoding="utf-8"
+        )
+        result = parse_getdp_point_samples(
+            self.root, ["P1", "P2"],
+            [[0.01, 0.02, 0.03], [-0.01, 0.0, 0.02]],
+        )
+        self.assertEqual(result["evidence_status"], "EXTERNAL_FEM_FIELD_SAMPLES_PARSED")
+        self.assertEqual(result["components"], ["Bx", "By", "Bz"])
+        self.assertEqual(result["predicted_B_T"][0], [0.1, 0.2, 0.3])
+        self.assertEqual(len(result["outputs"]), 2)
+
+    def test_parser_rejects_coordinate_mismatch(self):
+        output = self.root / "fem_samples"
+        output.mkdir()
+        (output / "point_00000.txt").write_text(
+            "0.2 0.0 0.0 0.1 0.2 0.3\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            parse_getdp_point_samples(self.root, ["P1"], [[0.0, 0.0, 0.0]])
+
+    def test_parser_rejects_malformed_vector_row(self):
+        output = self.root / "fem_samples"
+        output.mkdir()
+        (output / "point_00000.txt").write_text(
+            "0.0 0.0 0.0 0.1 0.2\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            parse_getdp_point_samples(self.root, ["P1"], [[0.0, 0.0, 0.0]])
+
+    def test_point_sampling_model_cannot_overwrite_runner_logs(self):
+        with self.assertRaises(ValueError):
+            write_getdp_point_sampling_deck(
+                self.root, "cube.pro", "gmsh.stdout.log",
+                [[0.0, 0.0, 0.0]], ["P1"],
+            )
+
+    def test_parser_rejects_non_numeric_row(self):
+        output = self.root / "fem_samples"
+        output.mkdir()
+        (output / "point_00000.txt").write_text(
+            "sample point 0.0 0.0 0.0 0.1 0.2 0.3\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            parse_getdp_point_samples(self.root, ["P1"], [[0.0, 0.0, 0.0]])
+
+    def test_parser_rejects_empty_measurement_id(self):
+        output = self.root / "fem_samples"
+        output.mkdir()
+        (output / "point_00000.txt").write_text(
+            "0.0 0.0 0.0 0.1 0.2 0.3\n", encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            parse_getdp_point_samples(self.root, [""], [[0.0, 0.0, 0.0]])
 
     def test_successful_run_writes_hash_manifest(self):
         result = self.run_case()

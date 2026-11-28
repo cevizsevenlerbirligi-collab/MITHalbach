@@ -12,7 +12,8 @@
 - [x] Stress tests: scale covariance, rotation, inversion, far-field limit, high aspect ratio and near-surface points.
 - [x] Three-formulation numerical cross-check.
 - [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 run manifest (process orchestration tested with mocked executables).
-- [ ] GetDP model-deck generation, FEM field parser and actual mesh-refinement validation.
+- [x] GetDP exact-point sampling post-operation generator and strict SimpleTable B-vector parser (synthetic outputs only).
+- [ ] Magnetostatic cuboid/air model-deck generation, real GetDP execution and mesh-refinement validation.
 - [ ] Real Hall-probe validation.
 
 ## v0.3 inference, diagnostics and uncertainty

@@ -2,7 +2,7 @@
 
 ## Decision and status
 
-**Selected candidate: Gmsh for 3D geometry/meshing + GetDP for magnetostatics.** The external process runner is implemented. The actual solver has not yet been invoked on the target laptop, and no FEM field result has been scientifically validated.
+**Selected candidate: Gmsh for 3D geometry/meshing + GetDP for magnetostatics.** The external process runner, point-sampling post-operation generator and SimpleTable parser are implemented and unit-tested with mocked/synthetic files. No real GetDP solve has yet been run on the target laptop.
 
 The current Python field solvers are not FEM: analytic cuboid exterior solution, six-face surface-charge quadrature, and volume-integral quadrature. All three prescribe uniform magnetization.
 
@@ -15,18 +15,17 @@ The current Python field solvers are not FEM: analytic cuboid exterior solution,
 
 The choice is based on direct support for 3D magnetostatics and cuboid permanent magnets, not on an assumption that it will outperform commercial solvers. The cited implementation reports memory limitations that can constrain mesh precision. Mesh refinement must therefore be staged on the 8 GB laptop.
 
-## Implemented orchestration
+## Implemented orchestration and sampling
 
-The module src/mithalbach/fem_backend.py provides run_getdp_case:
-1. Checks case files and prevents path traversal.
-2. Resolves Gmsh and GetDP executables, or accepts explicit command prefixes.
-3. Runs Gmsh in 3D and writes a MSH4 mesh.
-4. Enforces a timeout and a configurable mesh-file-size guard.
-5. Runs the requested GetDP resolution and post-operation.
-6. Requires declared non-empty output files.
-7. Writes SHA-256 provenance for geometry, model, mesh and outputs, plus separate logs and stage timings.
+The module src/mithalbach/fem_backend.py currently provides:
 
-This is an external-process orchestrator, not a FEM solver. It does not yet generate a GetDP model deck or parse vector-field values from the output.
+1. run_getdp_case: checks case files and paths, resolves executables, runs Gmsh 3D meshing and a GetDP resolution/post-operation, applies timeouts and a mesh-file-size guard, checks expected outputs, and records SHA-256 hashes and logs.
+2. write_getdp_point_sampling_deck: extends an existing GetDP model with an OnPoint post-operation at the exact requested coordinates. It generates one SimpleTable output file per measurement point.
+3. parse_getdp_point_samples: strictly parses one row per point as x, y, z, Bx, By, Bz; checks finite values, coordinate correspondence and output hashes.
+
+These modules do not yet generate the underlying magnetostatic material/geometry model. The source GetDP model must already define the physical problem, the selected PostProcessing quantity (normally vector b), and its resolution.
+
+Mocked process tests and synthetic SimpleTable files establish software behavior only. They do not prove that a real GetDP model compiles or that FEM values are physically correct.
 
 ## Physical model contract
 
@@ -45,13 +44,14 @@ Do not silently equate remanence Br, coercive field Hc and magnetization M. Thei
 
 ## Verification sequence
 
-1. Reproduce a uniformly magnetized cuboid benchmark and compare exterior field values with the analytic prism solution.
-2. Use at least three mesh levels and report changes in each B component.
-3. Vary air-domain size / outer boundary treatment.
-4. Verify rotation covariance and coordinate transformations.
-5. Verify the far-field dipole limit.
-6. Compare FEM and analytic results at exactly the same off-symmetry points.
-7. Only after the numerical benchmark passes, compare to real Hall-probe measurements.
+1. Generate or prepare a verified GetDP cuboid magnetostatics model.
+2. Reproduce a uniformly magnetized cuboid benchmark and compare exterior field values with the analytic prism solution.
+3. Use at least three mesh levels and report changes in each B component.
+4. Vary air-domain size / outer boundary treatment.
+5. Verify rotation covariance and coordinate transformations.
+6. Verify the far-field dipole limit.
+7. Compare FEM and analytic results at exactly the same off-symmetry points.
+8. Only after the numerical benchmark passes, compare to real Hall-probe measurements.
 
 Agreement with the analytic prism model verifies FEM implementation for a shared uniform-magnetization benchmark. It does not prove a physical magnet is uniformly magnetized.
 
