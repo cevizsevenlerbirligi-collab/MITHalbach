@@ -575,3 +575,122 @@ def multi_start_robust_optimize(ring_specs, initial_angles_rad, target_region,
             for index, result in results
         ],
     }
+
+
+def differential_evolution_optimize(ring_specs, initial_angles_rad, target_region,
+                                    leakage_region, objective_weights,
+                                    population_size=None, generations=30, seed=2026,
+                                    mutation_factor=0.7, crossover_probability=0.9,
+                                    solver="analytic", order=16,
+                                    target_resolution=(4, 16, 4),
+                                    leakage_resolution=(4, 16, 4)):
+    """Seeded differential-evolution search over periodic magnetization angles.
+
+    This is a broad population-based heuristic, not a mathematical certificate
+    of global optimality. Angles are wrapped to [-pi, pi).
+    """
+    weights = {
+        "focus": float(objective_weights.get("focus", 0.0)),
+        "homogeneity": float(objective_weights.get("homogeneity", 0.0)),
+        "direction": float(objective_weights.get("direction", 0.0)),
+    }
+    if any(not np.isfinite(value) or value < 0 for value in weights.values()) or sum(weights.values()) <= 0:
+        raise ValueError("Objective weights must be finite, non-negative and not all zero")
+    initial = np.asarray(initial_angles_rad, dtype=float)
+    if initial.ndim != 1 or len(initial) == 0 or not np.all(np.isfinite(initial)):
+        raise ValueError("initial_angles_rad must be a non-empty finite vector")
+    dimensions = len(initial)
+    population_size = max(8, 5 * dimensions) if population_size is None else population_size
+    if not isinstance(population_size, int) or population_size < 4:
+        raise ValueError("population_size must be an integer >= 4")
+    if not isinstance(generations, int) or generations < 1:
+        raise ValueError("generations must be an integer >= 1")
+    if not isinstance(seed, int):
+        raise ValueError("seed must be an integer")
+    if not np.isfinite(mutation_factor) or not 0 < mutation_factor <= 2:
+        raise ValueError("mutation_factor must be in (0, 2]")
+    if not np.isfinite(crossover_probability) or not 0 <= crossover_probability <= 1:
+        raise ValueError("crossover_probability must be in [0, 1]")
+    rng = np.random.default_rng(seed)
+
+    def wrap(values):
+        return (np.asarray(values) + np.pi) % (2.0 * np.pi) - np.pi
+
+    population = rng.uniform(-np.pi, np.pi, size=(population_size, dimensions))
+    population[0] = wrap(initial)
+    scores = np.full(population_size, -np.inf, dtype=float)
+    metrics_cache = [None] * population_size
+    evaluations, rejected = 0, 0
+
+    def assess(candidate):
+        nonlocal evaluations, rejected
+        try:
+            metrics = _evaluate(
+                ring_specs, wrap(candidate), target_region, leakage_region,
+                solver, order, target_resolution, leakage_resolution,
+            )
+            score = _score(metrics, weights)
+            evaluations += 1
+            if score is None or not np.isfinite(score):
+                rejected += 1
+                return -np.inf, None
+            return float(score), metrics
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+            rejected += 1
+            return -np.inf, None
+
+    for index in range(population_size):
+        scores[index], metrics_cache[index] = assess(population[index])
+    if not np.any(np.isfinite(scores)):
+        raise ValueError("All initial differential-evolution population candidates failed")
+    best_index = int(np.argmax(scores))
+    best_score = float(scores[best_index])
+    best_metrics = metrics_cache[best_index]
+    trace = [{
+        "generation": 0, "best_score": best_score,
+        "mean_finite_score": float(np.mean(scores[np.isfinite(scores)])),
+        "finite_candidates": int(np.count_nonzero(np.isfinite(scores))),
+    }]
+
+    for generation in range(1, generations + 1):
+        for index in range(population_size):
+            choices = np.delete(np.arange(population_size), index)
+            a, b, c = rng.choice(choices, size=3, replace=False)
+            mutant = wrap(population[a] + mutation_factor * (population[b] - population[c]))
+            mask = rng.random(dimensions) < crossover_probability
+            mask[int(rng.integers(0, dimensions))] = True
+            trial = np.where(mask, mutant, population[index])
+            trial_score, trial_metrics = assess(trial)
+            if trial_score >= scores[index]:
+                population[index] = wrap(trial)
+                scores[index] = trial_score
+                metrics_cache[index] = trial_metrics
+        generation_best = int(np.argmax(scores))
+        if scores[generation_best] > best_score:
+            best_index = generation_best
+            best_score = float(scores[best_index])
+            best_metrics = metrics_cache[best_index]
+        finite = scores[np.isfinite(scores)]
+        trace.append({
+            "generation": generation, "best_score": best_score,
+            "mean_finite_score": float(np.mean(finite)) if len(finite) else None,
+            "finite_candidates": int(len(finite)),
+        })
+
+    return {
+        "evidence_status": "SIMULATED_DIFFERENTIAL_EVOLUTION_OPTIMIZATION",
+        "method": "seeded_differential_evolution_rand_1_bin",
+        "best_angles_rad": wrap(population[best_index]).tolist(),
+        "best_score": best_score,
+        "best_metrics": best_metrics,
+        "objective_weights": weights,
+        "seed": seed,
+        "population_size": population_size,
+        "generations": generations,
+        "mutation_factor": float(mutation_factor),
+        "crossover_probability": float(crossover_probability),
+        "trace": trace,
+        "evaluations": evaluations,
+        "rejected_candidates": rejected,
+        "warning": "Population-based global-search heuristic only. No finite run proves a global optimum; repeat with independent seeds and re-evaluate finalists at higher solver/quadrature resolution.",
+    }
