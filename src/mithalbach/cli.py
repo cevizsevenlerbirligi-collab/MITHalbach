@@ -8,6 +8,7 @@ from .workflow import (calibrate, compare_models, evaluate, transfer, write_json
                        evaluate_array_config, evaluate_halbach_config,
                        optimize_halbach_config)
 from .reporting import generate_report
+from .residual_plot import write_residual_map_from_result
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -92,6 +93,15 @@ def build_parser() -> argparse.ArgumentParser:
     halbach_opt.add_argument("--order", type=int, default=16)
     halbach_opt.add_argument("--out", required=True)
 
+
+    plot_residuals = commands.add_parser("plot-residuals", help="Render coordinate-preserving SVG residual map")
+    plot_residuals.add_argument("--input", required=True, help="Evaluation/transfer JSON result")
+    plot_residuals.add_argument("--out", required=True, help="Output SVG path")
+    plot_residuals.add_argument("--plane", choices=("xy", "xz", "yz"), default="xy")
+    plot_residuals.add_argument("--component", choices=("norm", "bx", "by", "bz"), default="norm")
+    plot_residuals.add_argument("--width", type=int, default=1000)
+    plot_residuals.add_argument("--height", type=int, default=720)
+
     return parser
 
 
@@ -107,6 +117,15 @@ def _spatial_edges(args):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "plot-residuals":
+            result = write_residual_map_from_result(
+                args.input, args.out, plane=args.plane, component=args.component,
+                width=args.width, height=args.height,
+            )
+            print("Wrote " + result["path"])
+            print("SHA-256: " + result["sha256"])
+            print("Evidence status: " + result["evidence_status"])
+            return 0
         if args.command == "report":
             result = generate_report(
                 args.results, args.out, args.manifest_out,
