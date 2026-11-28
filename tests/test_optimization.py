@@ -87,6 +87,37 @@ class HalbachOptimizationTests(unittest.TestCase):
         np.testing.assert_allclose(result["position_covariance_m2"], covariance)
         self.assertEqual(result["valid_samples"] + result["invalid_samples"], 3)
 
+
+    def test_joint_cross_magnet_tolerance_covariance(self):
+        dimension = 11 * 4
+        covariance = np.diag([
+            1e-8, 1e-8, 1e-8,
+            1e-6, 1e-6, 1e-6,
+            1e-6, 1e-6, 1e-6,
+            1e-6, 1e-4,
+        ] * 4)
+        covariance[0, 11] = covariance[11, 0] = 0.5e-8
+        result = robustness_analysis(
+            self.ring_specs, self.angles, self.target, self.leakage,
+            sample_count=4, seed=43, joint_tolerance_covariance=covariance,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        self.assertEqual(result["joint_tolerance_covariance_dimension"], dimension)
+        self.assertEqual(result["valid_samples"] + result["invalid_samples"], 4)
+
+    def test_joint_covariance_rejects_invalid_shape_and_mixed_tolerances(self):
+        with self.assertRaises(ValueError):
+            robustness_analysis(
+                self.ring_specs, self.angles, self.target, self.leakage,
+                sample_count=2, joint_tolerance_covariance=np.eye(3),
+            )
+        with self.assertRaises(ValueError):
+            robustness_analysis(
+                self.ring_specs, self.angles, self.target, self.leakage,
+                sample_count=2, angle_sigma_rad=0.01,
+                joint_tolerance_covariance=np.eye(44),
+            )
+
     def test_invalid_position_tolerance_covariance_rejected(self):
         with self.assertRaises(ValueError):
             robustness_analysis(
