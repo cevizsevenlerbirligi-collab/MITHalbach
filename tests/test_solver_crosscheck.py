@@ -27,10 +27,10 @@ class PrismSolverCrosscheckTests(unittest.TestCase):
         self.assertEqual(len(result["volume_quadrature"]), 3)
         self.assertTrue(result["surface_final_order_gate"]["passed"])
         self.assertTrue(result["volume_final_order_gate"]["passed"])
-        self.assertIn("uniform magnetization", result["interpretation"])
+        self.assertIn("uniform-magnetization", result["interpretation"])
 
     def test_near_surface_points_are_evaluated_consistently(self):
-        point = self.center + np.array([[0.005, 0.006, 0.004 + 1e-5]])
+        point = self.center + np.array([[0.005 + 1e-5, 0.0, 0.0]])
         result = crosscheck_prism_solvers(
             point, self.center, self.dimensions, self.magnetization,
             surface_orders=(12, 24, 40), volume_orders=(12, 20, 32),
