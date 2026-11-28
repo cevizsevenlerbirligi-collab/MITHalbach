@@ -107,6 +107,20 @@ Choose and document `strict` or `shared` before examining B test results.
 mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
 ```
 
+### Render a target-region field-gradient map
+
+First run a Halbach evaluation with a finite-difference step:
+
+~~~powershell
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --gradient-step-m 0.0001 --out results/halbach-gradient.json
+~~~
+
+Then render a 2D projection of the discrete target-region gradient samples:
+
+~~~powershell
+mithalbach plot-gradients --input results/halbach-gradient.json --out results/target-gradient.svg --plane xy --component frobenius_norm
+~~~
+
 ### Render a coordinate-preserving residual map
 
 ~~~powershell
