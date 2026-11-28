@@ -17,15 +17,16 @@ The choice is based on direct support for 3D magnetostatics and cuboid permanent
 
 ## Implemented orchestration and sampling
 
-The module src/mithalbach/fem_backend.py currently provides:
+The modules src/mithalbach/fem_case.py and src/mithalbach/fem_backend.py currently provide:
 
-1. run_getdp_case: checks case files and paths, resolves executables, runs Gmsh 3D meshing and a GetDP resolution/post-operation, applies timeouts and a mesh-file-size guard (64 MB default; this is not a RAM cap), checks expected outputs, and records SHA-256 hashes and logs.
-2. write_getdp_point_sampling_deck: extends an existing GetDP model with an OnPoint post-operation at the exact requested coordinates. It generates one SimpleTable output file per measurement point.
-3. parse_getdp_point_samples: strictly parses one row per point as x, y, z, Bx, By, Bz; checks finite values, coordinate correspondence and output hashes.
+1. write_cuboid_getdp_case: generates a first axis-aligned single-cuboid Gmsh geometry and GetDP scalar-potential model. It uses physical tags 1/2/3 for magnet/air/outer boundary, a finite air box with phi=0 outer boundary, constant isotropic relative permeability and a linear recoil-line source.
+2. run_getdp_case: checks case files and paths, resolves executables, runs Gmsh 3D meshing and a GetDP resolution/post-operation, applies timeouts and a mesh-file-size guard (64 MB default; this is not a RAM cap), checks expected outputs, and records SHA-256 hashes and logs.
+3. write_getdp_point_sampling_deck: extends a GetDP model with an OnPoint post-operation at exact requested coordinates. It generates one SimpleTable output file per measurement point.
+4. parse_getdp_point_samples: strictly parses one row per point as x, y, z, Bx, By, Bz; checks finite values, coordinate correspondence and output hashes.
 
-These modules do not yet generate the underlying magnetostatic material/geometry model. The source GetDP model must already define the physical problem, the selected PostProcessing quantity (normally vector b), and its resolution.
+The cuboid generator now creates a starter physical model, but only for an axis-aligned cuboid. Its effective coercive source is computed as hc=-Br/(mu0*mur) to match the official scalar-potential library convention B=-mu*grad(phi)-mu*hc. This is a linear recoil-line intercept, not the manufacturer's intrinsic coercivity Hci. The source library file Lib_Magnetostatics_a_phi.pro must be supplied from the official GetDP templates. Rotated cuboids, nonlinear B-H curves and material anisotropy are not implemented.
 
-Mocked process tests and synthetic SimpleTable files establish software behavior only. They do not prove that a real GetDP model compiles or that FEM values are physically correct.
+Geometry/model text tests, mocked process tests and synthetic SimpleTable files establish software behavior only. The generated Gmsh/GetDP files have not yet been executed by the actual external solvers; they do not prove FEM values are physically correct.
 
 ## Physical model contract
 

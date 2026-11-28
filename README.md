@@ -122,7 +122,7 @@ CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2
 
 ## 3D FEM status
 
-An external Gmsh/GetDP process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. A physical magnetostatic model deck, real GetDP run and mesh-refinement benchmark are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
+An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. The generated physical model has not yet been executed by Gmsh/GetDP; real solver execution and mesh-refinement validation are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
 
 ## Scientific limitations
 

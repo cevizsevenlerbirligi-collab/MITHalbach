@@ -19,7 +19,7 @@ This matrix distinguishes software checks from scientific evidence.
 | Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Nominal coordinate and differential-evolution search, lower-tail robust search, paired seeded Monte Carlo, full cross-magnet/cross-variable covariance, matched baseline comparison and multi-resolution stability checks | Global optimum or measured tolerance distributions |
 | CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, end-to-end workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
 | Resource planning and batching | test_resources.py | Heuristic workload estimates, surface-batch invariance, solver-specific batching policy and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
-| External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, exact-point deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve, mesh convergence, FEM field correctness or physical validation |
+| External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, axis-aligned cuboid deck generation, exact-point deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve, mesh convergence, FEM field correctness or physical validation |
 
 ## CI interpretation
 
