@@ -158,3 +158,20 @@ Preserve and provide:
 - Comparison with independent real Hall-probe data and uncertainty budget: required for experimental validation.
 
 Never promote a result to a stronger label merely because a command completed.
+
+## 11. Automated Linux real-solver smoke test
+
+The repository now includes:
+- `scripts/run_fem_smoke.py`: generates one modest axis-aligned cuboid, copies the installed GetDP scalar-potential template, runs Gmsh/GetDP, validates MSH4 physical-group membership, parses exact-point B vectors and writes a JSON evidence packet.
+- `.github/workflows/real-fem-smoke.yml`: installs the distribution packages `gmsh` and `getdp`, executes the smoke script and uploads solver artifacts.
+
+Run locally on Linux after installing the tools and the official GetDP template:
+
+```bash
+python -m pip install -e .
+python scripts/run_fem_smoke.py --output artifacts/fem-smoke
+```
+
+This smoke workflow is separate from the ordinary unit suite. The unit suite deliberately uses fake executable scripts for process-runner tests and synthetic arrays for mesh-evaluator tests. Only the real-solver workflow can establish an actual external Gmsh/GetDP execution.
+
+The first real attempt (#46160726209) executed Gmsh 4.14.0 and GetDP 3.5.0 but returned zero fields because the mesh had empty magnet and outer-boundary physical groups. The generator and smoke checks were corrected. Do not treat the first attempt as a pass; inspect the rerun and its artifact before promoting evidence to `FEM_EXECUTED`.
