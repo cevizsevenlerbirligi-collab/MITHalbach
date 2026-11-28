@@ -1,48 +1,88 @@
 # MITHalbach
-## Permanent-magnet field calibration, transferability and Halbach application
 
-**Release increment:** MAE v0.3 development  \
-**Evidence status:** research design + software prototype. No physical validation is claimed.
+## Permanent-magnet field modeling, transferability and Halbach design
 
-MITHalbach asks whether a low-parameter physical field model calibrated on real magnet A predicts held-out A measurements and transfers to magnet B without refitting, within the actual measurement-system uncertainty. Multi-magnet and variable-angle Halbach work are downstream applications.
+**Development line:** MAE v0.3+ virtual research infrastructure  
+**Evidence status:** software prototype with synthetic verification. No physical validation is claimed.
 
-## Scientific sequence
-1. Characterize measurement system, specimens and coordinate frames.
-2. Fit A calibration observations only.
-3. Validate A on untouched positions.
-4. Transfer frozen parameters to B without refitting.
-5. Validate two-magnet vector superposition.
-6. Only then apply the validated model to Halbach geometry and optimization.
+MITHalbach investigates whether low-parameter, physically interpretable magnetic-field models can be calibrated on magnet A, predict held-out A observations, and transfer to magnet B without refitting. Multi-magnet and variable-angle Halbach design are downstream applications.
 
-## Models
-- Point dipole: analytical far-field baseline.
-- Rectangular prism, closed form: exterior vector field from the published geometry-tensor formulation; supports arbitrary uniform magnetization and prism orientation.
-- Rectangular prism, numerical reference: six-face magnetic surface-charge integration with Gauss-Legendre quadrature. Used for cross-method checks and convergence diagnostics.
-- Both prism methods assume uniform magnetization. Nonuniform material state, chamfers, sensor averaging and temperature dependence are not included automatically. The closed-form implementation rejects interior and detected singular edge/surface points.
+## Virtual laboratory layers
 
-## Calibration and transfer
-The CLI supports both models:
-```bash
-mithalbach fit --data measurements.csv --magnet-config config/magnets.json --magnet-id A --model uniform_prism_exterior --out results/A-prism-parameters.json
-mithalbach evaluate --data measurements.csv --params results/A-prism-parameters.json --magnet-id A --split validation --out results/A-validation.json
-mithalbach transfer --data measurements.csv --params results/A-prism-parameters.json --magnet-config config/magnets.json --target-magnet-id B --mode shared --split test --out results/B-transfer.json
-```
-For the prism model, `shared` preserves the fitted magnetization magnitude while using B's independently established direction and geometry. `strict` preserves A's magnetic-moment magnitude and derives B's magnetization using B's measured volume. Neither mode refits B. The chosen transfer hypothesis must be declared before examining B test results.
+1. **Field models**
+   - Point dipole: analytical far-field baseline.
+   - Rectangular prism, closed form: exterior geometry-tensor solution.
+   - Rectangular prism, surface quadrature: six-face magnetic surface-charge integration.
+   - Rectangular prism, volume integral: independent numerical formulation integrating dipole kernels over the magnet volume.
 
-## Provenance
-Metadata validation and SHA-256 manifests register raw-file identity. A checksum does not establish measurement accuracy or authenticity.
+2. **Calibration and inference**
+   - Weighted/unweighted dipole and prism calibration.
+   - Rank, singular-value and condition-number diagnostics.
+   - Frozen A validation and strict/shared no-refit transfer to B.
+   - Conditional parameter covariance when justified component standard uncertainties are supplied.
 
-## Install and test
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\\Scripts\\Activate.ps1
-# macOS / Linux:
-source .venv/bin/activate
+3. **Diagnostics and comparison**
+   - Per-measurement vector residuals and standardized residuals.
+   - Explicit distance-bin diagnostics.
+   - Paired dipole/prism comparison on identical held-out rows.
+   - Conditional Gaussian AIC/AICc/BIC when uncertainty assumptions are satisfied.
+
+4. **Uncertainty and provenance**
+   - First-order propagation of fitted-parameter and optional probe-position covariance.
+   - Strict/shared transfer covariance mapping.
+   - Raw/result SHA-256 manifests and reproducibility reports.
+
+5. **Multi-magnet and Halbach**
+   - Vector superposition across non-overlapping oriented prisms.
+   - Per-magnet field contributions and solver selection.
+   - Variable-angle radial/tangential ring geometry and multi-ring construction.
+   - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
+   - Coordinate-search angle optimization, Pareto filtering and seeded Monte Carlo tolerance studies.
+
+## Installation
+
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for Windows PowerShell, Windows Command Prompt, macOS and Linux instructions.
+
+Quick start:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
-Unit tests use synthetic inputs and establish software behavior only. Cross-method agreement is a numerical implementation check, not experimental validation. No synthetic output is experimental evidence. B parameters are never refitted. Halbach optimization remains blocked until earlier validation gates pass.
+## Core CLI
 
-See docs/DEVELOPMENT_STRATEGY.md, docs/RESEARCH_PROTOCOL.md, docs/METRICS.md, docs/ROADMAP.md and docs/RESEARCH_REFERENCES.md.
+```powershell
+mithalbach fit --data data/raw/measurements.csv --magnet-config config/magnets.json --magnet-id A --model uniform_prism_exterior --out results/A-prism.json
+
+mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism.json --magnet-id A --split validation --out results/A-validation.json
+
+mithalbach transfer --data data/raw/measurements.csv --params results/A-prism.json --magnet-config config/magnets.json --target-magnet-id B --mode shared --split test --out results/B-transfer.json
+
+mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/model-comparison.json
+
+mithalbach report --results results/A-validation.json results/B-transfer.json --out results/report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
+```
+
+Multi-magnet and Halbach optimization layers are currently available through the Python API. See:
+- [Multi-magnet engine](docs/MULTI_MAGNET_ENGINE.md)
+- [Halbach geometry](docs/HALBACH_GEOMETRY.md)
+- [Optimization and robustness](docs/OPTIMIZATION_ROBUSTNESS.md)
+- [Residual analysis](docs/RESIDUAL_ANALYSIS.md)
+- [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
+- [Model comparison](docs/MODEL_COMPARISON.md)
+- [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
+
+## Scientific limitations
+
+- All prism solvers assume uniform magnetization. The volume-integral method is a separate numerical formulation, not independent physical validation.
+- No third-party FEM cross-check or real A/B measurement validation is included yet.
+- Prediction covariance is currently first-order and conditional on supplied assumptions; correlated geometry/sensor covariance and full Monte Carlo prediction propagation remain future work.
+- The optimizer is a local coordinate search, not a global-optimum solver.
+- Tolerance distributions are assumed until independently measured manufacturing/assembly distributions are available.
+- Mutual demagnetization, nonlinear material response, temperature dependence, chamfers and sensor averaging are not automatically modeled.
+- Synthetic tests establish software behavior only. They are not experimental evidence.
+
+Never describe a simulated result as an experimental measurement. Preserve calibration, validation and test splits; do not tune parameters on test data.
