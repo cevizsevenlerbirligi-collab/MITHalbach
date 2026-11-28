@@ -427,7 +427,7 @@ def evaluate_array_config(config_path: str | Path, points_path: str | Path,
     return {
         "evidence_status": "SIMULATED_MULTI_MAGNET_FIELD",
         "solver": solver,
-        "quadrature_order": order if solver != "analytic" else None,
+        "quadrature_order": order,
         "points_m": points.tolist(),
         "total_B_T": result["total_B_T"].tolist(),
         "contributions_B_T": {
@@ -466,6 +466,10 @@ def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
         "config_sha256": _sha256(config_path),
         "regions_sha256": _sha256(regions_path),
         "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
+        "quadrature_order": order,
+        "target_resolution": list(target_resolution),
+        "leakage_resolution": list(leakage_resolution),
+        "gradient_step_m": gradient_step_m,
     })
     return result
 
@@ -510,9 +514,27 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             regions["target_region"], regions["leakage_region"],
             solver=solver, order=order, **robustness_settings,
         )
+    angle_map = {}
+    offset = 0
+    for specification in ring_specs:
+        count = int(specification["count"])
+        ring_angles = optimized["best_angles_rad"][offset:offset + count]
+        ring_id = specification["ring_id"]
+        angle_map[ring_id] = {
+            f"{ring_id}_{index:02d}": angle
+            for index, angle in enumerate(ring_angles)
+        }
+        offset += count
     return {
         **optimized,
+        "optimized_angles_by_ring": angle_map,
         "robustness_analysis": robustness,
+        "solver": solver,
+        "quadrature_order": order,
+        "target_region": regions["target_region"],
+        "leakage_region": regions["leakage_region"],
+        "optimizer_settings": settings,
+        "robustness_settings": robustness_settings,
         "config_sha256": _sha256(config_path),
         "regions_sha256": _sha256(regions_path),
         "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
