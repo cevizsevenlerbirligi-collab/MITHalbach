@@ -192,3 +192,17 @@ The example values are illustrative placeholders, not verified magnet properties
 - Prediction uncertainty is currently first-order and conditional on supplied covariance assumptions.
 - Halbach optimization results depend on declared objective weights, regions, quadrature resolution and tolerances.
 - No result should be called experimentally validated until compared with independent real measurements and their uncertainty budget.
+
+
+## 9. Target-machine benchmark (optional, recommended)
+
+Use the Python 3.12 reference runtime for the reproducible baseline. From the repository root in Windows PowerShell:
+
+```powershell
+python -m pip install -e ".[benchmark]"
+python scripts/benchmark_target_machine.py --output results/target-machine-benchmark.json
+```
+
+The benchmark launches each workload in an isolated worker and records wall time, sampled process-tree RSS, machine/runtime details and output digests. It includes analytic, surface, volume, 16-magnet Halbach, region-metric and 1,000-sample joint-uncertainty workloads. The FEM smoke case runs only if both `gmsh` and `getdp` are on `PATH`; otherwise it is recorded as `SKIPPED_TOOLCHAIN_MISSING`, not passed. A nonzero/failed workload makes the benchmark command fail.
+
+The report is a measurement, not an automatic performance pass. Compare it only against later runs on the same machine and software configuration. RSS sampling every 50 ms can miss short-lived peaks. Hosted CI results must never be presented as measurements of the target laptop. The script does not change requested numerical resolution or assign hardware-specific limits.
