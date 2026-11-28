@@ -166,7 +166,7 @@ def write_cuboid_getdp_case(
         f"Field[2].SizeMin = {_number(h_magnet)};",
         f"Field[2].SizeMax = {_number(h_air)};",
         "Field[2].DistMin = 0.0;",
-        f"Field[2].DistMax = {_number(max(air_padding * 0.75, 0.02))};",
+        "Field[2].DistMax = 0.04;",
         "Background Field = 2;",
         "Mesh.Algorithm3D = 1;",
         "Mesh.MshFileVersion = 4.1;",
@@ -224,7 +224,7 @@ def write_cuboid_getdp_case(
             "distance_source": "six magnet faces",
             "size_min_m": h_magnet,
             "size_max_m": h_air,
-            "distance_max_m": max(air_padding * 0.75, 0.02),
+            "distance_max_m": 0.04,
         },
         "assumptions": [
             "uniform prescribed remanence vector",
