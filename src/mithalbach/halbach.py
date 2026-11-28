@@ -126,10 +126,31 @@ def cylindrical_grid(r_min_m, r_max_m, z_min_m, z_max_m,
     return points, weights, float(volume)
 
 
+
+def calculate_field_gradient(points_global_m, magnets, solver="analytic",
+                             order=16, step_m=1e-4):
+    """Estimate G_ij = dB_i/dx_j by central finite differences."""
+    points = np.asarray(points_global_m, dtype=float)
+    step = float(step_m)
+    if points.ndim != 2 or points.shape[1] != 3 or len(points) == 0 or not np.all(np.isfinite(points)):
+        raise ValueError("points_global_m must be a non-empty finite (N, 3) array")
+    if not np.isfinite(step) or step <= 0:
+        raise ValueError("step_m must be positive and finite")
+    gradient = np.empty((len(points), 3, 3), dtype=float)
+    for axis in range(3):
+        plus = points.copy()
+        minus = points.copy()
+        plus[:, axis] += step
+        minus[:, axis] -= step
+        combined = np.vstack((plus, minus))
+        values = multi_magnet_field(combined, magnets, solver=solver, order=order)
+        gradient[:, :, axis] = (values[:len(points)] - values[len(points):]) / (2.0 * step)
+    return gradient
+
 def evaluate_regions(magnets, target_region, leakage_region,
                      solver="analytic", order=16,
                      target_resolution=(8, 32, 8),
-                     leakage_resolution=(8, 32, 8)):
+                     leakage_resolution=(8, 32, 8), gradient_step_m=None):
     """Evaluate target/leakage fields and volume-weighted Halbach metrics.
 
     Each region is a mapping with r_min_m, r_max_m, z_min_m, z_max_m.
@@ -155,6 +176,21 @@ def evaluate_regions(magnets, target_region, leakage_region,
         target_field, leakage_field, target_volume, leakage_volume,
         target_weights=target_weights, leakage_weights=leakage_weights,
     )
+    gradient_metrics = None
+    if gradient_step_m is not None:
+        gradient = calculate_field_gradient(
+            target_points, magnets, solver=solver, order=order, step_m=gradient_step_m
+        )
+        gradient_norm = np.linalg.norm(gradient, axis=(1, 2))
+        gradient_metrics = {
+            "finite_difference_step_m": float(gradient_step_m),
+            "mean_frobenius_norm_T_per_m": float(np.mean(gradient_norm)),
+            "p95_frobenius_norm_T_per_m": float(np.percentile(gradient_norm, 95)),
+            "max_frobenius_norm_T_per_m": float(np.max(gradient_norm)),
+            "mean_abs_dBz_dz_T_per_m": float(np.mean(np.abs(gradient[:, 2, 2]))),
+            "max_abs_dBz_dz_T_per_m": float(np.max(np.abs(gradient[:, 2, 2]))),
+            "n_points": int(len(target_points)),
+        }
     return {
         "evidence_status": "SIMULATED_HALBACH_METRICS",
         "solver": solver,
@@ -168,6 +204,7 @@ def evaluate_regions(magnets, target_region, leakage_region,
             "n_points": int(len(leakage_points)),
         },
         "metrics": metrics,
+        "target_gradient_metrics": gradient_metrics,
         "warning": (
             "Simulation only. Results assume prescribed uniform magnetization and "
             "do not include mutual demagnetization, material nonlinearity or measured uncertainty."
