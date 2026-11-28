@@ -36,15 +36,15 @@
 - [ ] A calibration, independent validation and B no-refit transfer.
 
 ## v0.5 multi-magnet physics
-- [ ] Two-magnet prediction with validated finite-prism model.
-- [ ] Isolated/combined measurements at identical points.
-- [ ] Diagnose registration, fixture, background and specimen-state discrepancies.
+- [x] Virtual multi-magnet vector-field engine with analytic, surface-quadrature and volume-integral solver choices; oriented-box overlap checks and per-magnet contributions (86-test CI pass).
+- [ ] Experimental isolated/combined measurements at identical points.
+- [ ] Diagnose registration, fixture, background and specimen-state discrepancies from real measurements.
 
 ## v0.6 Halbach application
 - [ ] Lock final geometry and target/leakage volumes.
-- [ ] Multi-magnet vector field engine.
-- [ ] Baseline angle pattern and physical constraints.
-- [ ] Target, leakage, homogeneity, direction, gradient and tolerance metrics.
+- [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
+- [ ] Baseline angle pattern comparison and complete physical constraints.
+- [ ] Gradient and tolerance-robustness metrics.
 - [ ] Pareto optimization and tolerance analysis.
 - [ ] Experimental validation of selected configurations.
 
