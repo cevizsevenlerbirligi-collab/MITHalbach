@@ -214,3 +214,16 @@ The executed 3D volume integral of the dipole kernel was compared with the close
 Python CI [#46164618761](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618761) passed 219 tests on commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`; real FEM smoke [#46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) also passed. The four-level FEM refinement evidence remains the inspected artifact from #46162983215; the repeated refinement workflow on the newer commit is being rerun because a documentation-only commit changed the checkout SHA.
 
 **Remaining hard-gate blocker:** the unified correlated uncertainty system. The current cap remains 89/100 until that gate and all other required gates are completed. No weighted completion score is assigned yet.
+
+
+## 12. Joint correlated uncertainty software gate
+
+**End-to-end workflow:** [#46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455)  
+**Assessed commit:** `d9731ef164a3fe143cc56aafc6fa25b8175546f6`  
+**Artifact:** ID `15270679847`; ZIP SHA-256 `f955c17ac6dc34296161265b3214df564ed3ffa4edb28179261242b0dffbe4dd`; JSON SHA-256 `0f6afb5cc199085e817f5e33be1d00f6b58bf9007a4c92fdfc13981949a3f0b9`.
+
+The joint uncertainty engine executed with 12 ordered state variables, four source groups and a full 12x12 covariance matrix containing explicit cross-source correlations. The 5,000-sample seeded Monte Carlo run had 5,000 valid and zero invalid samples. The maximum relative difference between linearized and Monte Carlo field standard deviations was 1.6144%, below the preregistered 8% limit. Non-zero cross-point covariance was retained (maximum absolute value 8.23797e-9 T^2). All software gates passed.
+
+The input covariance and source records are synthetic fixtures. The engine's software capability is verified; actual sensor calibration, probe alignment, specimen dimensions/orientation and data-derived covariance remain unmeasured. Therefore, this result does not constitute a physical uncertainty budget.
+
+The full Python CI [#46165007380](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007380) passed 225 tests on the assessed commit. The software hard-gate ceiling is now 94/100; the clean-install, target-machine resource and learning/auditor gates remain open. The weighted score remains unassigned.
