@@ -59,7 +59,7 @@
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
 - [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (126-test CI pass).
 - [x] Coordinate-preserving SVG residual maps and plotting CLI (137-test CI pass).
-- [ ] Field-gradient visualization; numerical gradient diagnostics are implemented.
+- [x] Coordinate-resolved target-region field-gradient samples and dependency-free SVG visualization (Frobenius norm or axial dBz/dz).
 
 ## Explicit non-goals
 No invented measurements, unsupported novelty claims, physical Halbach design recommendations before single-/two-magnet validation gates, or tuning on test data.
