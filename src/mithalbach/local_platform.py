@@ -19,7 +19,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .design_constraints import validate_halbach_design
-from .workflow import evaluate_halbach_config, write_json
+from .workflow import evaluate_halbach_config
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "config" / "halbach.example.json"
