@@ -1,120 +1,170 @@
-# Halbach Optimization and Tolerance Robustness
+# Installation and Usage
 
-## Angle optimizer
+## Requirements
 
-`optimize_angles` uses deterministic coordinate search. It starts from a caller-supplied angle vector and tests positive/negative changes to one magnetization angle at a time. The step is reduced after a sweep without improvement.
+- Python 3.10 or newer. Python 3.12 is the CI reference version.
+- NumPy 1.26 or newer.
+- Git (optional, recommended for cloning and revision tracking).
 
-The scalar objective must be explicitly weighted:
+The core package has no paid API, cloud service or proprietary solver dependency.
 
-[
-S=w_f\log(\eta)-w_h H_{rel}
--w_d\frac{\Delta\theta_{mean}}{180^\circ}.
-]
+## 1. Obtain the repository
 
-The weights are required from the user/research protocol. They encode a design preference, not a universal physical law. Different weights can select different geometries.
+Clone the repository or download the source from the development branch:
 
-The method is derivative-free and local. A seeded multi-start wrapper can launch it from several perturbed initial angle vectors and retain the best result. This reduces dependence on a single starting point but still does not guarantee a global optimum. Results depend on the initial angle vector, step size, sweep limit, target/leakage volumes, solver and quadrature resolution.
-
-## Pareto analysis
-
-`pareto_front` filters candidate geometries using three objectives:
-- maximize integrated focus ratio (eta);
-- minimize target magnitude inhomogeneity (H_{rel});
-- minimize target mean direction deviation.
-
-It preserves non-dominated trade-offs rather than collapsing every design into one score.
-
-## Monte Carlo tolerance study
-
-`robustness_analysis` uses a fixed random seed and independent Gaussian perturbations for:
-- magnetization azimuth error;
-- full 3D mechanical orientation error (Rodrigues rotation-vector perturbation applied to body orientation and magnetization);
-- magnet center position;
-- each prism dimension (relative);
-- magnetization magnitude (relative).
-
-It reports valid/invalid sample counts and distributions (mean, standard deviation, 5th/50th/95th percentiles). Samples that create invalid geometry or solver failures are counted, not silently discarded.
-
-## Important limitations
-
-- Perturbation distributions are assumptions until measured manufacturing/assembly distributions are supplied.
-- The separate angle error rotates magnetization around global Z; the mechanical orientation error rotates the full body and its magnetization using a 3D Rodrigues rotation.
-- Center, dimension and magnetization perturbations are independent Gaussian draws by default. A full 3x3 positive-semidefinite position covariance can instead encode within-magnet x/y/z correlations; each magnet receives an independent draw from that same covariance.
-- No mutual demagnetization, nonlinear material response, thermal effects or correlated fixture errors.
-- Coordinate search is a local optimizer. Pareto filtering only evaluates supplied candidates.
-- A high simulated score is not experimental validation.
-
-## Recommended workflow
-
-1. Declare target/leakage volumes and objective weights before optimization.
-2. Start from the ideal dipole-order Halbach pattern and at least one alternative baseline.
-3. Run a coarse low-resolution search, then re-evaluate shortlisted candidates at higher quadrature resolution.
-4. Compare Pareto-nondominated candidates.
-5. Run tolerance Monte Carlo with predeclared perturbation scales and seed.
-6. Preserve all candidate configurations, scores, and settings in a reproducibility record.
-
-## Multi-start search
-
-Set `optimizer.n_starts`, `optimizer.seed` and `optimizer.initial_perturbation_sigma_rad` in the Halbach configuration to run seeded multi-start coordinate search. The first start is the configured baseline angle pattern; remaining starts are Gaussian perturbations wrapped to the interval [-π, π]. Each start runs the same declared coordinate-search settings. The best objective score is returned with per-start summaries and failures.
-
-### Correlated position tolerance input
-
-Supply `position_covariance_m2` in the robustness configuration to sample correlated x/y/z center offsets for each magnet. It must be symmetric positive semidefinite. Do not supply it together with nonzero `position_sigma_m`. Correlations between different magnets and cross-covariance between position, orientation, dimensions and magnetization remain unsupported.
-
-## Robust angle optimization
-
-The optional robust optimizer changes the search objective itself. For every candidate angle vector it runs a seeded tolerance Monte Carlo study and scores the lower-tail focus ratio and upper-tail homogeneity/direction penalties:
-
-```
-S_robust = w_f log(P05(eta))
-           - w_h P95(Hrel)
-           - w_d P95(direction_deviation) / 180
+```bash
+git clone https://github.com/salihdursun127-fesdpr/MITHalbach.git
+cd MITHalbach
+git checkout virtual-lab-development
 ```
 
-The same Monte Carlo seed and sample count are reused for every candidate (common random numbers), making candidate comparisons paired and less noisy. Candidates below `minimum_valid_fraction` are rejected. Required metric distributions must independently meet the same coverage threshold.
+The repository is private; GitHub authentication is required for cloning if you do not already have access.
 
-Enable it with `optimizer.robust_objective: true`. This requires a `robustness` block. The normal nominal optimizer remains the default when this flag is false. Robust optimization is computationally more expensive because every candidate requires a complete tolerance simulation.
+## 2. Create an isolated environment
 
-Example:
-```json
-{
-  "optimizer": {
-    "robust_objective": true,
-    "minimum_valid_fraction": 0.95,
-    "n_starts": 3,
-    "seed": 2026,
-    "max_sweeps": 3
-  },
-  "robustness": {
-    "sample_count": 1000,
-    "seed": 2026,
-    "angle_sigma_rad": 0.01,
-    "position_sigma_m": 0.0001,
-    "dimension_relative_sigma": 0.005,
-    "magnetization_relative_sigma": 0.01,
-    "orientation_sigma_rad": 0.003
-  }
-}
+### Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
 ```
 
-A few dozen samples are useful for software smoke tests only. Use at least hundreds, preferably thousands, for exploratory stability studies and perform a separate higher-sample re-evaluation of shortlisted candidates. The assumed distributions and scales must eventually come from measured manufacturing/assembly data. The lower-tail score is a declared engineering preference, not a universal physical law.
+If PowerShell blocks activation, use the current-user execution policy permitted by your device policy, or invoke the environment interpreter directly:
 
-## Population-based angle search
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
-Set `optimizer.method` to `differential_evolution` to use a seeded differential-evolution population search instead of coordinate descent. The implementation uses periodic angle wrapping and the DE/rand/1/bin mutation/crossover scheme. Configure `population_size`, `generations`, `mutation_factor`, `crossover_probability` and `seed`.
+### Windows Command Prompt
 
-This is a broad global-search heuristic, not a proof of global optimality. Repeat with independent seeds and compare finalists. Use coarse region quadrature during broad search, then re-evaluate the finalists at higher spatial and solver resolution. Differential evolution currently supports the nominal objective; lower-tail robust-objective optimization uses the coordinate-search implementation. A conventional post-search robustness study can still be enabled through the `robustness` block.
+```bat
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+python -m pip install --upgrade pip
+python -m pip install -e .
+```
 
-## Joint cross-magnet / cross-variable tolerance covariance
+### macOS / Linux
 
-For systems where assembly errors are correlated across magnets and physical variables, `robustness_analysis` accepts a full `joint_tolerance_covariance`. For N magnets its shape must be `(11N, 11N)`. The per-magnet variable order is:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e .
+```
 
-1. center displacement x, y, z (metres);
-2. relative dimension deviations x, y, z (dimensionless);
-3. mechanical orientation rotation-vector x, y, z (radians);
-4. magnetization azimuth deviation (radians);
-5. relative magnetization-magnitude deviation (dimensionless).
+## 3. Verify installation
 
-Off-diagonal terms can represent correlations both within a magnet and across different magnets. The matrix must be finite, symmetric and positive semidefinite. When this full covariance is supplied, all scalar tolerance sigmas and `position_covariance_m2` must remain zero/omitted to avoid ambiguous double counting.
+```bash
+python -m unittest discover -s tests -v
+mithalbach --help
+```
 
-The covariance is an assumed joint Gaussian model. It must be estimated from actual assembly/manufacturing measurements before being treated as a realistic tolerance model. The current implementation does not infer a covariance matrix from data.
+The test suite uses synthetic inputs. A passing suite establishes software behavior, not physical validation of a magnet.
+
+## 4. Measurement data
+
+Start from `data/templates/measurements_template.csv`. Required columns identify the measurement, magnet, split, sensing-point coordinates and measured field vector.
+
+Optional uncertainty groups:
+- `sigma_bx_T,sigma_by_T,sigma_bz_T`: all three or none.
+- `sigma_x_m,sigma_y_m,sigma_z_m`: all three or none.
+
+Uncertainty values must be positive standard uncertainties. Do not fill empty template cells with zeros. Do not place synthetic data in `data/raw/`.
+
+## 5. Core CLI workflows
+
+### Calibrate a dipole or finite prism
+
+```powershell
+mithalbach fit --data data/raw/measurements.csv --magnet-config config/magnets.json --magnet-id A --model uniform_prism_exterior --out results/A-prism-parameters.json
+```
+
+For the far-field baseline, use `--model point_dipole`.
+
+### Evaluate frozen parameters
+
+```powershell
+mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism-parameters.json --magnet-id A --split validation --out results/A-validation.json --distance-bin-edges-m 0 0.02 0.04 0.08 0.16
+```
+
+Distance-bin edges are explicit in metres. If omitted, row-level residuals are still generated but no distance-bin summary is calculated.
+
+### Transfer A parameters to B without refitting
+
+```powershell
+mithalbach transfer --data data/raw/measurements.csv --params results/A-prism-parameters.json --magnet-config config/magnets.json --target-magnet-id B --mode shared --split test --out results/B-transfer.json
+```
+
+Choose and document `strict` or `shared` before examining B test results.
+
+### Compare two frozen models on held-out data
+
+```powershell
+mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
+```
+
+### Render a coordinate-preserving residual map
+
+~~~powershell
+mithalbach plot-residuals --input results/A-validation.json --out results/A-residual-map.svg --plane xy --component norm
+~~~
+
+### Generate a research report and manifest
+
+```powershell
+mithalbach report --results results/A-validation.json results/B-transfer.json results/A-model-comparison.json --out results/research-report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
+```
+
+## 6. Multi-magnet and Halbach CLI
+
+Use the illustrative configurations only as software examples. Their dimensions and magnetization values are not measured specimen data.
+
+~~~powershell
+mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
+
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
+
+mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
+~~~
+
+## 7. Python API for virtual magnet systems
+
+The same geometry and optimization layers are also available as Python APIs. See:
+- `docs/MULTI_MAGNET_ENGINE.md`
+- `docs/HALBACH_GEOMETRY.md`
+- `docs/OPTIMIZATION_ROBUSTNESS.md`
+
+Example import:
+
+```python
+from mithalbach.halbach import generate_ring, evaluate_regions
+
+magnets = generate_ring(
+    ring_id="R1",
+    count=8,
+    radius_m=0.04,
+    z_center_m=0.0,
+    dimensions_m=[0.01, 0.01, 0.01],
+    magnetization_magnitude_Am=8e5,
+    magnetization_angles_rad=[0.0] * 8,
+)
+```
+
+The example values are illustrative placeholders, not verified magnet properties.
+
+## 8. Scientific evidence boundary
+
+- Synthetic tests are not experimental results.
+- Surface and volume solvers share a uniform-magnetization physical assumption.
+- The volume-integral solver is a separate numerical formulation, not a third-party FEM validation.
+- Prediction uncertainty is currently first-order and conditional on supplied covariance assumptions.
+- Halbach optimization results depend on declared objective weights, regions, quadrature resolution and tolerances.
+- No result should be called experimentally validated until compared with independent real measurements and their uncertainty budget.
+
+## Field-gradient maps
+
+When `halbach-evaluate` is run with `gradient_step_m`, the result now preserves each target quadrature point and its finite-difference gradient tensor summaries. `plot-gradients` renders the Frobenius norm or axial `dBz/dz` component on an xy/xz/yz projection. The map contains only evaluated quadrature points; it does not interpolate between them.
