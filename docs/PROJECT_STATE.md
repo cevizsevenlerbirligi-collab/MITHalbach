@@ -28,12 +28,12 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] External process orchestration, timeout, mesh-size guard, logs and SHA-256 manifest.
 - [x] Exact-point GetDP sampling deck generator and strict SimpleTable B-vector parser.
 - [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator, tested with synthetic fixtures.
-- [x] One actual Gmsh 4.14.0 / GetDP 3.5.0 execution attempted; first run exposed empty magnet/outer-boundary physical groups and returned zero field. Corrected generator is committed; valid rerun pending.
+- [x] Actual Gmsh 4.14.0 / GetDP 3.5.0 execution and four-level P2 mesh-refinement study completed; exact-point B vectors, per-level manifests and solver logs retained.
 - [ ] Rotated-cuboid FEM geometry.
-- [ ] FEM mesh-refinement and air-domain sensitivity using actual solver outputs.
+- [x] Four-level P2 FEM mesh convergence and separate air-domain sensitivity passed on actual solver outputs for the documented single-cuboid case.
 - [ ] Third-party FEM comparison with real/known reference data.
 
-**FEM boundary:** generated GetDP model assumes an axis-aligned cuboid, prescribed uniform remanence, constant isotropic relative permeability, a linear recoil-line material law and finite air box with zero scalar-potential outer boundary. It requires the official GetDP scalar-potential library file. Generated decks and mocked runner tests do not prove GetDP solved the model correctly.
+**FEM boundary:** the executed GetDP model covers one axis-aligned cuboid, prescribed uniform remanence, constant isotropic relative permeability (mu_r=1.0), a linear recoil-line material law and a finite air box with zero scalar-potential outer boundary. Four P2 mesh levels converged to a 1.6513% finest adjacent-level change; analytic-prism maximum vector error was 0.5828%; air-domain sensitivity was 1.0546%. These results validate numerical behavior only for this idealized case. Rotated geometry, other material parameters, multi-magnet interactions and real-magnet agreement remain unverified.
 
 ### 2. Calibration, validation and transfer
 
@@ -55,7 +55,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] Conditional AIC/AICc/BIC under stated uncertainty assumptions.
 - [x] First-order parameter/position covariance propagation.
 - [x] Seeded Monte Carlo propagation and invalid-sample accounting.
-- [ ] Full correlated sensor/geometry/parameter covariance in fitting and workflow.
+- [ ] Unified full correlated sensor/geometry/parameter covariance in fitting and workflow (partial covariance propagation and seeded Monte Carlo already exist).
 - [ ] Sensor averaging, probe alignment and magnet-dimension uncertainty models.
 - [ ] Data-derived uncertainty distributions and preregistered pass/fail thresholds.
 
@@ -176,9 +176,21 @@ These are documented protocols and templates. They do not mean that laboratory m
 - [x] Optimization/robustness documentation corrected to describe implemented search and tolerance-analysis methods.
 - [x] Metrics dictionary corrected to describe implemented Halbach metrics and optimizer diagnostics.
 - [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
-- [x] First real FEM smoke passed after two geometry-selection fixes. Quadratic three-level FEM run passed analytic comparison (1.48% error) and air-domain sensitivity (1.68%), but mesh convergence was 4.66% against a 3% limit. A fourth ultra-fine level is under test. No experimental validation claim is made.
-- [ ] Successful actual FEM solve, three-level mesh refinement and air-domain sensitivity.
+- [x] Actual Gmsh/GetDP smoke passed; four-level P2 refinement and air-domain sensitivity passed on commit `db590f11ad1454dd5e635c813741647cb52062be`. Evidence: [FEM refinement run #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215), [real FEM smoke #46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207), and [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193). No experimental validation claim is made.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
 - [ ] Clean-install end-to-end reproduction.
 
 This update is a static repository/documentation audit. It does not promote any test, FEM, convergence or experimental evidence status.
+
+
+## Four-level FEM convergence result (2026-11-28)
+
+- Exact assessed commit: `db590f11ad1454dd5e635c813741647cb52062be`.
+- Four P2 levels: 10 mm, 5 mm, 2.5 mm and 1.5 mm near-air characteristic size; magnet mesh sizes 5 mm, 2.5 mm, 1.25 mm and 0.75 mm.
+- Finest adjacent-level maximum relative vector change: 1.6513% (limit 3%).
+- Maximum analytic-prism vector error: 0.5828% (limit 10%).
+- Air-domain sensitivity from 0.30 m to 0.35 m padding: 1.0546% (limit 2%).
+- FEM refinement gate: PASS. The evidence artifact was downloaded and inspected, not inferred from workflow status alone.
+- Ultra-fine GetDP solve: 258.98 s; mesh 35.05 MB on hosted CI. Peak RAM and target Windows laptop performance remain unmeasured.
+- This is numerical evidence for one idealized axis-aligned cuboid, not a real-magnet validation or a multi-magnet/Halbach validation.
+- Next priorities: independent numerical method, unified correlated uncertainty model, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling.
