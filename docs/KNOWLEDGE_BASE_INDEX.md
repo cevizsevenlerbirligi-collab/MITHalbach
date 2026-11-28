@@ -8,6 +8,7 @@ This index is the entry point for accumulated, reviewable project knowledge. It 
 |---|---|
 | [README.md](../README.md) | Project entry point, installation and workflows |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | Current implemented, missing and unvalidated structures |
+| [VIRTUAL_LAB_COMPLETION_SCORECARD.md](VIRTUAL_LAB_COMPLETION_SCORECARD.md) | Weighted evidence-based completion scoring and hard gates |
 | [ROADMAP.md](ROADMAP.md) | Ordered development phases |
 | [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | What tests establish and do not establish |
 | [VIRTUAL_LAB_ARCHITECTURE.md](VIRTUAL_LAB_ARCHITECTURE.md) | Dependencies and scientific gates |
