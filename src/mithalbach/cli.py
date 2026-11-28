@@ -190,6 +190,11 @@ def build_parser() -> argparse.ArgumentParser:
     fem_run.add_argument("--coordinate-tolerance-m", type=float, default=1e-9)
     fem_run.add_argument("--out", required=True)
 
+    local_platform = commands.add_parser(
+        "serve-local", help="Start the loopback-only local browser platform"
+    )
+    local_platform.add_argument("--port", type=int, default=8765)
+
     return parser
 
 def _spatial_edges(args):
@@ -204,6 +209,10 @@ def _spatial_edges(args):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "serve-local":
+            from .local_platform import serve_local
+            serve_local(args.port)
+            return 0
         if args.command == "fem-case":
             case_dir = Path(args.case_dir)
             case_dir.mkdir(parents=True, exist_ok=True)
