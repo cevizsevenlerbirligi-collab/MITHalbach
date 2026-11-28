@@ -55,7 +55,8 @@
     "seed": 2026,
     "initial_perturbation_sigma_rad": 0.35,
     "robust_objective": false,
-    "minimum_valid_fraction": 0.95
+    "minimum_valid_fraction": 0.95,
+    "method": "coordinate"
   },
   "robustness": {
     "sample_count": 20,
