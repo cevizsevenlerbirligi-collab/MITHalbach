@@ -36,3 +36,17 @@ For strict/shared A-to-B transfer, the source fitted-vector covariance is mapped
 - Correlated sensor/position/geometry uncertainties require a joint covariance representation.
 - The current fit covariance is conditional on the model geometry and supplied standard uncertainties; it does not include model discrepancy or uncertainty in magnet dimensions.
 - A small propagated covariance does not prove that the physical model is correct.
+
+## Nonlinear Monte Carlo propagation
+
+The low-level API `propagate_monte_carlo` samples fitted parameters, per-point position vectors and optional field-measurement noise from the supplied covariance matrices. It returns sample mean/covariance, component standard deviations and 95% empirical intervals. A fixed seed makes the calculation reproducible.
+
+Invalid model evaluations are counted. If the valid-sample fraction falls below the declared minimum, the status becomes `INSUFFICIENT_VALID_MONTE_CARLO_SAMPLES`; invalid samples are not silently discarded from the accounting.
+
+The evaluation and transfer workflows expose both methods:
+
+~~~powershell
+mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism.json --magnet-id A --split validation --uncertainty-method monte_carlo --uncertainty-samples 2000 --uncertainty-seed 2026 --out results/A-validation-mc.json
+~~~
+
+Monte Carlo removes the first-order linearization of the output mapping, but it does not make unjustified input distributions correct. Current workflow position uncertainties are diagonal per-axis standard uncertainties; the low-level API can accept full correlated 3x3 covariance matrices.
