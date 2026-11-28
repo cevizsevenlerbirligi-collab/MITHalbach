@@ -39,6 +39,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
    - Seeded coordinate/multi-start and differential-evolution angle optimization, Pareto filtering, correlated Monte Carlo tolerance studies.
    - Hard preflight gates for ring/magnet geometry, target/leakage region separation and sampled solver-domain clearance.
+   - Matched-resolution baseline-versus-optimized per-metric comparison.
 
 ## Installation
 
