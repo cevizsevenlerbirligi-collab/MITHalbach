@@ -36,11 +36,11 @@ RESOLUTION_LIMITS = {
 }
 
 INDEX_HTML = """<!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MITHalbach Virtual Laboratory</title>
+<title>MITHalbach Sanal Laboratuvarı</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10151d;color:#e8edf5}
 body{max-width:900px;margin:40px auto;padding:0 20px}
@@ -54,23 +54,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0c1118;padding:14px;
 </style>
 </head>
 <body>
-<h1>MITHalbach Virtual Laboratory</h1>
-<p class="muted">Local-only prototype. Jobs use the repository's fixed example configuration and analytic solver.</p>
+<h1>MITHalbach Sanal Laboratuvarı</h1>
+<p class="muted">Yalnızca bu bilgisayarda çalışır. İşler depodaki sabit örnek konfigürasyonu ve analitik çözücüyü kullanır.</p>
 <section class="panel">
-<h2>System status</h2><p id="health">Checking local engine…</p>
+<h2>Sistem durumu</h2><p id="health">Yerel motor kontrol ediliyor…</p>
 </section>
 <section class="panel">
-<h2>Run a bounded calculation</h2>
-<p class="muted">No file upload, arbitrary path, shell command, or external solver is exposed in this prototype.</p>
-<label for="action">Operation</label>
-<select id="action"><option value="preflight">Geometry preflight</option><option value="evaluate">Halbach field evaluation</option></select>
-<label for="nr">Radial resolution</label><select id="nr"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-<label for="nphi">Azimuthal resolution</label><select id="nphi"><option>4</option><option selected>8</option><option>12</option><option>16</option></select>
-<label for="nz">Axial resolution</label><select id="nz"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-<button id="run">Submit local job</button>
+<h2>Sınırlı bir hesaplama çalıştır</h2>
+<p class="muted">Bu sürümde dosya yükleme, serbest dosya yolu, terminal komutu veya harici çözücü erişimi yoktur.</p>
+<label for="action">İşlem</label>
+<select id="action"><option value="preflight">Geometri ön kontrolü</option><option value="evaluate">Halbach alan değerlendirmesi</option></select>
+<label for="nr">Radyal çözünürlük</label><select id="nr"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+<label for="nphi">Açısal çözünürlük</label><select id="nphi"><option>4</option><option selected>8</option><option>12</option><option>16</option></select>
+<label for="nz">Eksenel çözünürlük</label><select id="nz"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+<button id="run">Yerel hesaplamayı başlat</button>
 <p id="status" role="status" aria-live="polite"></p>
 </section>
-<section class="panel"><h2>Result</h2><pre id="result">No job submitted.</pre></section>
+<section class="panel"><h2>Sonuç</h2><pre id="result">Henüz hesaplama başlatılmadı.</pre></section>
 <script>
 const health=document.getElementById("health");
 const status=document.getElementById("status");
@@ -78,24 +78,24 @@ const result=document.getElementById("result");
 const run=document.getElementById("run");
 async function refreshHealth(){
   try{const r=await fetch("/api/health");const d=await r.json();
-    health.textContent=d.status==="ok"?"Local engine ready · loopback-only · "+d.branch_policy:d.status;
-  }catch(e){health.textContent="Local API unavailable.";}
+    health.textContent=d.status==="ok"?"Yerel motor hazır · yalnızca bu bilgisayar · "+d.branch_policy:d.status;
+  }catch(e){health.textContent="Yerel API kullanılamıyor.";}
 }
 async function poll(id){
   for(let i=0;i<300;i++){
     await new Promise(resolve=>setTimeout(resolve,700));
     const r=await fetch("/api/jobs/"+id);const d=await r.json();
-    status.textContent="Job "+d.status;
+    status.textContent="İş "+d.status;
     if(d.status==="completed"||d.status==="failed"){
       result.textContent=JSON.stringify(d.result??{error:d.error},null,2);
       run.disabled=false;return;
     }
   }
-  status.textContent="Job is still running. Refreshing this page will not cancel it.";
+  status.textContent="İş is still running. Refreshing this page will not cancel it.";
   run.disabled=false;
 }
 run.addEventListener("click",async()=>{
-  run.disabled=true;status.textContent="Submitting…";result.textContent="";
+  run.disabled=true;status.textContent="Gönderiliyor…";result.textContent="";
   try{
     const payload={action:document.getElementById("action").value,
       n_r:Number(document.getElementById("nr").value),
@@ -103,9 +103,9 @@ run.addEventListener("click",async()=>{
       n_z:Number(document.getElementById("nz").value)};
     const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const d=await r.json();
-    if(!r.ok)throw new Error(d.error||"Request rejected");
+    if(!r.ok)throw new Error(d.error||"İstek reddedildi");
     await poll(d.job_id);
-  }catch(e){status.textContent="Request failed: "+e.message;run.disabled=false;}
+  }catch(e){status.textContent="İstek başarısız: "+e.message;run.disabled=false;}
 });
 refreshHealth();
 </script>
@@ -316,7 +316,7 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
             with self.server.jobs_lock:
                 job = self.server.jobs.get(match.group(1))
                 if job is None:
-                    self._send_json(404, {"error": "Job not found"})
+                    self._send_json(404, {"error": "İş not found"})
                 else:
                     response = {
                         "job_id": match.group(1),
@@ -367,7 +367,7 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
                 if completed:
                     del self.server.jobs[completed[0]]
                 else:
-                    self._send_json(429, {"error": "Job history is full; restart the local platform"})
+                    self._send_json(429, {"error": "İş history is full; restart the local platform"})
                     return
             self.server.jobs[job_id] = {"status": "queued", "request": request}
             try:
