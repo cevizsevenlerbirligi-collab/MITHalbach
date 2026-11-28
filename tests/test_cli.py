@@ -52,6 +52,19 @@ class CliParserTests(unittest.TestCase):
         self.assertEqual(args.uncertainty_samples, 250)
         self.assertEqual(args.uncertainty_seed, 9)
 
+
+    def test_transfer_accepts_monte_carlo_uncertainty_options(self):
+        args = build_parser().parse_args([
+            "transfer", "--data", "d.csv", "--params", "p.json",
+            "--magnet-config", "m.json", "--target-magnet-id", "B",
+            "--mode", "shared", "--uncertainty-method", "monte_carlo",
+            "--uncertainty-samples", "500", "--uncertainty-seed", "4",
+            "--out", "o.json",
+        ])
+        self.assertEqual(args.uncertainty_method, "monte_carlo")
+        self.assertEqual(args.uncertainty_samples, 500)
+        self.assertEqual(args.uncertainty_seed, 4)
+
     def test_spatial_edges_accept_all_three_axes(self):
         args = build_parser().parse_args([
             "evaluate", "--data", "d.csv", "--params", "p.json",
