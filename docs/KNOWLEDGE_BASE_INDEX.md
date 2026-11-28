@@ -74,4 +74,5 @@ At the beginning of each development session, read this index, project state, ro
 - [Joint correlated uncertainty learning record](LEARNING_LOG_JOINT_UNCERTAINTY_2026-11-28.md): full covariance schema, implementation, synthetic end-to-end evidence and remaining physical-data limitations.
 - [Joint uncertainty verification runner](../scripts/run_joint_uncertainty_verification.py): deterministic synthetic end-to-end verification of correlated propagation and Monte Carlo comparison.
 
+- [Target-machine benchmark harness](../scripts/benchmark_target_machine.py): isolated pilot workloads, process-tree RSS sampling, branch/commit provenance and no-overwrite evidence policy. Hosted-runner results are not target-laptop results.
 - [Clean-install end-to-end workflow](../.github/workflows/clean-install-e2e.yml): fresh package installation, CLI smoke, deterministic Halbach preflight/evaluation and report-manifest generation.

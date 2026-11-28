@@ -23,6 +23,7 @@ This matrix distinguishes software checks from scientific evidence. The authorit
 | External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve or physical validation |
 | FEM mesh-refinement evaluator | test_fem_validation.py | Three-level ordering, coordinate registration, per-point mesh-change gate, analytic benchmark gate and invalid-input rejection | Actual external solver execution or real-magnet accuracy |
 | Local browser API | test_local_platform.py | Loopback-only bind, Host/Origin checks, strict JSON parsing, body limits/length, allow-listed jobs, bounded queue/history/artifact retention, atomic result writes, response headers and error-path disclosure | Authentication against local processes, LAN/public safety, process isolation, cancellation/restart recovery or penetration-test assurance |
+| Target-machine benchmark harness | benchmark_target_machine.py; benchmark-harness-smoke.yml | Isolated pilot workloads, process-tree RSS sampling, branch/commit and worktree state, exclusive evidence creation; Ubuntu and Windows hosted-runner smoke | Actual target laptop performance, thermal/power telemetry or FEM performance when toolchain is missing |
 | Dependency and static security audit | local-platform-security-audit.yml | pip-audit on declared dependency sets, Bandit scan of src/scripts, compile check and complete unittest suite | Zero-day vulnerability absence, full secret scanning, fuzzing, DAST or OS hardening |
 | Learning and repository governance | Markdown review and Git history | Presence of acceptance contract, agent rules, learning protocol and knowledge index | Autonomous continuous operation or proof of scientific completion |
 
@@ -60,7 +61,7 @@ The static repository audit is recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11
 
 ## Security evidence
 
-The local API and dependency/static scan evidence is recorded in [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md). The review distinguishes a passed CI baseline from later hardening awaiting exact-head CI. Loopback-only must not be interpreted as authenticated or safe for remote/shared-machine deployment.
+The local API and dependency/static scan evidence is recorded in [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md). The review records the latest passed Linux/Windows CI hardening baseline and remaining host-level limitations. Loopback-only must not be interpreted as authenticated or safe for remote/shared-machine deployment.
 
 
 The evaluation workflow now refuses cross-specimen use of a frozen calibration artifact. Use `transfer` for B, which requires B's own geometry/configuration and records `refitting_performed: false`. This prevents a specimen mismatch from being mislabeled as ordinary held-out validation.

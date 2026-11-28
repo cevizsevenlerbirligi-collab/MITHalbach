@@ -132,17 +132,24 @@ See [local-platform security review](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.m
 The 95/100 virtual-lab target remains unawarded until all seven scorecard hard gates pass. Physical validation remains a separate requirement for the full scientific objective.
 
 
-## 2026-11-28 verification and integrity update (code commit b747e70)
+## 2026-11-28 verification and integrity update (code/workflow commit 7466b17)
 
-- [x] Security audit passed on the current code commit: both declared dependency audit sets found no known vulnerabilities; Bandit and compile checks passed; full Linux suite passed **253 tests**. [Run #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
-- [x] Focused Windows local-platform suite passed **19 tests** on Windows Server 2025 / Python 3.12. [Same security workflow, Windows job](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
+- [x] Security audit passed on the current code commit: both declared dependency audit sets found no known vulnerabilities; Bandit and compile checks passed; full Linux suite passed **253 tests on Linux and Windows**. [Run #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
+- [x] Focused Windows local-platform suite passed **19 tests**, followed by the complete **253-test suite** on Windows Server 2025 / Python 3.12. [Latest security workflow #46178027656](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027656).
 - [x] Scientific engine tests passed on b747e70. [#46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847).
 - [x] Independent volume verification passed. [#46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845).
 - [x] Joint correlated uncertainty synthetic verification passed. [#46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881).
-- [x] Clean-install E2E, benchmark harness and real FEM smoke passed. [#46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [#46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), [#46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948).
+- [x] Clean-install E2E, Linux/Windows benchmark harness and real FEM smoke passed. [#46178027693](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027693), [#46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628), [#46178027650](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027650).
 - [x] Calibration/evaluation specimen identity guard, calibration-ID overlap guard and duplicate CSV header rejection implemented with regression tests.
-- [ ] Repeated four-level FEM refinement on b747e70 is still running. Previously inspected four-level convergence evidence remains scoped to commit a1a6723 and its idealized axis-aligned cuboid case.
-- [ ] Target Windows laptop profiling and actual local browser run.
+- [ ] Repeated four-level FEM refinement on 7466b17 is still running. Previously inspected four-level convergence evidence remains scoped to commit a1a6723 and its idealized axis-aligned cuboid case.
+- [ ] Target Windows laptop profiling and actual local browser run. Hosted Windows benchmark is not a target-machine result; its FEM case was explicitly skipped because Gmsh/GetDP were unavailable on that runner.
 - [ ] Automated repository auditor and persistent reviewed failure corpus.
 
 The exact evidence, limitations and residual risks are recorded in the security review and learning records linked from KNOWLEDGE_BASE_INDEX.md.
+
+
+### Cross-platform benchmark harness evidence (7466b17)
+- [x] The benchmark harness now runs on both Ubuntu and Windows GitHub-hosted runners, records branch/commit and worktree cleanliness, refuses to overwrite an existing report, and explicitly states that it does not measure temperature or power.
+- [x] Windows hosted runner: 7.99 GiB RAM, 2 logical CPUs; analytic single 2048 points 0.275 s, surface 128 points 0.014 s, volume 64 points 0.021 s, 16-magnet/512-point analytic 0.997 s, Halbach region metrics 0.419 s, joint uncertainty MC 1000 0.613 s. Process-tree RSS sampled peak 29.7–38.1 MiB. FEM case explicitly skipped because Gmsh/GetDP were unavailable.
+- [x] Ubuntu hosted runner: 7.74 GiB RAM, 2 logical CPUs; all six analytic/uncertainty cases completed, FEM case explicitly skipped. These hosted-runner numbers are not target-laptop measurements.
+- [ ] Run the same benchmark on the actual Windows laptop and collect a separate thermal/power observation if available.

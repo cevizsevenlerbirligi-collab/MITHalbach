@@ -262,17 +262,17 @@ The current development branch remains separate from `main`. The last verified `
 
 ## Latest code-integrity and CI snapshot (2026-11-28)
 
-**Code commit:** `b747e701149fdc29c36f246eb35c7a5653af4fd7`  
+**Latest assessed code/workflow commit:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d`  
 **Branch:** `virtual-lab-development`  
 **Main branch:** unchanged at `5520237f3918415467308470e1338df24cfd990c`.
 
-### Verified on b747e70
-- [Security audit #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): PASS. `pip check` clean; runtime and full declared dependency audits found no known vulnerabilities; Bandit and compile checks passed; Linux full suite **253 tests passed** in 26.020 s.
-- The same workflow's Windows job passed **19 focused local-platform tests** in 5.247 s.
-- [Scientific engine tests #46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847): PASS.
-- [Independent volume integral #46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845): PASS for the declared synthetic matrix.
-- [Joint uncertainty #46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881): PASS for synthetic covariance workflow only.
-- [Clean install #46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [benchmark harness #46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), and [real FEM smoke #46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948): PASS.
+### Verified on 7466b17
+- [Security audit #46178027656](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027656): PASS. `pip check` clean; runtime and full declared dependency audits found no known vulnerabilities; Bandit and compile checks passed; Linux full suite **253 tests passed** in 45.556 s.
+- The same workflow's Windows job passed **19 focused local-platform tests** and the complete **253-test suite** in 39.264 s.
+- [Scientific engine tests #46178027758](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027758): PASS.
+- [Independent volume integral #46178027663](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027663): PASS for the declared synthetic matrix.
+- [Joint uncertainty #46178028686](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178028686): PASS for synthetic covariance workflow only.
+- [Clean install #46178027693](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027693), [Linux/Windows benchmark harness #46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628), and [real FEM smoke #46178027650](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027650): PASS.
 - [Four-level FEM refinement #46177408830](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408830): still running when this snapshot was written. An earlier run on commit `a1a6723` completed with mesh, analytic and air-domain gates PASS; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253), SHA-256 `9759a4e76993517c30570b21d225b3b8b8e94889b6619c6cf464c08c46d7cef5`.
 
 ### Newly closed data-integrity gaps
@@ -288,3 +288,10 @@ The current development branch remains separate from `main`. The last verified `
 - Physical A/B, two-magnet and Halbach measurements remain unavailable.
 
 The virtual-lab score remains **NOT ASSIGNED**. The 95/100 target is not achieved; the target-machine resource gate and learning/auditor gate remain open. No physical validation is claimed.
+
+
+## Cross-platform target-machine harness check (2026-11-28)
+
+The benchmark harness passed on both Ubuntu and Windows hosted runners in [#46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628). The Windows runner reported 7.99 GiB total RAM and 2 logical CPUs; the six non-FEM pilot workloads completed. FEM was explicitly skipped because Gmsh/GetDP were not installed on that runner. The script records the authorized branch and commit, captures whether the worktree was clean at start, refuses to overwrite an existing evidence file, and declares that thermal/power telemetry is not measured.
+
+This does not satisfy the target-laptop resource gate. The actual Windows laptop benchmark and local browser session remain to be run.

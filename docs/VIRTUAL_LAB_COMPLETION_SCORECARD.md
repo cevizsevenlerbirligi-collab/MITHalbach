@@ -97,21 +97,27 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 **Current numeric score: NOT YET ASSIGNED.** The FEM, independent numerical-method, synthetic uncertainty software and clean-install reproducibility gates now pass for their declared scopes. The remaining hard-gate ceiling is **94/100** until target-machine resource measurement and learning/auditor gates pass. Actual measured uncertainty distributions and physical validation remain separate evidence dependencies. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
-## 7. Latest code-integrity baseline
+## 7. Latest code-integrity and cross-platform CI baseline
 
-**Assessed code commit:** `b747e701149fdc29c36f246eb35c7a5653af4fd7` on `virtual-lab-development`.
+**Assessed code/workflow commit:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d` on `virtual-lab-development`.
 
-- [Security audit #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): PASS. Runtime and declared build/optional dependency audits found no known vulnerabilities; Bandit and compile checks passed; **253 tests passed** on Linux in 26.020 s.
-- Windows-focused local-platform tests in the same workflow: **19 tests passed** in 5.247 s.
-- [Scientific engine suite #46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847): PASS.
-- [Independent volume verification #46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845): PASS for the declared synthetic numerical matrix.
-- [Joint correlated uncertainty #46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881): PASS for synthetic inputs only.
-- [Clean install #46177408827](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408827), [benchmark harness #46177408864](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408864), and [real FEM smoke #46177408948](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408948): PASS.
-- Repeated four-level FEM refinement [#46177408830](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408830) is still running. Previously inspected FEM convergence evidence on commit `a1a6723` passed for one idealized axis-aligned cuboid; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253).
+- [Security audit #46178027656](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027656): PASS. Runtime and declared build/optional dependency audits found no known vulnerabilities; Bandit and compile checks passed; **253 tests passed** on Linux in 45.556 s.
+- The same security workflow passed **19 focused local-platform tests** and the complete **253-test suite** on Windows in 39.264 s.
+- [Scientific engine suite #46178027758](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027758): PASS.
+- [Independent volume verification #46178027663](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027663): PASS for the declared synthetic numerical matrix.
+- [Joint correlated uncertainty #46178028686](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178028686): PASS for synthetic inputs only.
+- [Clean install #46178027693](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027693), [Linux/Windows benchmark harness #46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628), and [real FEM smoke #46178027650](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027650): PASS.
+- Repeated four-level FEM refinement [#46178027641](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027641) is still running. Previously inspected FEM convergence evidence on commit `a1a6723` passed for one idealized axis-aligned cuboid; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253).
 
-The latest code also rejects cross-specimen misuse of `evaluate` parameters, calibration/held-out ID overlap, and ambiguous CSV headers. See [the specimen identity learning record](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md).
+### Hosted benchmark evidence, not target-machine evidence
 
-**Numeric score: NOT ASSIGNED.** The 95/100 pre-experimental target is not achieved. Target-laptop runtime/peak-RAM/thermal measurement and the learning/auditor hard gate remain open. The hosted benchmark is not a target-machine benchmark. Real measured uncertainty and physical validation remain separate evidence dependencies.
+The Windows hosted runner reported 7.99 GiB RAM and 2 logical CPUs. The six non-FEM workloads completed: analytic 2048 points 0.275 s; surface quadrature 128 points 0.014 s; volume integral 64 points 0.021 s; 16-magnet/512-point Halbach 0.997 s; Halbach region metrics 0.419 s; joint uncertainty MC 1000 samples 0.613 s. Sampled process-tree peak RSS ranged 29.7–38.1 MiB. FEM was explicitly skipped because Gmsh/GetDP were unavailable. The Ubuntu hosted runner also completed all six non-FEM workloads. These results cannot be transferred to the target laptop.
+
+The benchmark harness records branch/commit and worktree cleanliness, refuses to overwrite an existing result, and declares that it does not measure temperature or power.
+
+The latest code rejects cross-specimen misuse of `evaluate` parameters, calibration/held-out ID overlap and ambiguous CSV headers. See [the specimen identity learning record](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md).
+
+**Numeric score: NOT ASSIGNED.** The 95/100 pre-experimental target is not achieved. Target-laptop runtime/peak-RAM/thermal measurement and the learning/auditor hard gate remain open. Hosted benchmark results are not target-machine measurements. Real measured uncertainty and physical validation remain separate evidence dependencies.
 
 ## 8. Update protocol
 
