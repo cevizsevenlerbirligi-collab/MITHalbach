@@ -18,4 +18,4 @@ The CSV template is `data/templates/measurements_template.csv`.
 - Do not combine readings with different coordinate transforms without recording the transform.
 - Empty template values are not zero-valued measurements.
 - Do not put synthetic data in the raw measurement directory.
-- v0.1 requires all six field/position columns and treats uncertainty columns as optional but requires all three if any are supplied.
+- Required field/position columns are always present. Field-component uncertainty columns and position-coordinate uncertainty columns are optional independently, but each group must be supplied all together or not at all.
