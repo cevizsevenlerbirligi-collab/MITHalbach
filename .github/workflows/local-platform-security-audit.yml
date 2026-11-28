@@ -59,9 +59,9 @@ jobs:
               requirements.extend(extra_requirements)
           unique = list(dict.fromkeys(requirements))
           with open("audit-requirements.txt", "w", encoding="utf-8") as stream:
-              stream.write("\\n".join(unique) + "\\n")
+              stream.write("\n".join(unique) + "\n")
           print("Auditing requirements:")
-          print("\\n".join(unique))
+          print("\n".join(unique))
           PY
           pip-audit --strict --requirement audit-requirements.txt --format=json --output=all-dependency-audit.json
       - name: Static security scan of source and executable scripts
