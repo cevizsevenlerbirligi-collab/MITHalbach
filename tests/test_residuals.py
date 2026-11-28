@@ -87,6 +87,42 @@ class ResidualAnalysisTests(unittest.TestCase):
                 center_m=np.zeros(3), distance_bin_edges_m=[0.0, 0.03, 0.02],
             )
 
+
+    def test_spatial_bins_preserve_measurement_ids_and_bounds(self):
+        result = analyze(
+            self.ids, self.points, self.measured, self.predicted,
+            spatial_bin_edges_m=[
+                [0.0, 0.025, 0.05],
+                [-0.01, 0.01],
+                [-0.01, 0.01],
+            ],
+        )
+        spatial = result["spatial_analysis"]
+        self.assertEqual(spatial["n_points_in_grid"], 4)
+        self.assertEqual(len(spatial["occupied_cells"]), 2)
+        self.assertEqual(
+            spatial["occupied_cells"][0]["measurement_ids"], ["p1", "p2"]
+        )
+
+    def test_spatial_bins_count_outside_points(self):
+        result = analyze(
+            self.ids, self.points, self.measured, self.predicted,
+            spatial_bin_edges_m=[
+                [0.015, 0.035],
+                [-0.01, 0.01],
+                [-0.01, 0.01],
+            ],
+        )
+        self.assertEqual(result["spatial_analysis"]["n_points_in_grid"], 2)
+        self.assertEqual(result["spatial_analysis"]["n_points_outside_grid"], 2)
+
+    def test_spatial_bins_require_three_valid_axes(self):
+        with self.assertRaises(ValueError):
+            analyze(
+                self.ids, self.points, self.measured, self.predicted,
+                spatial_bin_edges_m=[[0.0, 1.0], [0.0, 1.0]],
+            )
+
     def test_shape_mismatch_rejected(self):
         with self.assertRaises(ValueError):
             analyze(self.ids, self.points, self.measured[:3], self.predicted)
