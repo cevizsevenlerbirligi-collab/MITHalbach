@@ -34,6 +34,24 @@ class PositionUncertaintyDataTests(unittest.TestCase):
         finally:
             tmp.cleanup()
 
+
+    def test_points_csv_loader(self):
+        from mithalbach.data import load_points_csv
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "points.csv"
+            path.write_text("x_m,y_m,z_m\n0.1,0.2,0.3\n", encoding="utf-8")
+            points = load_points_csv(path)
+            self.assertEqual(points.shape, (1, 3))
+            self.assertEqual(points[0, 2], 0.3)
+
+    def test_points_csv_rejects_nonfinite_values(self):
+        from mithalbach.data import load_points_csv
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "points.csv"
+            path.write_text("x_m,y_m,z_m\n0.1,nan,0.3\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_points_csv(path)
+
     def test_nonpositive_position_uncertainty_rejected(self):
         header = "measurement_id,magnet_id,split,x_m,y_m,z_m,bx_T,by_T,bz_T,sigma_x_m,sigma_y_m,sigma_z_m"
         row = "m1,A,validation,0.1,0.2,0.3,1e-3,2e-3,3e-3,1e-5,0,3e-5"
