@@ -79,6 +79,25 @@ class FemMeshRefinementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-negative and finite"):
             self.evaluate(max_mesh_change_relative=-1.0)
 
+    def test_rejects_missing_mesh_size_as_clear_validation_error(self):
+        levels = self.levels()
+        levels[1]["characteristic_size_m"] = None
+        with self.assertRaisesRegex(ValueError, "characteristic_size_m must be numeric"):
+            self.evaluate(levels)
+
+    def test_relative_error_uses_absolute_floor_near_zero(self):
+        reference = np.zeros((3, 3))
+        levels = [
+            {"name": f"L{i}", "characteristic_size_m": size,
+             "points_m": self.points.tolist(),
+             "predicted_B_T": np.full((3, 3), 1e-8).tolist()}
+            for i, size in enumerate((.004, .002, .001))
+        ]
+        result = evaluate_mesh_refinement(
+            levels, reference, max_mesh_change_relative=0.0,
+            max_analytic_relative_error=0.0, absolute_tolerance_T=1e-7)
+        self.assertLess(result["analytic_benchmark_gate"]["max_relative_vector_error"], 1.0)
+
     def test_zero_reference_field_uses_absolute_tolerance(self):
         reference = np.zeros((3,3))
         levels = [{"name":f"L{i}", "characteristic_size_m":size,

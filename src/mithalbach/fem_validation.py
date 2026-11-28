@@ -17,14 +17,19 @@ def _finite_array(value, shape_tail, label):
 
 
 def _positive_finite(value, label, allow_zero=False):
-    number = float(value)
+    if isinstance(value, bool):
+        raise ValueError(f"{label} must be numeric, not boolean")
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{label} must be numeric") from exc
     if not math.isfinite(number) or (number < 0 if allow_zero else number <= 0):
         qualifier = "non-negative" if allow_zero else "positive"
         raise ValueError(f"{label} must be {qualifier} and finite")
     return number
 
 
-def _error_summary(reference, estimate):
+def _error_summary(reference, estimate, denominator_floor=0.0):
     difference = estimate - reference
     vector_norm = np.linalg.norm(difference, axis=1)
     reference_norm = np.linalg.norm(reference, axis=1)
@@ -35,7 +40,7 @@ def _error_summary(reference, estimate):
         "component_rmse_T": np.sqrt(np.mean(difference ** 2, axis=0)).tolist(),
         "component_max_abs_error_T": np.max(np.abs(difference), axis=0).tolist(),
         "max_relative_vector_error": float(np.max(
-            vector_norm / np.maximum(reference_norm, np.finfo(float).tiny)
+            vector_norm / np.maximum(reference_norm, denominator_floor)
         )),
     }
 
@@ -82,7 +87,7 @@ def evaluate_mesh_refinement(
 
     adjacent = []
     for i in range(len(fields) - 1):
-        item = _error_summary(fields[i], fields[i + 1])
+        item = _error_summary(fields[i], fields[i + 1], abs_tol)
         item.update({"coarse_level": names[i], "fine_level": names[i + 1],
                      "coarse_size_m": sizes[i], "fine_size_m": sizes[i + 1]})
         adjacent.append(item)
@@ -116,7 +121,7 @@ def evaluate_mesh_refinement(
             "criterion": "per-point ||B_FEM_finest-B_analytic|| <= abs_tol + relative_limit * ||B_analytic||",
             "max_analytic_relative_error": analytic_limit,
             "absolute_tolerance_T": abs_tol,
-            **_error_summary(analytic, fields[-1]),
+            **_error_summary(analytic, fields[-1], abs_tol),
         },
         "mesh_levels": [{"name": n, "characteristic_size_m": s} for n, s in zip(names, sizes)],
         "adjacent_refinement_changes": adjacent,
