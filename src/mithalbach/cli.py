@@ -10,6 +10,8 @@ from .workflow import (calibrate, compare_models, evaluate, transfer, write_json
 from .reporting import generate_report
 from .residual_plot import write_residual_map_from_result
 from .gradient_plot import write_gradient_map_from_result
+from .design_constraints import validate_halbach_design
+from .halbach import generate_system
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -95,6 +97,14 @@ def build_parser() -> argparse.ArgumentParser:
     halbach_opt.add_argument("--out", required=True)
 
 
+    halbach_validate = commands.add_parser("halbach-validate", help="Run geometric and evaluation-domain preflight gates")
+    halbach_validate.add_argument("--config", required=True)
+    halbach_validate.add_argument("--regions", required=True)
+    halbach_validate.add_argument("--n-r", type=int, default=8)
+    halbach_validate.add_argument("--n-phi", type=int, default=32)
+    halbach_validate.add_argument("--n-z", type=int, default=8)
+    halbach_validate.add_argument("--out", required=True)
+
     plot_residuals = commands.add_parser("plot-residuals", help="Render coordinate-preserving SVG residual map")
     plot_residuals.add_argument("--input", required=True, help="Evaluation/transfer JSON result")
     plot_residuals.add_argument("--out", required=True, help="Output SVG path")
@@ -142,6 +152,20 @@ def main(argv: list[str] | None = None) -> int:
             )
             print("Wrote " + result["path"])
             print("SHA-256: " + result["sha256"])
+            print("Evidence status: " + result["evidence_status"])
+            return 0
+        if args.command == "halbach-validate":
+            import json
+            from pathlib import Path
+            config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+            regions = json.loads(Path(args.regions).read_text(encoding="utf-8"))
+            result = validate_halbach_design(
+                config.get("rings"), regions.get("target_region"), regions.get("leakage_region"),
+                target_resolution=(args.n_r, args.n_phi, args.n_z),
+                leakage_resolution=(args.n_r, args.n_phi, args.n_z),
+            )
+            write_json(result, args.out)
+            print("Design preflight passed; wrote " + args.out)
             print("Evidence status: " + result["evidence_status"])
             return 0
         if args.command == "report":
