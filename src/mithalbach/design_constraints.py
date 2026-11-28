@@ -1,6 +1,7 @@
 """Preflight design constraints for virtual Halbach configurations.
 
-This module validates geometry and sampled evaluation-domain feasibility. It
+This module validates geometry, conservative continuous-region clearance and
+sampled evaluation-domain feasibility. It
 does not claim mechanical strength, thermal safety or magnetic-material limits.
 """
 from __future__ import annotations
