@@ -28,7 +28,8 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Conditional Gaussian AIC/AICc/BIC when uncertainty assumptions are satisfied.
 
 4. **Uncertainty and provenance**
-   - First-order and seeded Monte Carlo propagation of fitted-parameter and optional probe-position covariance.
+   - First-order and seeded Monte Carlo propagation for fitted parameters and probe positions.
+   - Full joint correlated covariance schema across material, geometry, orientation and probe-registration state variables, with cross-point output covariance.
    - Strict/shared transfer covariance mapping.
    - Raw/result SHA-256 manifests and reproducibility reports.
 
@@ -129,7 +130,7 @@ CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2
 
 ## FEM mesh-refinement gate
 
-After collecting parsed GetDP point samples at at least three mesh levels, place the levels, analytic reference vectors, the exact analytic sample coordinates (`analytic_points_m`), `relative_permeability: 1.0` and preregistered thresholds in a JSON input file. The evaluator rejects coordinate mismatches and non-unit relative permeability because the current analytic cuboid reference assumes uniform magnetization. Run:
+After collecting parsed GetDP point samples at four strictly refined mesh levels, place the levels, analytic reference vectors, the exact analytic sample coordinates (`analytic_points_m`), `relative_permeability: 1.0` and preregistered thresholds in a JSON input file. The evaluator rejects coordinate mismatches and non-unit relative permeability because the current analytic cuboid reference assumes uniform magnetization. Run:
 
 ~~~powershell
 mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-benchmark-check.json
@@ -154,13 +155,13 @@ Run one solve per mesh resolution. Combine parsed fields from at least three mes
 
 ## 3D FEM status
 
-An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. The generated physical model has not yet been executed by Gmsh/GetDP; real solver execution and mesh-refinement validation are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
+An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. Actual Gmsh 4.14.0 / GetDP 3.5.0 execution and a four-level P2 refinement study have passed for one idealized single cuboid, including analytic-prism comparison and air-domain sensitivity. This is numerical evidence for the stated linear, uniform-remanence model only; rotated cuboids, other material parameters, multi-magnet FEM and real-magnet comparison remain open. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The analytic, surface and volume solvers are separate non-FEM formulations.
 
 ## Scientific limitations
 
-- All prism solvers assume uniform magnetization. The three-formulation cross-check tests numerical agreement, not independent physical validation or measured-magnet accuracy.
+- All prism solvers assume uniform magnetization. The three-formulation cross-check and executed independent volume-integral study test numerical agreement, not independent physical validation or measured-magnet accuracy.
 - No third-party FEM cross-check or real A/B measurement validation is included yet.
-- Prediction covariance is currently first-order and conditional on supplied assumptions; correlated geometry/sensor covariance and full Monte Carlo prediction propagation remain future work.
+- The generic joint uncertainty engine supports full correlated covariance, seeded Monte Carlo and cross-point output covariance. Its current end-to-end evidence uses synthetic source values; actual sensor/probe/specimen uncertainty distributions and integration with the calibration/evaluation data pipeline remain open.
 - The optimizer is a local coordinate search, not a global-optimum solver.
 - Tolerance distributions are assumed until independently measured manufacturing/assembly distributions are available.
 - Mutual demagnetization, nonlinear material response, temperature dependence, chamfers and sensor averaging are not automatically modeled.
