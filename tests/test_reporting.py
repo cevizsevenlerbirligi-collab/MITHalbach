@@ -17,6 +17,8 @@ class ReportingTests(unittest.TestCase):
                 "split": "test",
                 "data_file_sha256": "abc123",
                 "metrics": {"vector_rmse_T": 1e-6},
+                "target_gradient_metrics": {"max_frobenius_norm_T_per_m": 0.1},
+                "robustness_analysis": {"valid_samples": 10},
                 "warning": "Synthetic data only.",
             }), encoding="utf-8")
             report_path = root / "reports" / "report.md"
@@ -31,7 +33,10 @@ class ReportingTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertEqual(manifest["software"]["code_revision"], "deadbeef")
             self.assertEqual(manifest["embedded_source_hashes"][0]["sha256"], "abc123")
-            self.assertIn("Synthetic data only", report_path.read_text(encoding="utf-8"))
+            report_text = report_path.read_text(encoding="utf-8")
+            self.assertIn("Synthetic data only", report_text)
+            self.assertIn("Target Gradient Metrics", report_text)
+            self.assertIn("Robustness Analysis", report_text)
 
     def test_empty_result_list_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
