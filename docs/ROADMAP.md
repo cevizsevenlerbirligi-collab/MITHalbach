@@ -14,7 +14,8 @@
 - [x] Numerical stress-test suite: high aspect ratio, near-face exterior points, scale covariance, far-field dipole limit, inversion symmetry and invalid geometry (CI run #27 passed).
 - [ ] Independent third-party implementation or FEM cross-check (still required; current analytic/quadrature agreement shares the same surface-charge formulation).
 - [ ] Actual sensor/fixture/specimen uncertainty budget.
-- [ ] Covariance-aware fitting and prediction uncertainty.
+- [x] Conditional parameter covariance for weighted dipole/prism fits; first-order field covariance propagation from fitted parameters and optional probe-position uncertainty; strict/shared transfer covariance mapping (63-test CI pass).
+- [ ] Correlated geometry/sensor covariance, covariance-aware fitting with uncertain coordinates, nonlinear Monte Carlo propagation and independent uncertainty validation.
 
 ## v0.3 calibration and model comparison
 - [x] Model-selectable calibration workflow: point dipole or uniform rectangular prism.
