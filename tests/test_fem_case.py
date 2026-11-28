@@ -41,6 +41,7 @@ class CuboidFemCaseGenerationTests(unittest.TestCase):
         expected_hc = -1.45 / MU0
         self.assertIn(f"Vector[{expected_hc:.17g}, 0, 0]", pro)
         self.assertEqual(result["evidence_status"], "FEM_MODEL_DECK_GENERATED_UNEXECUTED")
+        self.assertGreater(result["geometry_selection_tolerance_m"], 1e-7)
         self.assertAlmostEqual(result["effective_hc_vector_A_per_m"][0], expected_hc)
 
     def test_non_axis_aligned_rotation_is_explicitly_rejected(self):
