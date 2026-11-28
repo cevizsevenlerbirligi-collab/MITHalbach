@@ -102,7 +102,7 @@ A workload estimate can be generated from Python:
 \`\`\`python
 from mithalbach.resources import host_profile, plan_workload
 
-print(host_profile(total_ram_gib=8, cpu_cores=4))
+print(host_profile(total_ram_gib=8, cpu_cores=8)
 plan = plan_workload(
     "surface_quadrature",
     point_count=2048,
@@ -117,6 +117,8 @@ print(plan)
 \`\`\`
 
 The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage.
+
+CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2048 --magnets 16 --order 16 --memory-budget-mb 128 --mc-samples 100 --optimizer-population 12 --optimizer-generations 20 --total-ram-gib 8 --logical-cpus 8 --out results/resource-plan.json`.
 
 ## 3D FEM status
 

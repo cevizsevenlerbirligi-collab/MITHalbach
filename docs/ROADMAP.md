@@ -53,7 +53,7 @@
 
 ## v0.7 laptop-aware execution
 - [x] Memory-bounded surface quadrature batching without silently changing quadrature resolution.
-- [x] Heuristic workload estimator for analytic, surface and volume solvers.
+- [x] Heuristic workload estimator for analytic, surface and volume solvers, exposed through the CLI.
 - [ ] Benchmark-derived performance profiles on the target 8 GB laptop.
 - [ ] Cancellation / checkpoint / resume for long Monte Carlo and optimization jobs.
 - [ ] Resource-aware batching for every solver and optimizer path.

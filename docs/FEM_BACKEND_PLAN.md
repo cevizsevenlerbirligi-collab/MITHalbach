@@ -1,51 +1,57 @@
-# Third-party 3D FEM backend: integration contract
+# 3D FEM backend: GetDP + Gmsh integration contract
 
-## Status
+## Decision and status
 
-**Not implemented and not physically validated.** The current Python solvers are not finite-element solvers. The analytic rectangular-prism model, surface-charge quadrature and volume-integral quadrature all assume prescribed uniform magnetization.
+**Selected candidate: Gmsh for 3D geometry/meshing + GetDP for magnetostatics. Integration is not yet implemented or executed on the target laptop.**
 
-The project requires a genuine 3D FEM cross-check because the specimens are finite cubes and the FEM result must be independent of the current uniform-magnetization integral implementations.
+The current MITHalbach solvers are not FEM: analytic cuboid exterior solution, six-face surface-charge quadrature, and volume-integral quadrature. All three prescribe uniform magnetization. FEM is a separate numerical method and must remain a separately labelled evidence source.
 
-## Why an external 3D solver is preferred
+## Why GetDP + Gmsh
 
-A full magnetostatic FEM implementation requires mesh generation, material constitutive laws, permanent-magnet remanence/coercivity representation, boundary conditions, sparse linear algebra, convergence checks and field export. Reimplementing all of that in NumPy would be a false economy and would risk producing a solver that is difficult to verify.
+- Gmsh is an open-source 3D finite-element mesh generator with CAD and post-processing capabilities: https://gmsh.info/
+- GetDP is a general finite-element solver for one-, two- and three-dimensional problems. Its official manual documents magnetostatic scalar- and vector-potential formulations, coercive-field source terms, material permeability and magnetic-flux-density post-processing: https://getdp.info/doc/texinfo/getdp.html
+- The official GetDP repository includes magnetostatic formulation templates: https://github.com/getdp-project/getdp/tree/master/templates
+- A public 2026 GetDP + Gmsh software release specifically describes 3D cuboid permanent magnets and Maxwell-stress calculations: https://doi.org/10.5281/zenodo.19173053
 
-The target laptop has 8 GB RAM and an Intel Iris Xe integrated GPU. The FEM backend must therefore be optional and externally executable, not a mandatory import or hidden high-memory process inside the main Python workflow.
+The choice is based on direct support for 3D magnetostatics and cuboid permanent magnets, not on an assumption that it will outperform commercial solvers. The cited 2026 implementation also reports memory limitations that can constrain mesh precision. This reinforces the need for staged mesh refinement on the 8 GB laptop.
 
-## Required physics contract
+## Physical model contract
 
-The backend must support:
-- 3D cuboid geometry with measured dimensions and orientation.
-- Magnetostatic formulation with permanent-magnet remanence or an equivalent documented constitutive model.
-- Explicit relative permeability / B-H model and remanent magnetization direction.
-- Explicit air domain and outer boundary condition.
-- Mesh-size controls and mesh-quality diagnostics.
-- Field sampling at exact requested global coordinates.
-- Export of vector components Bx, By, Bz in tesla.
-- Solver version, mesh hash, input-deck hash, material assumptions and convergence metadata.
+The initial FEM benchmark must represent:
+- One 10 mm cuboid magnet, then a second cuboid benchmark.
+- Measured dimensions, global center and full orientation.
+- Remanence/coercive-field vector and documented sign convention.
+- Explicit relative permeability or B-H constitutive law.
+- Explicit surrounding air domain.
+- Explicit outer boundary condition or infinite-domain treatment.
+- Mesh-size controls and element-quality report.
+- Exported Bx, By, Bz in tesla at requested global coordinates.
+- Solver version, mesh hash, model-deck hash, material assumptions and convergence metadata.
 
-## Required verification before acceptance
+Do not silently equate remanence Br, coercive field Hc and magnetization M. The mapping depends on the material model and sign convention.
 
-1. Uniformly magnetized cuboid benchmark against the analytical prism solution at exterior points.
-2. Mesh-refinement study with at least three mesh levels.
-3. Domain-size / boundary-condition sensitivity study.
-4. Rotation-covariance test.
-5. Far-field dipole-limit test.
-6. Field-component and coordinate-frame convention checks.
-7. Reproducible export and parser tests.
-8. Comparison on identical points, with identical geometry and magnetization assumptions.
+## Verification sequence
 
-Agreement with the analytic prism solution validates numerical implementation for that benchmark only. It does not establish that a real magnet has uniform magnetization.
+1. Reproduce a uniformly magnetized cuboid benchmark and compare exterior field values with the analytic prism solution.
+2. Use at least three mesh levels and report changes in each B component.
+3. Vary the air-domain size / outer boundary treatment.
+4. Verify rotation covariance and coordinate transformations.
+5. Verify the far-field dipole limit.
+6. Compare the FEM result and the analytic solution at exactly the same off-symmetry points.
+7. Only after the numerical benchmark passes, compare to real Hall-probe measurements.
 
-## Resource policy for the 8 GB laptop
+Agreement with the analytic prism model verifies the FEM implementation for a shared uniform-magnetization benchmark. It does not prove that a physical magnet is uniformly magnetized.
 
-- Do not run a 3D FEM solve as part of ordinary unit tests or CI.
-- Begin with a single cube and a coarse mesh; record degrees of freedom and peak memory.
-- Refine one level at a time and stop if memory pressure or solver convergence deteriorates.
-- Use the analytic prism solver for routine sweeps and the FEM backend for selected independent checkpoints.
-- Never reduce mesh resolution silently. Every mesh level is an explicit, recorded input.
-- The FEM backend must fail clearly when the executable is missing; it must not silently substitute an analytic solver.
+## Laptop execution policy
 
-## Acceptance gate
+- Do not run FEM in ordinary unit tests or hosted CI.
+- Start with one cube, a modest air domain and a coarse mesh.
+- Record node/element counts, degrees of freedom, solve time and peak memory for every mesh.
+- Refine one mesh level at a time. Stop on memory pressure, solver failure or non-convergent refinement.
+- Use analytic cuboid calculations for routine parameter sweeps; use FEM for selected independent checkpoints.
+- Do not silently reduce mesh size, solver tolerance or physical resolution.
+- Missing Gmsh/GetDP executables must cause a clear error, never an analytic fallback.
 
-The FEM layer is complete only when an actual supported 3D solver has been invoked on a documented benchmark, its mesh-refinement study passes declared tolerances, and the exported field is parsed and compared automatically. A placeholder adapter or written plan alone does not satisfy this gate.
+## Completion gate
+
+The FEM layer is complete only after the actual external solver is invoked, the cuboid benchmark and mesh-refinement study pass predeclared numerical criteria, exact-point B-vector export is parsed automatically, and the run is captured in the provenance manifest. Documentation or a placeholder adapter alone does not pass this gate.

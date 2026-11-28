@@ -9,6 +9,19 @@ class CliParserTests(unittest.TestCase):
 
 
 
+    def test_resource_plan_command(self):
+        args = build_parser().parse_args([
+            "resource-plan", "--solver", "surface_quadrature",
+            "--points", "2048", "--magnets", "16", "--order", "16",
+            "--memory-budget-mb", "128", "--mc-samples", "100",
+            "--optimizer-population", "12", "--optimizer-generations", "20",
+            "--total-ram-gib", "8", "--logical-cpus", "8", "--out", "plan.json",
+        ])
+        self.assertEqual(args.command, "resource-plan")
+        self.assertEqual(args.points, 2048)
+        self.assertEqual(args.total_ram_gib, 8.0)
+        self.assertEqual(args.logical_cpus, 8)
+
     def test_halbach_validate_command(self):
         args = build_parser().parse_args([
             "halbach-validate", "--config", "array.json", "--regions", "regions.json",

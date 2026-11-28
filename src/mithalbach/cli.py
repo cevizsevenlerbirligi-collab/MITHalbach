@@ -12,6 +12,7 @@ from .residual_plot import write_residual_map_from_result
 from .gradient_plot import write_gradient_map_from_result
 from .design_constraints import validate_halbach_design
 from .halbach import generate_system
+from .resources import host_profile, plan_workload
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -121,8 +122,20 @@ def build_parser() -> argparse.ArgumentParser:
     plot_gradients.add_argument("--width", type=int, default=1000)
     plot_gradients.add_argument("--height", type=int, default=720)
 
-    return parser
+    resource_plan = commands.add_parser("resource-plan", help="Estimate solver and optimization workload")
+    resource_plan.add_argument("--solver", choices=("analytic", "surface_quadrature", "volume_integral"), required=True)
+    resource_plan.add_argument("--points", type=int, required=True)
+    resource_plan.add_argument("--magnets", type=int, default=1)
+    resource_plan.add_argument("--order", type=int, default=16)
+    resource_plan.add_argument("--memory-budget-mb", type=float, default=128.0)
+    resource_plan.add_argument("--mc-samples", type=int, default=1)
+    resource_plan.add_argument("--optimizer-population", type=int, default=1)
+    resource_plan.add_argument("--optimizer-generations", type=int, default=1)
+    resource_plan.add_argument("--total-ram-gib", type=float)
+    resource_plan.add_argument("--logical-cpus", type=int)
+    resource_plan.add_argument("--out", required=True)
 
+    return parser
 
 def _spatial_edges(args):
     values = [args.spatial_bin_edges_x_m, args.spatial_bin_edges_y_m, args.spatial_bin_edges_z_m]
@@ -136,6 +149,21 @@ def _spatial_edges(args):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "resource-plan":
+            profile = host_profile(total_ram_gib=args.total_ram_gib, cpu_cores=args.logical_cpus)
+            workload = plan_workload(
+                args.solver, args.points, args.magnets, args.order,
+                args.memory_budget_mb, args.mc_samples,
+                args.optimizer_population, args.optimizer_generations,
+            )
+            result = {"evidence_status": "HEURISTIC_RESOURCE_PLAN",
+                      "host_profile": profile, "workload": workload}
+            write_json(result, args.out)
+            print("Wrote " + args.out)
+            print("Evidence status: " + result["evidence_status"])
+            for warning in workload["warnings"]:
+                print("WARNING: " + warning, file=sys.stderr)
+            return 0
         if args.command == "plot-residuals":
             result = write_residual_map_from_result(
                 args.input, args.out, plane=args.plane, component=args.component,
