@@ -67,3 +67,6 @@ At the beginning of each development session, read this index, project state, ro
 - [FEM refinement and quadratic-element learning record](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md): failed mesh/analytic gates, P1 field limitations, Tetrahedron2 integration gap and case-local repair.
 
 - [Independent volume-integral verification runner](../scripts/run_independent_volume_verification.py): reproducible numerical-method study.
+
+- [Joint correlated uncertainty learning record](LEARNING_LOG_JOINT_UNCERTAINTY_2026-11-28.md): full covariance schema, implementation, synthetic end-to-end evidence and remaining physical-data limitations.
+- [Joint uncertainty verification runner](../scripts/run_joint_uncertainty_verification.py): deterministic synthetic end-to-end verification of correlated propagation and Monte Carlo comparison.
