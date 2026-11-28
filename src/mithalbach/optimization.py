@@ -196,6 +196,7 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
         "position_sigma_m": float(position_sigma_m),
         "dimension_relative_sigma": float(dimension_relative_sigma),
         "magnetization_relative_sigma": float(magnetization_relative_sigma),
+        "orientation_sigma_rad": float(orientation_sigma_rad),
     }
     if any(not np.isfinite(value) or value < 0 for value in sigmas.values()):
         raise ValueError("All tolerance standard deviations must be finite and non-negative")
@@ -221,6 +222,25 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             magnetization = np.asarray(item["magnetization_global_Am"], dtype=float)
             center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
             dimensions *= 1.0 + rng.normal(0.0, sigmas["dimension_relative_sigma"], size=3)
+            orientation_vector = rng.normal(0.0, sigmas["orientation_sigma_rad"], size=3)
+            orientation_angle = float(np.linalg.norm(orientation_vector))
+            if orientation_angle > 0.0:
+                axis = orientation_vector / orientation_angle
+                skew = np.array([
+                    [0.0, -axis[2], axis[1]],
+                    [axis[2], 0.0, -axis[0]],
+                    [-axis[1], axis[0], 0.0],
+                ])
+                rotation_delta = (
+                    np.eye(3) + np.sin(orientation_angle) * skew
+                    + (1.0 - np.cos(orientation_angle)) * (skew @ skew)
+                )
+            else:
+                rotation_delta = np.eye(3)
+            item_rotation = rotation_delta @ np.asarray(
+                item["rotation_global_from_local"], dtype=float
+            )
+            magnetization = rotation_delta @ magnetization
             angle_error = rng.normal(0.0, sigmas["angle_sigma_rad"])
             c, s = np.cos(angle_error), np.sin(angle_error)
             rotation_z = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
@@ -234,6 +254,7 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             item["center_m"] = center.tolist()
             item["dimensions_m"] = dimensions.tolist()
             item["magnetization_global_Am"] = magnetization.tolist()
+            item["rotation_global_from_local"] = item_rotation.tolist()
             perturbed.append(item)
         if not perturbed:
             continue
