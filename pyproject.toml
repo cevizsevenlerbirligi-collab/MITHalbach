@@ -19,5 +19,8 @@ benchmark = ["psutil>=5.9"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+mithalbach = ["dashboard.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
