@@ -45,6 +45,56 @@ def locate_getdp_library() -> Path:
     return matches[0]
 
 
+def validate_msh_physical_groups(mesh_path: Path) -> dict:
+    """Verify that the physical magnet, air and outer-boundary groups are populated."""
+    lines = mesh_path.read_text(encoding="utf-8").splitlines()
+    try:
+        start = lines.index("$Entities") + 1
+        end = lines.index("$EndEntities")
+    except ValueError as exc:
+        raise RuntimeError("Gmsh mesh is missing the MSH4 $Entities section") from exc
+    entities = lines[start:end]
+    counts = [int(value) for value in entities[0].split()]
+    if len(counts) != 4:
+        raise RuntimeError("Invalid MSH4 entity-count header")
+    n_points, n_curves, n_surfaces, n_volumes = counts
+    surface_start = 1 + n_points + n_curves
+    volume_start = surface_start + n_surfaces
+    if volume_start + n_volumes != len(entities):
+        raise RuntimeError("MSH4 entity section length does not match its header")
+
+    def physical_tags(line: str) -> tuple[int, list[int]]:
+        fields = line.split()
+        if len(fields) < 8:
+            raise RuntimeError(f"Malformed MSH4 entity record: {line}")
+        tag = int(fields[0])
+        count = int(fields[7])
+        if len(fields) < 8 + count:
+            raise RuntimeError(f"Truncated MSH4 physical tags: {line}")
+        return tag, [int(value) for value in fields[8:8 + count]]
+
+    surface_records = [physical_tags(line) for line in entities[surface_start:volume_start]]
+    volume_records = [physical_tags(line) for line in entities[volume_start:volume_start + n_volumes]]
+    magnet_volumes = [tag for tag, groups in volume_records if 1 in groups]
+    air_volumes = [tag for tag, groups in volume_records if 2 in groups]
+    outer_surfaces = [tag for tag, groups in surface_records if 3 in groups]
+    if not magnet_volumes or not air_volumes or not outer_surfaces:
+        raise RuntimeError(
+            "Gmsh physical groups are empty or incomplete: "
+            f"magnet volumes={magnet_volumes}, air volumes={air_volumes}, "
+            f"outer surfaces={outer_surfaces}"
+        )
+    return {
+        "status": "PASS",
+        "magnet_physical_group_tag": 1,
+        "magnet_volume_entities": magnet_volumes,
+        "air_physical_group_tag": 2,
+        "air_volume_entities": air_volumes,
+        "outer_boundary_physical_group_tag": 3,
+        "outer_boundary_surface_entities": outer_surfaces,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="artifacts/fem-smoke")
@@ -101,6 +151,7 @@ def main() -> int:
         timeout_seconds=180.0,
         max_mesh_size_mb=64.0,
     )
+    mesh_group_validation = validate_msh_physical_groups(case / "case.msh")
     samples = parse_getdp_point_samples(
         case, measurement_ids, points, coordinate_tolerance_m=1e-8
     )
@@ -140,6 +191,7 @@ def main() -> int:
         "model_generation": model,
         "point_sampling_deck": sampling,
         "run": run,
+        "mesh_physical_group_validation": mesh_group_validation,
         "parsed_samples": samples,
         "field_magnitudes_T": magnitudes,
     }
