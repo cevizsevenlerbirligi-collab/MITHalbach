@@ -380,3 +380,183 @@ def multi_start_optimize(ring_specs, initial_angles_rad, target_region, leakage_
             "does not guarantee a global optimum. Search settings and objective weights remain decisive."
         ),
     }
+
+
+def _robust_score(distributions, weights):
+    """Score lower-tail focus and upper-tail penalties from tolerance samples."""
+    eta = distributions.get("integrated_focus_ratio_eta")
+    homogeneity = distributions.get("target_relative_magnitude_inhomogeneity_Hrel")
+    direction = distributions.get("target_mean_direction_deviation_deg")
+    if eta is None or homogeneity is None:
+        return None
+    eta_p05 = float(eta["p05"])
+    hrel_p95 = float(homogeneity["p95"])
+    direction_p95 = 0.0 if direction is None else float(direction["p95"])
+    if not np.all(np.isfinite([eta_p05, hrel_p95, direction_p95])) or eta_p05 <= 0:
+        return None
+    return float(
+        weights["focus"] * np.log(eta_p05)
+        - weights["homogeneity"] * hrel_p95
+        - weights["direction"] * direction_p95 / 180.0
+    )
+
+
+def optimize_robust_angles(ring_specs, initial_angles_rad, target_region,
+                           leakage_region, objective_weights,
+                           robustness_options, minimum_valid_fraction=0.95,
+                           initial_step_rad=0.2, minimum_step_rad=0.0125,
+                           max_sweeps=6, solver="analytic", order=16,
+                           target_resolution=(4, 16, 4),
+                           leakage_resolution=(4, 16, 4)):
+    """Optimize a seeded Monte Carlo lower-tail objective, not nominal performance.
+
+    The same seed and sample count are reused for every candidate (common random
+    numbers), reducing comparison noise. This remains a finite-sample simulation,
+    not a guarantee of global or physical optimality.
+    """
+    weights = {
+        "focus": float(objective_weights.get("focus", 0.0)),
+        "homogeneity": float(objective_weights.get("homogeneity", 0.0)),
+        "direction": float(objective_weights.get("direction", 0.0)),
+    }
+    if any(not np.isfinite(value) or value < 0 for value in weights.values()) or sum(weights.values()) <= 0:
+        raise ValueError("Objective weights must be finite, non-negative and not all zero")
+    if not isinstance(robustness_options, dict):
+        raise ValueError("robustness_options must be a dictionary")
+    options = dict(robustness_options)
+    sample_count = options.pop("sample_count", 100)
+    seed = options.pop("seed", 2026)
+    if not isinstance(sample_count, int) or sample_count < 20:
+        raise ValueError("Robust optimization requires sample_count >= 20")
+    if not isinstance(seed, int):
+        raise ValueError("Robustness seed must be an integer")
+    if not np.isfinite(minimum_valid_fraction) or not 0 < minimum_valid_fraction <= 1:
+        raise ValueError("minimum_valid_fraction must be in (0, 1]")
+    step, minimum_step = float(initial_step_rad), float(minimum_step_rad)
+    if not np.isfinite(step) or not np.isfinite(minimum_step) or step <= 0 or minimum_step <= 0 or minimum_step > step:
+        raise ValueError("Require 0 < minimum_step_rad <= initial_step_rad")
+    if not isinstance(max_sweeps, int) or max_sweeps < 1:
+        raise ValueError("max_sweeps must be an integer >= 1")
+    angles = np.asarray(initial_angles_rad, dtype=float).copy()
+    if angles.ndim != 1 or len(angles) == 0 or not np.all(np.isfinite(angles)):
+        raise ValueError("initial_angles_rad must be a non-empty finite vector")
+
+    evaluations = 0
+    rejected = 0
+
+    def assess(candidate):
+        nonlocal evaluations, rejected
+        try:
+            result = robustness_analysis(
+                ring_specs, candidate, target_region, leakage_region,
+                sample_count=sample_count, seed=seed, solver=solver, order=order,
+                target_resolution=target_resolution,
+                leakage_resolution=leakage_resolution, **options,
+            )
+            evaluations += 1
+            valid_fraction = result["valid_samples"] / sample_count
+            if valid_fraction < minimum_valid_fraction:
+                rejected += 1
+                return None, None
+            score = _robust_score(result["metric_distributions"], weights)
+            if score is None:
+                rejected += 1
+                return None, None
+            return score, result
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+            rejected += 1
+            return None, None
+
+    score, robustness = assess(angles)
+    if score is None:
+        raise ValueError("Initial geometry failed robust objective or valid-sample threshold")
+    trace = [{
+        "sweep": 0, "step_rad": step, "robust_score": score,
+        "eta_p05": robustness["metric_distributions"]["integrated_focus_ratio_eta"]["p05"],
+        "Hrel_p95": robustness["metric_distributions"]["target_relative_magnitude_inhomogeneity_Hrel"]["p95"],
+    }]
+    sweep = 0
+    while sweep < max_sweeps and step >= minimum_step:
+        improved = False
+        for index in range(len(angles)):
+            local_score, local_angles, local_robustness = score, angles, robustness
+            for direction in (-1.0, 1.0):
+                candidate = angles.copy()
+                candidate[index] += direction * step
+                candidate_score, candidate_robustness = assess(candidate)
+                if candidate_score is not None and candidate_score > local_score + 1e-12:
+                    local_score, local_angles, local_robustness = candidate_score, candidate, candidate_robustness
+            if local_score > score + 1e-12:
+                angles, score, robustness = local_angles, local_score, local_robustness
+                improved = True
+        sweep += 1
+        if not improved:
+            step *= 0.5
+        trace.append({
+            "sweep": sweep, "step_rad": step, "robust_score": score,
+            "eta_p05": robustness["metric_distributions"]["integrated_focus_ratio_eta"]["p05"],
+            "Hrel_p95": robustness["metric_distributions"]["target_relative_magnitude_inhomogeneity_Hrel"]["p95"],
+        })
+    return {
+        "evidence_status": "SIMULATED_ROBUST_ANGLE_OPTIMIZATION",
+        "method": "seeded_monte_carlo_lower_tail_coordinate_search",
+        "best_angles_rad": angles.tolist(),
+        "best_score": score,
+        "objective_weights": weights,
+        "robustness_analysis": robustness,
+        "robustness_settings": {"sample_count": sample_count, "seed": seed, **options},
+        "minimum_valid_fraction": float(minimum_valid_fraction),
+        "trace": trace,
+        "evaluations": evaluations,
+        "rejected_candidates": rejected,
+        "warning": "Finite-sample Monte Carlo local search. Common random numbers improve paired comparisons but do not establish global optimality or validate assumed tolerance distributions.",
+    }
+
+
+def multi_start_robust_optimize(ring_specs, initial_angles_rad, target_region,
+                                leakage_region, objective_weights,
+                                robustness_options, n_starts=5, seed=2026,
+                                initial_perturbation_sigma_rad=0.35,
+                                **optimizer_options):
+    """Seeded multi-start wrapper for lower-tail robust angle optimization."""
+    if not isinstance(n_starts, int) or n_starts < 1:
+        raise ValueError("n_starts must be an integer >= 1")
+    perturbation = float(initial_perturbation_sigma_rad)
+    if not np.isfinite(perturbation) or perturbation < 0:
+        raise ValueError("initial_perturbation_sigma_rad must be finite and non-negative")
+    initial = np.asarray(initial_angles_rad, dtype=float)
+    if initial.ndim != 1 or len(initial) == 0 or not np.all(np.isfinite(initial)):
+        raise ValueError("initial_angles_rad must be a non-empty finite vector")
+    rng = np.random.default_rng(seed)
+    starts = [initial.copy()]
+    for _ in range(n_starts - 1):
+        candidate = initial + rng.normal(0.0, perturbation, size=len(initial))
+        starts.append((candidate + np.pi) % (2.0 * np.pi) - np.pi)
+    results, failures = [], []
+    for index, start in enumerate(starts):
+        try:
+            result = optimize_robust_angles(
+                ring_specs, start, target_region, leakage_region,
+                objective_weights, robustness_options, **optimizer_options,
+            )
+            results.append((index, result))
+        except ValueError as exc:
+            failures.append({"start_index": index, "reason": str(exc)})
+    if not results:
+        raise ValueError("All robust multi-start optimization attempts failed")
+    best_index, best = max(results, key=lambda item: item[1]["best_score"])
+    return {
+        **best,
+        "method": "seeded_multi_start_monte_carlo_robust_search",
+        "seed": int(seed),
+        "requested_starts": n_starts,
+        "successful_starts": len(results),
+        "failed_starts": failures,
+        "best_start_index": best_index,
+        "start_summaries": [
+            {"start_index": index, "best_score": result["best_score"],
+             "best_angles_rad": result["best_angles_rad"],
+             "evaluations": result["evaluations"]}
+            for index, result in results
+        ],
+    }
