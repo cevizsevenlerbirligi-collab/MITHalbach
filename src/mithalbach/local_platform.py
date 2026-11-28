@@ -240,7 +240,7 @@ class LocalPlatformHTTPServer(HTTPServer):
                     results_root = RESULTS_DIR.resolve()
                     if not results_root.is_relative_to(ROOT.resolve()):
                         raise ValueError("Platform result directory escaped the repository")
-                    _prune_result_artifacts(results_root)
+                    _prune_result_artifacts(results_root, reserve_slot=True)
                     result_path = _write_result_atomically(result, job_id, results_root)
                     with self.jobs_lock:
                         self.jobs[job_id].update(
@@ -257,8 +257,8 @@ class LocalPlatformHTTPServer(HTTPServer):
                 self.job_queue.task_done()
 
 
-def _prune_result_artifacts(root: Path) -> None:
-    """Keep only the newest generated job JSON artifacts in the dedicated folder."""
+def _prune_result_artifacts(root: Path, reserve_slot: bool = False) -> None:
+    """Keep the newest generated job JSON artifacts, optionally reserving one write slot."""
     resolved_root = root.resolve(strict=True)
     if not resolved_root.is_relative_to(ROOT.resolve()):
         raise ValueError("Platform result directory escaped the repository")
@@ -270,7 +270,8 @@ def _prune_result_artifacts(root: Path) -> None:
         and item.is_file()
     ]
     artifacts.sort(key=lambda item: item.stat().st_mtime_ns)
-    excess = max(0, len(artifacts) - (MAX_RETAINED_ARTIFACTS - 1))
+    keep_count = MAX_RETAINED_ARTIFACTS - (1 if reserve_slot else 0)
+    excess = max(0, len(artifacts) - keep_count)
     for item in artifacts[:excess]:
         item.unlink()
 
