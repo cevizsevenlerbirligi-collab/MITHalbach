@@ -282,7 +282,7 @@ The current development branch remains separate from `main`. The last verified `
 - Regression tests were added for each case. See [evaluation specimen identity learning record](LEARNING_LOG_EVALUATION_SPECIMEN_IDENTITY_2026-11-28.md).
 
 ### Current blockers
-- Repeated FEM refinement on b747e70 remains pending; prior inspected FEM convergence is valid only for its exact commit and declared idealized geometry.
+- Repeated FEM refinement on 7466b17 remains pending; prior inspected FEM convergence is valid only for its exact commit and declared idealized geometry.
 - Target Windows laptop runtime, peak memory and thermal measurements are not available from hosted runners.
 - Automated repository auditor, cancellation/checkpoint/resume and complete provenance for every optimizer/FEM execution remain open.
 - Physical A/B, two-magnet and Halbach measurements remain unavailable.
