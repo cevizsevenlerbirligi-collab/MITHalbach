@@ -60,7 +60,7 @@ class MultiMagnetTests(unittest.TestCase):
 
     def test_face_touching_magnets_allowed(self):
         touching = dict(self.magnet_b)
-        touching["center_m"] = [0.0, 0.0, 0.0]
+        touching["center_m"] = [-0.002, 0.0, 0.0]
         # A and B are adjacent along x and share one face.
         result = validate_system([self.magnet_a, touching])
         self.assertEqual(len(result), 2)
