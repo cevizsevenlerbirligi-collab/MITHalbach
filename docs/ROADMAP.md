@@ -47,9 +47,9 @@
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (132-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (137-test CI pass).
 - [x] Seeded Monte Carlo lower-tail robust angle optimization (P05 focus ratio, P95 homogeneity/direction), paired common random numbers, minimum valid-fraction and per-metric coverage gates; integrated into config workflow.
-- [x] Seeded differential-evolution population search (DE/rand/1/bin) with periodic angle wrapping, configurable population/generations and deterministic tests; treated as a global-search heuristic, not a proof of global optimality.
+- [x] Seeded differential-evolution population search (DE/rand/1/bin) with periodic angle wrapping, configurable population/generations and deterministic tests (137-test CI pass); treated as a global-search heuristic, not a proof of global optimality.
 - [ ] Cross-magnet/cross-variable correlated perturbations and formal global-optimality bounds.
 - [ ] Experimental validation of selected configurations.
 
