@@ -63,3 +63,4 @@ At the beginning of each development session, read this index, project state, ro
 - [Virtual-lab completion audit](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md)
 
 - [Real FEM zero-field failure learning record](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md): confirmed Gmsh physical-group selection defect, artifact evidence and regression fix.
+- [FEM refinement and quadratic-element learning record](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md): failed mesh/analytic gates, P1 field limitations, Tetrahedron2 integration gap and case-local repair.
