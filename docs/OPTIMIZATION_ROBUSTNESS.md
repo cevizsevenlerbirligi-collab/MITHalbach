@@ -13,7 +13,7 @@ S=w_f\log(\eta)-w_h H_{rel}
 
 The weights are required from the user/research protocol. They encode a design preference, not a universal physical law. Different weights can select different geometries.
 
-The method is derivative-free and local. It does not guarantee a global optimum. Results depend on the initial angle vector, step size, sweep limit, target/leakage volumes, solver and quadrature resolution.
+The method is derivative-free and local. A seeded multi-start wrapper can launch it from several perturbed initial angle vectors and retain the best result. This reduces dependence on a single starting point but still does not guarantee a global optimum. Results depend on the initial angle vector, step size, sweep limit, target/leakage volumes, solver and quadrature resolution.
 
 ## Pareto analysis
 
@@ -51,3 +51,7 @@ It reports valid/invalid sample counts and distributions (mean, standard deviati
 4. Compare Pareto-nondominated candidates.
 5. Run tolerance Monte Carlo with predeclared perturbation scales and seed.
 6. Preserve all candidate configurations, scores, and settings in a reproducibility record.
+
+## Multi-start search
+
+Set `optimizer.n_starts`, `optimizer.seed` and `optimizer.initial_perturbation_sigma_rad` in the Halbach configuration to run seeded multi-start coordinate search. The first start is the configured baseline angle pattern; remaining starts are Gaussian perturbations wrapped to the interval [-π, π]. Each start runs the same declared coordinate-search settings. The best objective score is returned with per-start summaries and failures.
