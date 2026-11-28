@@ -47,7 +47,7 @@
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization angle, position, dimensions and magnitude (119-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization angle, position, dimensions and magnitude (124-test CI pass).
 - [ ] Multi-start/global optimization, 3D mechanical orientation tolerances, correlated perturbations and robust objectives based on lower-tail performance.
 - [ ] Experimental validation of selected configurations.
 
