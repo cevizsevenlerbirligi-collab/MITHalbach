@@ -292,7 +292,8 @@ def transfer(data_path: str | Path, params_path: str | Path,
              magnet_config_path: str | Path, target_magnet_id: str,
              mode: str, split: str = "test",
              distance_bin_edges_m: list[float] | None = None,
-             spatial_bin_edges_m=None) -> dict:
+             spatial_bin_edges_m=None, uncertainty_method="linearized",
+             uncertainty_samples=1000, uncertainty_seed=2026) -> dict:
     params = json.loads(Path(params_path).read_text(encoding="utf-8"))
     model = params.get("model")
     if model not in {"point_dipole", "uniform_prism_exterior"}:
@@ -358,7 +359,8 @@ def transfer(data_path: str | Path, params_path: str | Path,
         "prediction_uncertainty": _prediction_uncertainty(
             model, subset["points_m"], target, predicted_params,
             _transfer_parameter_covariance(params, model, mode, target),
-            subset.get("sigma_position_m"),
+            subset.get("sigma_position_m"), uncertainty_method,
+            uncertainty_samples, uncertainty_seed,
         ),
         "uncertainty_warning": (
             "Transfer covariance maps only source fitted-vector uncertainty through the selected strict/shared rule. "
