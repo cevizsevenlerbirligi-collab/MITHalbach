@@ -1,7 +1,7 @@
 # Development roadmap
 
 ## v0.1 research foundation
-- [x] Research question, H1/H0/H2 hierarchy, data splits, frozen calibration, A validation and no-refit B transfer workflow.
+- [x] Research question, hypotheses, data splits, frozen calibration, A validation and no-refit B transfer workflow.
 - [x] SI-based data schema, metadata checks and SHA-256 provenance.
 
 ## v0.2 finite cuboid field models
@@ -11,12 +11,11 @@
 - [x] Independent volume-integral quadrature.
 - [x] Stress tests: scale covariance, rotation, inversion, far-field limit, high aspect ratio and near-surface points.
 - [x] Three-formulation numerical cross-check.
-- [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 run manifest (process orchestration tested with mocked executables).
-- [x] FEM runner invalidates stale mesh, field outputs and prior manifests before each run; regression tests prevent false success from leftover artifacts.
-- [x] Axis-aligned cuboid/air Gmsh + GetDP scalar-potential model-deck generator (generated deck remains unexecuted).
-- [x] GetDP exact-point sampling post-operation generator and strict SimpleTable B-vector parser (synthetic outputs only).
-- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator with exact analytic/FEM coordinate matching, a unit-relative-permeability material compatibility gate, explicit per-point tolerances and near-zero-safe metrics (synthetic unit fixtures only).
-- [x] CLI pipeline for axis-aligned case generation, exact-point sampling, external FEM execution and parsed B-vector output (mocked executables only).
+- [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 manifest (mocked process tests).
+- [x] FEM runner invalidates stale mesh/output/manifest artifacts before each run.
+- [x] Axis-aligned cuboid/air Gmsh + GetDP model-deck generator (generated deck remains unexecuted).
+- [x] GetDP exact-point sampling deck generator and strict SimpleTable B-vector parser (synthetic outputs only).
+- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator (synthetic fixtures only).
 - [ ] Actual Gmsh/GetDP execution, rotated-cuboid geometry, real field parsing and mesh-refinement validation.
 - [ ] Real Hall-probe validation.
 
@@ -29,12 +28,12 @@
 - [x] Paired model comparison on identical held-out rows; conditional AIC/AICc/BIC.
 - [x] First-order and seeded Monte Carlo uncertainty propagation.
 - [ ] Full correlated geometry/sensor/parameter covariance and covariance-aware fitting.
-- [ ] Pre-registered acceptance thresholds based on actual sensor uncertainty.
+- [ ] Preregistered acceptance thresholds based on actual sensor uncertainty.
 
 ## v0.4 multi-magnet physics
 - [x] Vector superposition for oriented cuboid magnets.
 - [x] Per-magnet field contributions and oriented-box overlap checks.
-- [ ] FEM benchmark comparison for a selected single cube and two-cube arrangement.
+- [ ] FEM benchmark comparison for selected single-cube and two-cube arrangements.
 - [ ] Experimental isolated/combined-field comparison.
 
 ## v0.5 Halbach design and optimization
@@ -45,7 +44,7 @@
 - [x] Coordinate, multi-start and differential-evolution heuristic searches.
 - [x] Pareto filtering, paired baseline comparison and multi-resolution stability diagnostics.
 - [x] Seeded tolerance Monte Carlo, lower-tail robust optimization and joint covariance support.
-- [x] Conservative continuous cylindrical-region-to-oriented-box clearance gate using exact radial projection bounds and axial intervals, plus sampled evaluation-point checks.
+- [x] Conservative continuous cylindrical-region-to-oriented-box clearance gate.
 - [ ] Exact 3D region/OBB intersection certification and complete mechanical/material/thermal constraints.
 - [ ] Formal global-optimality bounds and data-derived tolerance distributions.
 - [ ] Experimental validation of selected Halbach configuration.
@@ -53,30 +52,38 @@
 ## v0.6 reproducibility, reporting and delivery
 - [x] Markdown research report and machine-readable SHA-256 run manifest.
 - [x] CLI workflows for calibration, evaluation, transfer, comparison, arrays, Halbach validation/evaluation/optimization and reports.
-- [x] Validation matrix, evidence vocabulary, dependency gates and model-selection pre-registration template.
-- [x] Evidence-driven self-improvement protocol and reusable failure/learning record templates.
-- [ ] Automated agent execution of the full inspect -> reproduce -> fix -> regression -> independent verification cycle.
+- [x] Validation matrix, evidence vocabulary, dependency gates and model-selection preregistration template.
+- [x] Evidence-driven self-improvement protocol and learning record template.
 - [ ] Complete run provenance for every optimizer/FEM execution, including resource profile and environment.
 - [ ] Integrated interactive virtual-lab interface.
 - [ ] End-to-end reproducibility test from clean installation and example configuration.
 
 ## v0.7 laptop-aware execution
 - [x] Memory-bounded surface quadrature batching without silently changing quadrature resolution.
-- [x] Heuristic workload estimator for analytic, surface and volume solvers, exposed through the CLI.
-- [ ] Benchmark-derived performance profiles on the target 8 GB laptop.
-- [ ] Cancellation / checkpoint / resume for long Monte Carlo and optimization jobs.
+- [x] Heuristic workload estimator for analytic, surface and volume solvers.
+- [ ] Benchmark-derived performance profiles on target 8 GB laptop.
+- [ ] Cancellation/checkpoint/resume for long Monte Carlo and optimization jobs.
 - [ ] Resource-aware batching for every solver and optimizer path.
 
 ## v0.8 evidence-driven development loop
 - [x] Failure classification, reproducible baseline and competing-hypothesis protocol.
 - [x] Regression-first repair policy and independent-verification rules.
 - [x] Learning-record template and conservative evidence-promotion policy.
-- [ ] Automated repository auditor that reads project state, selects one unblocked task and produces a reproducible audit report.
-- [ ] Agent-assisted test execution and diff review with explicit human approval for scientific thresholds and protected branches.
-- [ ] Persistent, reviewed failure corpus with regression fixtures linked to each resolved issue.
+- [ ] Automated repository auditor that reads state and selects one unblocked task.
+- [ ] Agent-assisted test execution and diff review with explicit human approval gates.
+- [ ] Persistent reviewed failure corpus with regression fixtures.
+
+## v0.9 final research governance and cumulative knowledge
+- [x] Final research acceptance standard with mandatory evidence gates A-J.
+- [x] Agent execution contract with protected-branch, evidence and session-boundary rules.
+- [x] Cumulative knowledge index and evidence-quality labels.
+- [x] Cross-session learning protocol that records user corrections, failures and external literature with provenance.
+- [ ] Claim-to-evidence ledger populated with actual run/test/experiment artifacts.
+- [ ] Independent review of acceptance gates and research scope.
+- [ ] Final reproducibility package and independent reproduction.
 
 ## Explicit evidence boundary
 
 Automated tests and synthetic workflows establish software behavior only. Numerical solver agreement does not establish the uniform-magnetization assumption for a real specimen. No physical A/B, two-magnet or Halbach validation is claimed.
 
-Every development cycle must follow [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) and use [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md) when investigating a failure.
+Every cycle follows SELF_IMPROVEMENT_LOOP.md and AGENT_EXECUTION_CONTRACT.md. A project is not complete until FINAL_RESEARCH_ACCEPTANCE.md is satisfied for the declared research scope.
