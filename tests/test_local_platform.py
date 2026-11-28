@@ -13,6 +13,7 @@ from unittest.mock import patch
 from mithalbach.local_platform import (
     LocalPlatformHTTPServer,
     _load_fixed_json,
+    _prune_result_artifacts,
     _write_result_atomically,
     serve_local,
     validate_job_payload,
@@ -42,6 +43,27 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             outside.write_text('{"rings": []}', encoding="utf-8")
             with self.assertRaises(ValueError):
                 _load_fixed_json(outside)
+
+    def test_result_writer_rejects_invalid_job_id(self):
+        with TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                _write_result_atomically({"status": "ok"}, "../outside", Path(directory))
+
+    def test_result_artifact_retention_prunes_old_generated_files_only(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory) / "platform-jobs"
+            root.mkdir()
+            for index in range(3):
+                (root / (f"{index:032x}.json")).write_text("{}", encoding="utf-8")
+            unrelated = root / "keep-me.txt"
+            unrelated.write_text("keep", encoding="utf-8")
+            with patch("mithalbach.local_platform.ROOT", Path(directory)), patch(
+                "mithalbach.local_platform.MAX_RETAINED_ARTIFACTS", 2
+            ):
+                _prune_result_artifacts(root)
+            generated = [item for item in root.iterdir() if item.suffix == ".json"]
+            self.assertEqual(len(generated), 1)
+            self.assertTrue(unrelated.exists())
 
     def test_result_writer_creates_atomic_json_artifact(self):
         with TemporaryDirectory() as directory:
@@ -75,6 +97,12 @@ class LocalPlatformPayloadTests(unittest.TestCase):
 
 class LocalPlatformHTTPTests(unittest.TestCase):
     def setUp(self):
+        self.results_tmp = TemporaryDirectory(dir=str(Path(__file__).resolve().parents[1]))
+        self.results_patcher = patch(
+            "mithalbach.local_platform.RESULTS_DIR",
+            Path(self.results_tmp.name) / "platform-jobs",
+        )
+        self.results_patcher.start()
         self.server = LocalPlatformHTTPServer(("127.0.0.1", 0))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -85,9 +113,11 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=2)
+        self.results_patcher.stop()
+        self.results_tmp.cleanup()
 
     def request(self, path, method="GET", body=None, origin=None, host=None):
-        data = None if body is None else json.dumps(body).encode("utf-8")
+        data = None if body is None else (body if isinstance(body, bytes) else json.dumps(body).encode("utf-8"))
         headers = {"Host": host or f"127.0.0.1:{self.server.server_port}"}
         if data is not None:
             headers["Content-Type"] = "application/json"
@@ -101,6 +131,8 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         response = self.request("/api/health")
         self.assertEqual(response.status, 200)
         self.assertEqual(json.loads(response.read())["status"], "ok")
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
 
     def test_server_close_stops_idle_worker(self):
         self.assertTrue(self.server.worker.is_alive())
@@ -113,6 +145,52 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self.request("/api/health", host="attacker.example")
         self.assertEqual(caught.exception.code, 403)
+
+    def test_post_rejects_duplicate_json_keys_and_non_finite_constants(self):
+        for raw in (
+            b'{"action":"preflight","action":"evaluate"}',
+            b'{"action":"preflight","n_r":NaN}',
+            b'{"action":"preflight","n_r":Infinity}',
+        ):
+            with self.subTest(raw=raw), self.assertRaises(HTTPError) as caught:
+                self.request("/api/jobs", method="POST", body=raw, origin=self.origin)
+            self.assertEqual(caught.exception.code, 400)
+
+    def test_post_rejects_non_json_content_type(self):
+        request = Request(
+            self.base + "/api/jobs",
+            data=b'{"action":"preflight"}',
+            headers={
+                "Host": f"127.0.0.1:{self.server.server_port}",
+                "Origin": self.origin,
+                "Content-Type": "text/plain",
+            },
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as caught:
+            urlopen(request, timeout=3)
+        self.assertEqual(caught.exception.code, 415)
+
+    def test_failed_job_does_not_disclose_exception_details(self):
+        with patch(
+            "mithalbach.local_platform.execute_platform_job",
+            side_effect=RuntimeError("private path C:\\\\secret\\\\data"),
+        ):
+            response = self.request(
+                "/api/jobs", method="POST",
+                body={"action": "preflight"}, origin=self.origin,
+            )
+            accepted = json.loads(response.read())
+            job_id = accepted["job_id"]
+            for _ in range(30):
+                result = self.request(f"/api/jobs/{job_id}")
+                payload = json.loads(result.read())
+                if payload["status"] == "failed":
+                    break
+                time.sleep(0.02)
+            self.assertEqual(payload["status"], "failed")
+            self.assertEqual(payload["error"], "RuntimeError: job failed")
+            self.assertNotIn("secret", json.dumps(payload))
 
     def test_post_requires_same_origin(self):
         with self.assertRaises(HTTPError) as caught:
