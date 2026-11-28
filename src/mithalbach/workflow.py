@@ -14,6 +14,7 @@ from .prism_analytic import field as prism_field, _rotation_matrix
 from .prism_fit import fit_magnetization
 from .metrics import calculate
 from .residuals import analyze as analyze_residuals
+from .uncertainty import propagate as propagate_uncertainty
 
 
 def _sha256(path: str | Path) -> str:
@@ -84,6 +85,70 @@ def _predict(model: str, points: np.ndarray, spec: dict, params: dict) -> np.nda
     raise ValueError(f"Unsupported model: {model}")
 
 
+
+def _prediction_uncertainty(model: str, points: np.ndarray, spec: dict,
+                            model_parameters: dict, parameter_covariance,
+                            sigma_position_m) -> dict:
+    """Propagate available fitted-parameter and probe-position covariance."""
+    if parameter_covariance is None and sigma_position_m is None:
+        return {
+            "evidence_status": "NOT_COMPUTED",
+            "reason": "No fitted-parameter covariance or probe-position uncertainty was supplied.",
+        }
+    parameter_key = "moment_Am2" if model == "point_dipole" else "magnetization_Am"
+    parameter_vector = np.asarray(model_parameters[parameter_key], dtype=float)
+
+    def predictor(candidate_points, candidate_parameters):
+        return _predict(model, candidate_points, spec,
+                        {parameter_key: candidate_parameters})
+
+    position_covariance = None
+    position_step_scale = None
+    if sigma_position_m is not None:
+        sigma_position = np.asarray(sigma_position_m, dtype=float)
+        if sigma_position.shape != points.shape or not np.all(np.isfinite(sigma_position)) or np.any(sigma_position <= 0):
+            raise ValueError("sigma_position_m must be positive, finite and match points")
+        position_covariance = np.asarray(
+            [np.diag(row ** 2) for row in sigma_position], dtype=float
+        )
+        if model == "uniform_prism_exterior":
+            position_step_scale = float(np.max(spec["dimensions_m"]))
+        else:
+            position_step_scale = float(np.median(
+                np.linalg.norm(points - spec["center_m"][None, :], axis=1)
+            ))
+        if position_step_scale <= 0 or not np.isfinite(position_step_scale):
+            raise ValueError("Could not establish a positive position finite-difference scale")
+
+    return propagate_uncertainty(
+        predictor, parameter_vector, points,
+        parameter_covariance=parameter_covariance,
+        position_covariance_m2=position_covariance,
+        position_step_scale_m=position_step_scale,
+    )
+
+
+def _transfer_parameter_covariance(params: dict, model: str, mode: str,
+                                   target: dict):
+    """Map source-vector covariance through the declared strict/shared transfer rule."""
+    source_covariance = params.get("identifiability", {}).get("parameter_covariance")
+    if source_covariance is None:
+        return None
+    source_key = "moment_Am2" if model == "point_dipole" else "magnetization_Am"
+    source_vector = np.asarray(params[source_key], dtype=float)
+    source_norm = float(np.linalg.norm(source_vector))
+    if source_norm <= 0 or not np.isfinite(source_norm):
+        return None
+    if model == "point_dipole":
+        factor = 1.0 if mode == "strict" else target["volume_m3"] / float(params["volume_m3"])
+    else:
+        factor = float(params["volume_m3"]) / target["volume_m3"] if mode == "strict" else 1.0
+    jacobian = factor * np.outer(target["direction"], source_vector / source_norm)
+    covariance = np.asarray(source_covariance, dtype=float)
+    if covariance.shape != (3, 3):
+        raise ValueError("Stored source parameter covariance must have shape (3, 3)")
+    return jacobian @ covariance @ jacobian.T
+
 def calibrate(data_path: str | Path, magnet_config_path: str | Path,
               magnet_id: str, model: str = "point_dipole") -> dict:
     if model not in {"point_dipole", "uniform_prism_exterior"}:
@@ -149,7 +214,9 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
             "design_matrix_rank": fit["rank"],
             "condition_number": fit["condition_number"],
             "singular_values": fit["singular_values"],
-            "parameter_covariance": fit.get("magnetization_covariance_A2m2"),
+            "parameter_covariance": fit.get(
+                "magnetization_covariance_A2m2", fit.get("moment_covariance_Am4")
+            ),
             "covariance_interpretation": fit.get("covariance_interpretation"),
         },
         "calibration_fit_metrics": fit_metrics,
@@ -194,6 +261,11 @@ def evaluate(data_path: str | Path, params_path: str | Path,
         "measurement_ids": subset["measurement_id"],
         "metrics": result_metrics,
         "residual_analysis": residual_analysis,
+        "prediction_uncertainty": _prediction_uncertainty(
+            model, subset["points_m"], spec, params,
+            params.get("identifiability", {}).get("parameter_covariance"),
+            subset.get("sigma_position_m"),
+        ),
     }
 
 
@@ -262,6 +334,15 @@ def transfer(data_path: str | Path, params_path: str | Path,
         },
         "metrics": metrics,
         "residual_analysis": residual_analysis,
+        "prediction_uncertainty": _prediction_uncertainty(
+            model, subset["points_m"], target, predicted_params,
+            _transfer_parameter_covariance(params, model, mode, target),
+            subset.get("sigma_position_m"),
+        ),
+        "uncertainty_warning": (
+            "Transfer covariance maps only source fitted-vector uncertainty through the selected strict/shared rule. "
+            "Uncertainty in B geometry, direction, volume, dimensions and coordinate registration is not yet included."
+        ),
         "warning": "A transfer metric is interpretable only when B geometry, dimensions, orientation and measurement coordinates were independently established."
     }
 
