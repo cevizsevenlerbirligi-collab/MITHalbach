@@ -87,6 +87,10 @@ class VirtualWorkflowTests(unittest.TestCase):
         )
         self.assertEqual(result["evidence_status"], "SIMULATED_HALBACH_METRICS")
         self.assertIsNotNone(result["target_gradient_metrics"])
+        self.assertEqual(
+            len(result["target_gradient_samples"]),
+            result["target_region"]["n_points"],
+        )
 
 
 
