@@ -50,3 +50,14 @@ mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism.js
 ~~~
 
 Monte Carlo removes the first-order linearization of the output mapping, but it does not make unjustified input distributions correct. Current workflow position uncertainties are diagonal per-axis standard uncertainties; the low-level API can accept full correlated 3x3 covariance matrices.
+
+
+## Full joint correlated uncertainty (software implementation)
+
+The module `mithalbach.joint_uncertainty` adds a generic ordered state vector and a single full covariance matrix. Each variable declares its role, value, unit, coordinate frame, characteristic finite-difference scale and source ID. Source records declare source kind, evidence status and provenance reference. The covariance matrix follows the exact variable-list order and is checked for symmetry, positive semidefiniteness and zero-variance consistency.
+
+The predictor receives the numeric state vector in the declared variable order and returns an (N,3) B-field array. The engine propagates the complete covariance through central finite-difference Jacobians, retaining cross-source terms and the full output covariance across observation points. Seeded multivariate Monte Carlo samples the same full input covariance and reports invalid samples and empirical intervals.
+
+End-to-end synthetic verification [#46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455) passed with 12 variables, four source groups, 5,000/5,000 valid Monte Carlo samples, 1.6144% maximum linearized-vs-Monte-Carlo standard-deviation difference (limit 8%), and non-zero cross-point covariance. Evidence and hashes are recorded in [the joint uncertainty learning record](LEARNING_LOG_JOINT_UNCERTAINTY_2026-11-28.md).
+
+**Important limitations:** the end-to-end source values and correlations are synthetic, not measured. The predictor must receive values converted to the units it expects; this module records units and frames but does not automatically convert them. Actual probe calibration, sensor-axis alignment, specimen dimensions/orientation and their data-derived covariance remain to be supplied and validated. The synthetic software gate is passed; physical uncertainty characterization is not.
