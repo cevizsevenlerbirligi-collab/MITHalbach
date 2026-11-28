@@ -295,3 +295,12 @@ The virtual-lab score remains **NOT ASSIGNED**. The 95/100 target is not achieve
 The benchmark harness passed on both Ubuntu and Windows hosted runners in [#46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628). The Windows runner reported 7.99 GiB total RAM and 2 logical CPUs; the six non-FEM pilot workloads completed. FEM was explicitly skipped because Gmsh/GetDP were not installed on that runner. The script records the authorized branch and commit, captures whether the worktree was clean at start, refuses to overwrite an existing evidence file, and declares that thermal/power telemetry is not measured.
 
 This does not satisfy the target-laptop resource gate. The actual Windows laptop benchmark and local browser session remain to be run.
+
+
+## Post-baseline result-retention startup hardening (2026-11-28)
+
+Commit `6da2780fb2ece5f5d68c349a145ad4f922ea1f6e` adds a startup-time pruning call so an old result directory is brought under the 100-artifact cap when the local server starts, rather than waiting for the next successful job. The pre-write pruning path reserves one slot for the incoming result.
+
+**Status:** CODED, CI NOT VERIFIED. GitHub Actions attempts for this revision completed immediately with `runner_id=0`, empty step lists and no logs. The same occurred across multiple workflows, so this is not evidence of a Python test failure. The cause is currently unknown; do not claim this change passed. The last fully verified code/workflow baseline remains `7466b17`.
+
+Regression tests cover both startup pruning and pre-write reserved-slot behavior. They must pass on the target Windows laptop or a functioning hosted runner before this change is promoted to CI_PASSED.

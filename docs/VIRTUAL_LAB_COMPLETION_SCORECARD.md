@@ -132,3 +132,8 @@ At each development cycle:
 8. Link the evidence to exact commit, inputs, configuration, environment and artifact hashes.
 
 A failed gate remains visible. A later correction adds a new record; it does not erase the failed attempt.
+
+
+### Unverified post-baseline change
+
+Commit `6da2780fb2ece5f5d68c349a145ad4f922ea1f6e` adds server-startup artifact pruning and a regression test. It is **CODED, NOT CI_PASSED**. GitHub Actions attempts failed before runner assignment (`runner_id=0`, no steps/logs); the cause is unknown. The latest fully verified baseline remains `7466b17`. Do not award score credit for this unverified change.

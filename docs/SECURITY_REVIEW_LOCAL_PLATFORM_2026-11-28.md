@@ -4,7 +4,8 @@
 **Authorized branch:** `virtual-lab-development`  
 **Security baseline assessed:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21`  
 **Hardening implementation:** `69d6548baa06b96d9c127da1dc5823607e300a7f`  
-**Latest assessed code/workflow commit:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d`  
+**Latest fully verified code/workflow baseline:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d`  
+**Post-baseline startup-retention hardening:** `6da2780fb2ece5f5d68c349a145ad4f922ea1f6e` (CI not yet verified)  
 **Data-integrity correction:** `b747e701149fdc29c36f246eb35c7a5653af4fd7`  
 **Review type:** source review, dependency audit, static analysis and adversarial unit tests  
 **Decision:** local-only prototype; no authorization for LAN, shared-host or public deployment.
@@ -118,13 +119,14 @@ Do not expose FEM through the browser until a separate threat model addresses ex
 | Strict JSON, body-length and artifact-retention regression tests on b747e70 | PASS: Linux full suite and Windows focused suite |
 | Windows-hosted local-platform test job on 7466b17 | PASS: 19 focused tests plus complete 253-test suite |
 | Full scientific CI on 7466b17 | PASS for engine, independent volume, uncertainty, clean install, Linux/Windows benchmark and FEM smoke; repeated FEM refinement pending |
+| Server-startup artifact-pruning regression on commit 6da2780 | CODED; CI NOT VERIFIED because GitHub jobs failed before runner assignment (runner_id=0, no steps/logs) |
 | Actual Windows laptop local-platform test | NOT RUN |
 | LAN exposure check on target laptop | NOT RUN |
 | Independent professional penetration test | NOT PERFORMED |
 
 ## 7. Final security decision
 
-The current design is appropriately narrow for a local-only analytic prototype, but it is **not production-secure** and has no authentication boundary against other local processes. The first full audit baseline passed dependency, static-analysis, compile and 244-test gates. The hardening pass addresses strict JSON parsing, exact body length, disk artifact retention, test isolation and Windows CI; these changes passed on 7466b17 with 253 Linux tests, 253 Windows tests and 19 focused Windows tests. A further scientific data-integrity pass prevents specimen mismatch and calibration/held-out ID overlap, also passing the 253-test suite. Repeated FEM refinement is still pending, and target-laptop validation remains unrun.
+The current design is appropriately narrow for a local-only analytic prototype, but it is **not production-secure** and has no authentication boundary against other local processes. The first full audit baseline passed dependency, static-analysis, compile and 244-test gates. The hardening pass addresses strict JSON parsing, exact body length, disk artifact retention, test isolation and Windows CI; these changes passed on 7466b17 with 253 Linux tests, 253 Windows tests and 19 focused Windows tests. A further scientific data-integrity pass prevents specimen mismatch and calibration/held-out ID overlap, also passing the 253-test suite. Repeated FEM refinement is still pending. A subsequent startup-retention improvement on commit `6da2780` is not promoted to PASS: its GitHub Actions jobs failed before any runner was assigned (`runner_id=0`, no steps or logs). The failure cause is not exposed by the available evidence. Target-laptop validation remains unrun.
 
 No physical experiment, scientific model validity or experimental claim is established by this security review.
 

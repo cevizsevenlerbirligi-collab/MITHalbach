@@ -153,3 +153,12 @@ The exact evidence, limitations and residual risks are recorded in the security 
 - [x] Windows hosted runner: 7.99 GiB RAM, 2 logical CPUs; analytic single 2048 points 0.275 s, surface 128 points 0.014 s, volume 64 points 0.021 s, 16-magnet/512-point analytic 0.997 s, Halbach region metrics 0.419 s, joint uncertainty MC 1000 0.613 s. Process-tree RSS sampled peak 29.7–38.1 MiB. FEM case explicitly skipped because Gmsh/GetDP were unavailable.
 - [x] Ubuntu hosted runner: 7.74 GiB RAM, 2 logical CPUs; all six analytic/uncertainty cases completed, FEM case explicitly skipped. These hosted-runner numbers are not target-laptop measurements.
 - [ ] Run the same benchmark on the actual Windows laptop and collect a separate thermal/power observation if available.
+
+
+### Post-baseline retention hardening (6da2780)
+- [x] Startup now prunes the dedicated artifact directory to the configured cap before accepting requests; pre-write pruning reserves a slot for the incoming result.
+- [x] Regression tests added for startup and pre-write retention.
+- [ ] Exact-head CI verification remains pending. GitHub created workflow jobs but assigned no runner (`runner_id=0`, no steps/logs); cause unknown.
+- [ ] Verify on the target Windows laptop after safely updating the local checkout.
+
+The last fully verified code/workflow baseline is `7466b17`. Do not promote commit `6da2780` to PASS until its regression tests execute successfully.
