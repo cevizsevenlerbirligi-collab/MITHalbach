@@ -176,7 +176,7 @@ These are documented protocols and templates. They do not mean that laboratory m
 - [x] Optimization/robustness documentation corrected to describe implemented search and tolerance-analysis methods.
 - [x] Metrics dictionary corrected to describe implemented Halbach metrics and optimizer diagnostics.
 - [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
-- [x] First actual Gmsh/GetDP run exposed empty magnet group. A second defect then applied Dirichlet phi=0 to magnet interfaces, suppressing exterior B. Both fixes are committed; new actual solver rerun pending.
+- [x] First real FEM smoke passed after two geometry-selection fixes. The three-level refinement/analytic benchmark workflow is now being added; no convergence or physical validation claim is made yet.
 - [ ] Successful actual FEM solve, three-level mesh refinement and air-domain sensitivity.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
 - [ ] Clean-install end-to-end reproduction.
