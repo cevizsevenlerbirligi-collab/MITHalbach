@@ -58,7 +58,7 @@
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
 - [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (126-test CI pass).
-- [x] Coordinate-preserving SVG residual maps and plotting CLI (132-test CI pass).
+- [x] Coordinate-preserving SVG residual maps and plotting CLI (137-test CI pass).
 - [ ] Field-gradient visualization; numerical gradient diagnostics are implemented.
 
 ## Explicit non-goals
