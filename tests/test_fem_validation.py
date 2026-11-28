@@ -8,7 +8,7 @@ class FemMeshRefinementTests(unittest.TestCase):
         self.points = np.array([[.021,.003,.007],[.027,-.004,.011],[-.019,.008,.013]])
         self.reference = np.array([[.10,.02,.03],[.04,-.01,.02],[-.02,.03,.01]])
 
-    def levels(self, errors=(2e-4, 3e-5, 2e-6)):
+    def levels(self, errors=(2e-4, 1e-5, 2e-6)):
         return [
             {"name": f"L{i}", "characteristic_size_m": size,
              "points_m": self.points.tolist(),
