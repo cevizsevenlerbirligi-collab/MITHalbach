@@ -198,6 +198,11 @@ class LocalPlatformHTTPServer(HTTPServer):
     def __init__(self, address: tuple[str, int]):
         if address[0] != "127.0.0.1":
             raise ValueError("MITHalbach local platform must bind to 127.0.0.1")
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        results_root = RESULTS_DIR.resolve()
+        if not results_root.is_relative_to(ROOT.resolve()):
+            raise ValueError("Platform result directory escaped the repository")
+        _prune_result_artifacts(results_root)
         super().__init__(address, LocalPlatformHandler)
         self.jobs: dict[str, dict[str, Any]] = {}
         self.jobs_lock = threading.Lock()
