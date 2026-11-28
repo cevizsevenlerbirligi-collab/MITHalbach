@@ -37,7 +37,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Per-magnet field contributions and solver selection.
    - Variable-angle radial/tangential ring geometry and multi-ring construction.
    - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
-   - Coordinate-search angle optimization, Pareto filtering and seeded Monte Carlo tolerance studies.
+   - Seeded multi-start coordinate-search angle optimization, Pareto filtering and Monte Carlo tolerance studies.
 
 ## Installation
 
