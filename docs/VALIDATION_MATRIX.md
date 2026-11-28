@@ -1,0 +1,32 @@
+# Virtual Laboratory Validation Matrix
+
+This matrix distinguishes software checks from scientific evidence.
+
+| Layer | Primary tests | What is checked | What is not established |
+|---|---|---|---|
+| Dipole model | test_engine.py | Axis formula, field behavior, moment recovery | Validity in the near field of finite magnets |
+| Analytic prism | test_prism_analytic.py | Closed-form properties, rotation, exterior/surface handling | Uniform magnetization of real specimens |
+| Surface quadrature | test_prism.py | Quadrature behavior and numerical convergence | Independent physical validation |
+| Volume integral | test_prism_volume.py | Separate integral representation, analytic comparison, far-field limit | Third-party FEM agreement |
+| Calibration/provenance | test_engine.py, test_provenance.py | Calibration-only fitting, rank/conditioning, hashes and metadata | Accuracy/authenticity of unmeasured inputs |
+| Residual diagnostics | test_residuals.py, test_engine.py | Per-row residuals, standardized values, distance bins, 3D spatial cells | Whether residuals are caused by a particular physical mechanism |
+| Linearized uncertainty | test_uncertainty.py | Jacobian covariance propagation, PSD/shape checks | Correctness of supplied uncertainty budget |
+| Monte Carlo uncertainty | test_uncertainty.py, test_engine.py | Seed reproducibility, correlated point covariance API, invalid-sample accounting | Correctness of assumed input distributions |
+| Model comparison | test_model_comparison.py, test_engine.py | Same held-out rows, descriptive metrics, conditional AIC/AICc/BIC | Universal superiority or physical truth |
+| Multi-magnet | test_multimagnet.py | Vector sum, per-magnet contributions, OBB overlap and solver choices | Mutual demagnetization or measured combined-field agreement |
+| Halbach geometry/metrics | test_halbach.py | Ring convention, multi-ring geometry, region quadrature, gradients | Optimality or physical performance of a real array |
+| Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Coordinate and multi-start search, Pareto filtering, seeded tolerance Monte Carlo | Global optimum or measured tolerance distributions |
+| CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, end-to-end workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
+
+## CI interpretation
+
+The current CI count is a count of automated software tests on the development branch. Tests include deterministic synthetic cases. They are not independent experiments, and a passing test count must never be used as a proxy for physical validity.
+
+## Required future evidence
+
+1. Independent sensor and fixture uncertainty budget.
+2. Independently measured magnet A and magnet B data.
+3. Pre-registered thresholds tied to measurement uncertainty.
+4. Third-party/FEM reference comparison for selected geometries.
+5. Measured isolated/combined multi-magnet comparison.
+6. Independent validation of optimized Halbach geometry.
