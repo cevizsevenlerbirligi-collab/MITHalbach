@@ -48,3 +48,8 @@ The CI test count is a count of automated software tests on a particular commit.
 - [FINAL_RESEARCH_ACCEPTANCE.md](FINAL_RESEARCH_ACCEPTANCE.md) defines the mandatory evidence required before declaring the project complete.
 
 These documents are protocols and templates. Their existence does not mean any corresponding physical gate has passed.
+
+
+## Static completion audit
+
+The static repository audit is recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md). It corrects the optimizer guide and metrics dictionary, and lists the remaining execution and physical-evidence gates. The audit did not execute the Python suite or external FEM tools, so it does not change any test or FEM evidence status.
