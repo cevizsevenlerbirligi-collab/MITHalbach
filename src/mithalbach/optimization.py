@@ -1,0 +1,283 @@
+"""Deterministic angle search, Pareto filtering and tolerance robustness."""
+from __future__ import annotations
+
+import numpy as np
+
+from .halbach import generate_ring, evaluate_regions
+from .multimagnet import validate_system
+
+
+def _build_system(ring_specs, angles):
+    total = sum(int(spec["count"]) for spec in ring_specs)
+    values = np.asarray(angles, dtype=float)
+    if values.shape != (total,) or not np.all(np.isfinite(values)):
+        raise ValueError(f"angles_rad must be a finite vector of length {total}")
+    magnets = []
+    offset = 0
+    for spec in ring_specs:
+        count = int(spec["count"])
+        item = dict(spec)
+        item["magnetization_angles_rad"] = values[offset:offset + count]
+        item["pattern"] = "custom"
+        magnets.extend(generate_ring(**item))
+        offset += count
+    return validate_system(magnets)
+
+
+def _score(metrics, weights):
+    eta = metrics["integrated_focus_ratio_eta"]
+    if eta is None or eta <= 0:
+        return None
+    homogeneity = metrics["target_relative_magnitude_inhomogeneity_Hrel"]
+    direction = metrics["target_mean_direction_deviation_deg"]
+    direction_term = 0.0 if direction is None else direction / 180.0
+    return float(
+        weights["focus"] * np.log(eta)
+        - weights["homogeneity"] * homogeneity
+        - weights["direction"] * direction_term
+    )
+
+
+def _evaluate(ring_specs, angles, target_region, leakage_region,
+              solver, order, target_resolution, leakage_resolution):
+    magnets = _build_system(ring_specs, angles)
+    result = evaluate_regions(
+        magnets, target_region, leakage_region, solver=solver, order=order,
+        target_resolution=target_resolution,
+        leakage_resolution=leakage_resolution,
+    )
+    return result["metrics"]
+
+
+def pareto_front(candidates, tolerance=1e-12):
+    """Return indices not dominated when maximizing eta and minimizing Hrel/direction."""
+    if not isinstance(candidates, (list, tuple)) or len(candidates) == 0:
+        raise ValueError("candidates must be a non-empty list")
+    if not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("tolerance must be finite and non-negative")
+    values = []
+    for item in candidates:
+        eta = item.get("integrated_focus_ratio_eta")
+        homogeneity = item.get("target_relative_magnitude_inhomogeneity_Hrel")
+        direction = item.get("target_mean_direction_deviation_deg")
+        if eta is None or homogeneity is None or direction is None:
+            raise ValueError("Every candidate must contain eta, Hrel and direction deviation")
+        vector = np.asarray([float(eta), -float(homogeneity), -float(direction)], dtype=float)
+        if not np.all(np.isfinite(vector)):
+            raise ValueError("Pareto metrics must be finite")
+        values.append(vector)
+    values = np.asarray(values)
+    front = []
+    for i, candidate in enumerate(values):
+        dominated = False
+        for j, other in enumerate(values):
+            if i == j:
+                continue
+            no_worse = np.all(other >= candidate - tolerance)
+            strictly_better = np.any(other > candidate + tolerance)
+            if no_worse and strictly_better:
+                dominated = True
+                break
+        if not dominated:
+            front.append(i)
+    return front
+
+
+def optimize_angles(ring_specs, initial_angles_rad, target_region, leakage_region,
+                    objective_weights, solver="analytic", order=16,
+                    target_resolution=(4, 16, 4),
+                    leakage_resolution=(4, 16, 4),
+                    initial_step_rad=0.2, minimum_step_rad=0.0125,
+                    max_sweeps=6):
+    """Coordinate-search angle vectors using an explicitly weighted objective.
+
+    This deterministic derivative-free search is a baseline optimizer, not a
+    proof of global optimality.
+    """
+    weights = {
+        "focus": float(objective_weights.get("focus", 0.0)),
+        "homogeneity": float(objective_weights.get("homogeneity", 0.0)),
+        "direction": float(objective_weights.get("direction", 0.0)),
+    }
+    if any(not np.isfinite(value) or value < 0 for value in weights.values()):
+        raise ValueError("Objective weights must be finite and non-negative")
+    if sum(weights.values()) <= 0:
+        raise ValueError("At least one objective weight must be positive")
+    if not isinstance(max_sweeps, int) or max_sweeps < 1:
+        raise ValueError("max_sweeps must be an integer >= 1")
+    step = float(initial_step_rad)
+    minimum_step = float(minimum_step_rad)
+    if not np.isfinite(step) or not np.isfinite(minimum_step) or step <= 0 or minimum_step <= 0 or minimum_step > step:
+        raise ValueError("Require 0 < minimum_step_rad <= initial_step_rad")
+
+    angles = np.asarray(initial_angles_rad, dtype=float).copy()
+    if angles.ndim != 1 or len(angles) == 0 or not np.all(np.isfinite(angles)):
+        raise ValueError("initial_angles_rad must be a non-empty finite vector")
+    metrics = _evaluate(
+        ring_specs, angles, target_region, leakage_region, solver, order,
+        target_resolution, leakage_resolution,
+    )
+    score = _score(metrics, weights)
+    if score is None:
+        raise ValueError("Initial geometry has no finite focus-ratio objective")
+    evaluations = 1
+    rejected = 0
+    trace = [{
+        "sweep": 0, "step_rad": step, "score": score,
+        "eta": metrics["integrated_focus_ratio_eta"],
+        "Hrel": metrics["target_relative_magnitude_inhomogeneity_Hrel"],
+        "direction_deviation_deg": metrics["target_mean_direction_deviation_deg"],
+    }]
+
+    sweep = 0
+    while sweep < max_sweeps and step >= minimum_step:
+        improved_in_sweep = False
+        for index in range(len(angles)):
+            best_local_score = score
+            best_local_angles = angles
+            best_local_metrics = metrics
+            for direction in (-1.0, 1.0):
+                candidate = angles.copy()
+                candidate[index] += direction * step
+                try:
+                    candidate_metrics = _evaluate(
+                        ring_specs, candidate, target_region, leakage_region,
+                        solver, order, target_resolution, leakage_resolution,
+                    )
+                    candidate_score = _score(candidate_metrics, weights)
+                    evaluations += 1
+                except ValueError:
+                    rejected += 1
+                    continue
+                if candidate_score is not None and candidate_score > best_local_score + 1e-14:
+                    best_local_score = candidate_score
+                    best_local_angles = candidate
+                    best_local_metrics = candidate_metrics
+            if best_local_score > score + 1e-14:
+                angles = best_local_angles
+                score = best_local_score
+                metrics = best_local_metrics
+                improved_in_sweep = True
+        sweep += 1
+        if not improved_in_sweep:
+            step *= 0.5
+        trace.append({
+            "sweep": sweep, "step_rad": step, "score": score,
+            "eta": metrics["integrated_focus_ratio_eta"],
+            "Hrel": metrics["target_relative_magnitude_inhomogeneity_Hrel"],
+            "direction_deviation_deg": metrics["target_mean_direction_deviation_deg"],
+        })
+
+    return {
+        "evidence_status": "SIMULATED_ANGLE_OPTIMIZATION",
+        "method": "deterministic_coordinate_search",
+        "best_angles_rad": angles.tolist(),
+        "objective_weights": weights,
+        "best_score": score,
+        "best_metrics": metrics,
+        "trace": trace,
+        "evaluations": evaluations,
+        "rejected_candidates": rejected,
+        "warning": "Local derivative-free search; no global-optimum guarantee. Results depend on regions, weights, resolution and model assumptions.",
+    }
+
+
+def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
+                        sample_count=100, seed=2026, angle_sigma_rad=0.0,
+                        position_sigma_m=0.0, dimension_relative_sigma=0.0,
+                        magnetization_relative_sigma=0.0, solver="analytic",
+                        order=16, target_resolution=(4, 16, 4),
+                        leakage_resolution=(4, 16, 4)):
+    """Monte Carlo tolerance study with deterministic seed and failure accounting."""
+    if not isinstance(sample_count, int) or sample_count < 1:
+        raise ValueError("sample_count must be an integer >= 1")
+    sigmas = {
+        "angle_sigma_rad": float(angle_sigma_rad),
+        "position_sigma_m": float(position_sigma_m),
+        "dimension_relative_sigma": float(dimension_relative_sigma),
+        "magnetization_relative_sigma": float(magnetization_relative_sigma),
+    }
+    if any(not np.isfinite(value) or value < 0 for value in sigmas.values()):
+        raise ValueError("All tolerance standard deviations must be finite and non-negative")
+    rng = np.random.default_rng(seed)
+    base = _build_system(ring_specs, angles_rad)
+    values = {
+        "integrated_focus_ratio_eta": [],
+        "target_mean_magnitude_T": [],
+        "leakage_mean_magnitude_T": [],
+        "target_relative_magnitude_inhomogeneity_Hrel": [],
+        "target_mean_direction_deviation_deg": [],
+    }
+    invalid = 0
+    for _ in range(sample_count):
+        perturbed = []
+        for magnet in base:
+            item = {
+                key: (value.tolist() if isinstance(value, np.ndarray) else value)
+                for key, value in magnet.items()
+            }
+            center = np.asarray(item["center_m"], dtype=float)
+            dimensions = np.asarray(item["dimensions_m"], dtype=float)
+            magnetization = np.asarray(item["magnetization_global_Am"], dtype=float)
+            center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
+            dimensions *= 1.0 + rng.normal(0.0, sigmas["dimension_relative_sigma"], size=3)
+            angle_error = rng.normal(0.0, sigmas["angle_sigma_rad"])
+            c, s = np.cos(angle_error), np.sin(angle_error)
+            rotation_z = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+            magnetization = rotation_z @ magnetization
+            magnitude_factor = 1.0 + rng.normal(0.0, sigmas["magnetization_relative_sigma"])
+            magnetization *= magnitude_factor
+            if np.any(dimensions <= 0) or magnitude_factor <= 0:
+                invalid += 1
+                perturbed = []
+                break
+            item["center_m"] = center.tolist()
+            item["dimensions_m"] = dimensions.tolist()
+            item["magnetization_global_Am"] = magnetization.tolist()
+            perturbed.append(item)
+        if not perturbed:
+            continue
+        try:
+            validate_system(perturbed)
+            result = evaluate_regions(
+                perturbed, target_region, leakage_region, solver=solver, order=order,
+                target_resolution=target_resolution,
+                leakage_resolution=leakage_resolution,
+            )["metrics"]
+        except ValueError:
+            invalid += 1
+            continue
+        for key in values:
+            value = result[key]
+            if value is not None and np.isfinite(value):
+                values[key].append(float(value))
+
+    summaries = {}
+    for key, samples in values.items():
+        if samples:
+            array = np.asarray(samples)
+            summaries[key] = {
+                "mean": float(np.mean(array)),
+                "std": float(np.std(array, ddof=1)) if len(array) > 1 else 0.0,
+                "p05": float(np.percentile(array, 5)),
+                "p50": float(np.percentile(array, 50)),
+                "p95": float(np.percentile(array, 95)),
+                "n_valid": int(len(array)),
+            }
+        else:
+            summaries[key] = None
+    valid_count = sample_count - invalid
+    return {
+        "evidence_status": "MONTE_CARLO_TOLERANCE_SIMULATION",
+        "seed": int(seed),
+        "requested_samples": sample_count,
+        "valid_samples": valid_count,
+        "invalid_samples": invalid,
+        "tolerance_standard_deviations": sigmas,
+        "metric_distributions": summaries,
+        "warning": (
+            "Synthetic tolerance propagation only. Perturbations are independent Gaussian draws; "
+            "the model does not include measured manufacturing distributions, mutual demagnetization "
+            "or correlated fixture errors."
+        ),
+    }
