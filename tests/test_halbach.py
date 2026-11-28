@@ -1,0 +1,79 @@
+import unittest
+
+import numpy as np
+
+from mithalbach.halbach import generate_ring, cylindrical_grid, evaluate_regions
+
+
+class HalbachGeometryTests(unittest.TestCase):
+    def test_ring_has_expected_count_and_radial_positions(self):
+        magnets = generate_ring(
+            "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            magnetization_angles_rad=np.zeros(8),
+        )
+        self.assertEqual(len(magnets), 8)
+        np.testing.assert_allclose(
+            np.linalg.norm([m["center_m"][:2] for m in magnets], axis=1),
+            np.full(8, 0.04),
+        )
+
+    def test_custom_angles_are_preserved(self):
+        angles = np.linspace(0.0, 2.0 * np.pi, 8, endpoint=False)
+        magnets = generate_ring(
+            "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            magnetization_angles_rad=angles,
+        )
+        np.testing.assert_allclose(
+            [m["magnetization_angle_from_radial_rad"] for m in magnets], angles
+        )
+
+    def test_ideal_dipole_halbach_pattern_uses_phi_relative_angle(self):
+        magnets = generate_ring(
+            "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            pattern="ideal_dipole_halbach",
+        )
+        expected = [m["azimuth_rad"] for m in magnets]
+        np.testing.assert_allclose(
+            [m["magnetization_angle_from_radial_rad"] for m in magnets],
+            expected,
+        )
+
+    def test_invalid_angle_count_rejected(self):
+        with self.assertRaises(ValueError):
+            generate_ring(
+                "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+                magnetization_angles_rad=[0.0, 1.0],
+            )
+
+    def test_cylindrical_grid_weights_sum_to_exact_volume(self):
+        points, weights, volume = cylindrical_grid(
+            0.01, 0.03, -0.02, 0.02, n_r=5, n_phi=24, n_z=4
+        )
+        expected = np.pi * (0.03**2 - 0.01**2) * 0.04
+        self.assertEqual(points.shape, (5 * 24 * 4, 3))
+        self.assertAlmostEqual(float(np.sum(weights)), expected, places=14)
+        self.assertAlmostEqual(volume, expected, places=14)
+
+    def test_cylindrical_grid_rejects_invalid_bounds(self):
+        with self.assertRaises(ValueError):
+            cylindrical_grid(0.03, 0.01, -0.01, 0.01)
+
+    def test_region_metrics_evaluate_ring_system(self):
+        magnets = generate_ring(
+            "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            magnetization_angles_rad=np.linspace(0.0, 2.0 * np.pi, 8, endpoint=False),
+        )
+        result = evaluate_regions(
+            magnets,
+            {"r_min_m": 0.0, "r_max_m": 0.02, "z_min_m": -0.004, "z_max_m": 0.004},
+            {"r_min_m": 0.06, "r_max_m": 0.08, "z_min_m": -0.004, "z_max_m": 0.004},
+            solver="analytic", target_resolution=(3, 12, 3),
+            leakage_resolution=(3, 12, 3),
+        )
+        self.assertEqual(result["evidence_status"], "SIMULATED_HALBACH_METRICS")
+        self.assertGreater(result["metrics"]["target_mean_magnitude_T"], 0)
+        self.assertGreater(result["metrics"]["integrated_focus_ratio_eta"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
