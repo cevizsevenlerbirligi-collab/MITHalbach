@@ -151,3 +151,11 @@ A passing CI run establishes software behavior only. Agreement among solvers sha
 ## Current development rule
 
 Follow SELF_IMPROVEMENT_LOOP.md for every development cycle. State the failure mode, add explicit validation, add deterministic/adversarial tests, update evidence and learning records, run tests when available, and preserve protected branches.
+
+## Additional final-evidence infrastructure
+
+- [x] Experimental measurement protocol covering A calibration, held-out A, no-refit B transfer, multi-magnet superposition and physical Halbach validation.
+- [x] Claim-to-evidence ledger template for tracing conclusions to immutable inputs, configurations, code revisions, tests and measurement records.
+- [x] Cumulative knowledge index links all governance, science and experiment documents.
+
+These are documented protocols and templates. They do not mean that laboratory measurements, FEM execution or independent review have occurred.
