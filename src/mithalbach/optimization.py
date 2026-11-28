@@ -185,7 +185,8 @@ def optimize_angles(ring_specs, initial_angles_rad, target_region, leakage_regio
 def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
                         sample_count=100, seed=2026, angle_sigma_rad=0.0,
                         position_sigma_m=0.0, dimension_relative_sigma=0.0,
-                        magnetization_relative_sigma=0.0, solver="analytic",
+                        magnetization_relative_sigma=0.0, orientation_sigma_rad=0.0,
+                        solver="analytic",
                         order=16, target_resolution=(4, 16, 4),
                         leakage_resolution=(4, 16, 4)):
     """Monte Carlo tolerance study with deterministic seed and failure accounting."""
