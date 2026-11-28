@@ -28,7 +28,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] External process orchestration, timeout, mesh-size guard, logs and SHA-256 manifest.
 - [x] Exact-point GetDP sampling deck generator and strict SimpleTable B-vector parser.
 - [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator, tested with synthetic fixtures.
-- [ ] Actual Gmsh/GetDP execution on a real installed toolchain.
+- [x] One actual Gmsh 4.14.0 / GetDP 3.5.0 execution attempted; first run exposed empty magnet/outer-boundary physical groups and returned zero field. Corrected generator is committed; valid rerun pending.
 - [ ] Rotated-cuboid FEM geometry.
 - [ ] FEM mesh-refinement and air-domain sensitivity using actual solver outputs.
 - [ ] Third-party FEM comparison with real/known reference data.
@@ -136,6 +136,13 @@ Failure at an upstream gate blocks scientific claims downstream. Software featur
 - [Validation matrix](VALIDATION_MATRIX.md)
 - [Roadmap](ROADMAP.md)
 
+## Latest real-FEM failure record
+
+- [Learning record: zero-field FEM failure](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md)
+- [First actual FEM attempt](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)
+- Corrective work: OCC-safe volume selector, topology-derived exterior boundary, MSH4 physical-group assertions and non-zero field guard.
+- Current status: corrected code awaits a fresh real-solver run. No FEM convergence claim is made.
+
 ## Evidence vocabulary
 
 - CODED
@@ -168,8 +175,9 @@ These are documented protocols and templates. They do not mean that laboratory m
 - [x] Static source/test inventory and evidence-boundary audit recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md).
 - [x] Optimization/robustness documentation corrected to describe implemented search and tolerance-analysis methods.
 - [x] Metrics dictionary corrected to describe implemented Halbach metrics and optimizer diagnostics.
-- [ ] Actual Python test suite execution on the audited commit.
-- [ ] Actual Gmsh/GetDP execution, three-level mesh refinement and air-domain sensitivity.
+- [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
+- [x] First actual Gmsh/GetDP execution attempted and failed field sanity due to empty physical groups; correction and MSH4 group checks committed.
+- [ ] Successful actual FEM solve, three-level mesh refinement and air-domain sensitivity.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
 - [ ] Clean-install end-to-end reproduction.
 
