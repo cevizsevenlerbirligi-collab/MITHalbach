@@ -85,10 +85,10 @@ Assessed commit: `5186e31d22153b2d86a6cc0f4cd3c5b5911a138e0`.
 - The FEM backend unit tests create Python scripts named as fake Gmsh/GetDP executables. These validate process orchestration, artifact checks, parsing and failure handling. They are **not real FEM execution**.
 - The mesh-refinement evaluator tests use synthetic field arrays. They validate the evaluator's logic, not actual mesh convergence.
 - A separate real-solver workflow [#46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207) successfully executed Gmsh 4.14.0 and GetDP 3.5.0, validated magnet/air/outer-boundary physical groups, and parsed three finite non-zero B vectors. Mesh and official GetDP library SHA-256 values are preserved in the workflow artifact.
-- The real FEM single-run smoke gate is passed. Three-level mesh convergence, independent analytic benchmark acceptance, air-domain sensitivity and target-laptop performance are not yet established.
+- The real FEM single-run smoke gate is passed. The first quadratic FEM study passed analytic comparison (1.48% max error) and air-domain sensitivity (1.68%), but adjacent mesh convergence remained 4.66% against a 3% limit. A fourth ultra-fine level is now being tested. Target-laptop performance remains unmeasured.
 - No physical magnet data is present in this evidence baseline.
 
-**Current numeric score: NOT YET ASSIGNED.** The single-run real FEM gate now passes, but the three-level mesh/analytic/air-domain gate is still open. Under the hard-gate rules, the overall virtual-lab score remains capped at 79/100 until that second gate passes. Do not reuse earlier informal percentages as measured values.
+**Current numeric score: NOT YET ASSIGNED.** The single-run real FEM gate passes, and analytic/air-domain subchecks pass; the mesh-convergence subcheck remains open. Under the hard-gate rules, the overall virtual-lab score remains capped at 79/100 until that second gate passes. Do not reuse earlier informal percentages as measured values.
 
 ## 7. Update protocol
 
