@@ -10,7 +10,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
 ## Virtual laboratory layers
 
 1. **Field models**
-   - Point dipole: analytical far-field baseline.
+   - Point-dipole: analytical far-field baseline.
    - Rectangular prism, closed form: exterior geometry-tensor solution.
    - Rectangular prism, surface quadrature: six-face magnetic surface-charge integration.
    - Rectangular prism, volume integral: independent numerical formulation integrating dipole kernels over the magnet volume.
@@ -87,6 +87,74 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Virtual laboratory architecture and dependency gates](docs/VIRTUAL_LAB_ARCHITECTURE.md)
 - [Model-selection pre-registration template](docs/MODEL_SELECTION_PREREGISTRATION_TEMPLATE.md)
 - [Validation matrix and evidence boundaries](docs/VALIDATION_MATRIX.md)
+
+### Multi-magnet and Halbach CLI
+
+Run `mithalbach halbach-validate` first to check the design geometry and sampled evaluation-domain constraints before launching evaluation or optimization.
+
+~~~powershell
+mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
+
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
+
+mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
+~~~
+
+## Laptop-aware execution
+
+The surface-quadrature solver batches observation points to limit temporary memory. The default memory budget is a heuristic, not an operating-system hard cap. Batching does not reduce quadrature order or scientific resolution.
+
+A workload estimate can be generated from Python:
+
+```python
+from mithalbach.resources import host_profile, plan_workload
+
+print(host_profile(total_ram_gib=8, cpu_cores=8))
+plan = plan_workload(
+    "surface_quadrature",
+    point_count=2048,
+    magnet_count=16,
+    order=16,
+    memory_budget_mb=128,
+    monte_carlo_samples=100,
+    optimizer_population=12,
+    optimizer_generations=20,
+)
+print(plan)
+```
+
+The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage. Surface quadrature uses internal memory-bounded batching; volume integration evaluates one observation point at a time; the analytic prism solver currently vectorizes its full point set, so the planner explicitly recommends external chunking for very large point sets.
+
+CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2048 --magnets 16 --order 16 --memory-budget-mb 128 --mc-samples 100 --optimizer-population 12 --optimizer-generations 20 --total-ram-gib 8 --logical-cpus 8 --out results/resource-plan.json`.
+
+## FEM mesh-refinement gate
+
+After collecting parsed GetDP point samples at at least three mesh levels, place the levels, analytic reference vectors, the exact analytic sample coordinates (`analytic_points_m`), `relative_permeability: 1.0` and preregistered thresholds in a JSON input file. The evaluator rejects coordinate mismatches and non-unit relative permeability because the current analytic cuboid reference assumes uniform magnetization. Run:
+
+~~~powershell
+mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-benchmark-check.json
+~~~
+
+This command evaluates mesh convergence and finest-mesh agreement with the analytic cuboid model. It does not execute FEM.
+
+## 3D FEM workflow (optional external tools)
+
+Install Gmsh and GetDP from their official sites and place the official GetDP file `Lib_Magnetostatics_a_phi.pro` in the case directory. The generated model uses a linear recoil-line source, constant relative permeability, an axis-aligned cuboid and a finite air box. Supply material values explicitly.
+
+Example only, with nominal/unverified Br=1.45 T along x and idealized mu_r=1:
+
+    mithalbach fem-case --case-dir cases/cubeA --dimensions-m 0.01 0.01 0.01 --center-m 0 0 0 --remanence-T 1.45 0 0 --mu-r 1.0 --out cases/cubeA/model.json
+
+Populate data/templates/fem_points_template.csv with requested coordinates, then run:
+
+    mithalbach fem-sample-deck --case-dir cases/cubeA --source-model-file cuboid.pro --points-csv data/templates/fem_points_template.csv --out cases/cubeA/sampling.json
+    mithalbach fem-run --case-dir cases/cubeA --sampling-manifest cases/cubeA/sampling.json --out results/fem-cubeA.json
+
+Run one solve per mesh resolution. Combine parsed fields from at least three mesh levels with analytic cuboid values and preregistered thresholds in a JSON input, then run mithalbach fem-validate --input mesh-levels.json --out fem-validation.json. Mocked solver tests do not establish that the generated model is accepted by Gmsh/GetDP.
+
+## 3D FEM status
+
+An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. The generated physical model has not yet been executed by Gmsh/GetDP; real solver execution and mesh-refinement validation are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
 
 ## Scientific limitations
 
