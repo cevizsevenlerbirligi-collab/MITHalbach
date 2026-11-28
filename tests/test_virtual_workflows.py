@@ -99,6 +99,7 @@ class VirtualWorkflowTests(unittest.TestCase):
         config = self._write_json("de-optimization.json", {
             "rings": [self.ring],
             "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            "verification": {"resolution_ladder": [[2, 8, 2], [3, 12, 3]], "relative_tolerance": 0.05},
             "optimizer": {
                 "method": "differential_evolution", "population_size": 8,
                 "generations": 1, "seed": 13,
@@ -111,6 +112,7 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertEqual(result["design_preflight"]["evidence_status"], "VIRTUAL_DESIGN_PREFLIGHT_PASSED")
         self.assertEqual(result["population_size"], 8)
         self.assertEqual(result["baseline_design_comparison"]["evidence_status"], "SIMULATED_DESIGN_COMPARISON")
+        self.assertEqual(result["resolution_verification"]["evidence_status"], "SIMULATED_RESOLUTION_STABILITY_CHECK")
         self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
 
     def test_halbach_robust_optimization_workflow(self):
