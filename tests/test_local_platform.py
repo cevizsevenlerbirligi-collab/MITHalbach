@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+import json
+import threading
+import time
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
+
+from mithalbach.local_platform import (
+    LocalPlatformHTTPServer,
+    validate_job_payload,
+)
+
+
+class LocalPlatformPayloadTests(unittest.TestCase):
+    def test_accepts_bounded_preflight_request(self):
+        request = validate_job_payload({"action": "preflight", "n_r": 4, "n_phi": 16, "n_z": 4})
+        self.assertEqual(request, {"action": "preflight", "n_r": 4, "n_phi": 16, "n_z": 4})
+
+    def test_defaults_are_small(self):
+        request = validate_job_payload({"action": "evaluate"})
+        self.assertEqual((request["n_r"], request["n_phi"], request["n_z"]), (2, 8, 2))
+
+    def test_rejects_unknown_fields_and_operations(self):
+        with self.assertRaises(ValueError):
+            validate_job_payload({"action": "evaluate", "config_path": "../../secret"})
+        with self.assertRaises(ValueError):
+            validate_job_payload({"action": "shell", "command": "whoami"})
+
+    def test_rejects_bool_float_and_out_of_range_resolution(self):
+        for payload in (
+            {"action": "evaluate", "n_r": True},
+            {"action": "evaluate", "n_phi": 8.0},
+            {"action": "evaluate", "n_z": 99},
+            {"action": "evaluate", "n_phi": 1},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                validate_job_payload(payload)
+
+
+class LocalPlatformHTTPTests(unittest.TestCase):
+    def setUp(self):
+        self.server = LocalPlatformHTTPServer(("127.0.0.1", 0))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+        self.origin = self.base
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def request(self, path, method="GET", body=None, origin=None, host=None):
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        headers = {"Host": host or f"127.0.0.1:{self.server.server_port}"}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+            headers["Content-Length"] = str(len(data))
+        if origin is not None:
+            headers["Origin"] = origin
+        req = Request(self.base + path, data=data, headers=headers, method=method)
+        return urlopen(req, timeout=3)
+
+    def test_health_is_loopback_host_checked_and_get_needs_no_origin(self):
+        response = self.request("/api/health")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(response.read())["status"], "ok")
+
+    def test_rejects_host_header_rebinding(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/health", host="attacker.example")
+        self.assertEqual(caught.exception.code, 403)
+
+    def test_post_requires_same_origin(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/jobs", method="POST", body={"action": "preflight"})
+        self.assertEqual(caught.exception.code, 403)
+
+    def test_job_endpoint_returns_job_and_hides_filesystem_paths(self):
+        with patch("mithalbach.local_platform.execute_platform_job", return_value={"evidence_status": "TEST"}):
+            response = self.request(
+                "/api/jobs", method="POST",
+                body={"action": "preflight"}, origin=self.origin,
+            )
+            accepted = json.loads(response.read())
+            self.assertEqual(response.status, 202)
+            job_id = accepted["job_id"]
+            self.assertRegex(job_id, r"^[0-9a-f]{32}$")
+            for _ in range(30):
+                result = self.request(f"/api/jobs/{job_id}")
+                payload = json.loads(result.read())
+                if payload["status"] == "completed":
+                    break
+                time.sleep(0.02)
+            self.assertEqual(payload["status"], "completed")
+            self.assertEqual(payload["result"]["evidence_status"], "TEST")
+            self.assertNotIn("result_path", payload)
+            self.assertNotIn("C:\\", json.dumps(payload))
+
+
+if __name__ == "__main__":
+    unittest.main()
