@@ -178,14 +178,27 @@ class LocalPlatformHTTPServer(HTTPServer):
         self.jobs: dict[str, dict[str, Any]] = {}
         self.jobs_lock = threading.Lock()
         self.job_queue: queue.Queue[str] = queue.Queue(maxsize=1)
+        self._worker_stop = threading.Event()
         self.worker = threading.Thread(target=self._worker_loop, daemon=True,
                                        name="mithalbach-local-job-worker")
         self.worker.start()
 
+    def server_close(self) -> None:
+        """Stop the idle worker and wait briefly for an active bounded job."""
+        self._worker_stop.set()
+        super().server_close()
+        if threading.current_thread() is not self.worker:
+            self.worker.join(timeout=5.0)
+
     def _worker_loop(self) -> None:
-        while True:
-            job_id = self.job_queue.get()
+        while not self._worker_stop.is_set():
             try:
+                job_id = self.job_queue.get(timeout=0.25)
+            except queue.Empty:
+                continue
+            try:
+                if self._worker_stop.is_set():
+                    continue
                 with self.jobs_lock:
                     job = self.jobs.get(job_id)
                     if job is None:
