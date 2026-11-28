@@ -19,7 +19,8 @@ from .uncertainty import (propagate as propagate_uncertainty,
 from .model_comparison import compare as compare_prediction_arrays
 from .multimagnet import field_contributions
 from .halbach import generate_ring, generate_system, evaluate_regions
-from .optimization import optimize_angles, multi_start_optimize, robustness_analysis
+from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
+                           optimize_robust_angles, multi_start_robust_optimize)
 
 
 def _sha256(path: str | Path) -> str:
@@ -503,27 +504,45 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             item["magnetization_angle_from_radial_rad"] for item in generated
         )
     settings = config.get("optimizer", {})
-    optimizer = multi_start_optimize if settings.get("n_starts", 1) > 1 else optimize_angles
+    robust_mode = bool(settings.get("robust_objective", False))
+    robustness_settings = config.get("robustness")
+    if robust_mode and robustness_settings is None:
+        raise ValueError("robust_objective requires a robustness configuration")
+    n_starts = settings.get("n_starts", 1)
+    if robust_mode:
+        optimizer = multi_start_robust_optimize if n_starts > 1 else optimize_robust_angles
+    else:
+        optimizer = multi_start_optimize if n_starts > 1 else optimize_angles
+    common_options = {
+        "solver": solver, "order": order,
+        "target_resolution": tuple(settings.get("target_resolution", (4, 16, 4))),
+        "leakage_resolution": tuple(settings.get("leakage_resolution", (4, 16, 4))),
+        "initial_step_rad": settings.get("initial_step_rad", 0.2),
+        "minimum_step_rad": settings.get("minimum_step_rad", 0.0125),
+        "max_sweeps": settings.get("max_sweeps", 6),
+    }
     start_options = {}
-    if optimizer is multi_start_optimize:
+    if n_starts > 1:
         start_options = {
-            "n_starts": settings.get("n_starts", 5),
+            "n_starts": n_starts,
             "seed": settings.get("seed", 2026),
             "initial_perturbation_sigma_rad": settings.get("initial_perturbation_sigma_rad", 0.35),
         }
-    optimized = optimizer(
-        ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
-        objective_weights=config["objective_weights"], solver=solver, order=order,
-        target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
-        leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
-        initial_step_rad=settings.get("initial_step_rad", 0.2),
-        minimum_step_rad=settings.get("minimum_step_rad", 0.0125),
-        max_sweeps=settings.get("max_sweeps", 6),
-        **start_options,
-    )
-    robustness = None
-    robustness_settings = config.get("robustness")
-    if robustness_settings is not None:
+    if robust_mode:
+        optimized = optimizer(
+            ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
+            objective_weights=config["objective_weights"],
+            robustness_options=robustness_settings,
+            minimum_valid_fraction=settings.get("minimum_valid_fraction", 0.95),
+            **common_options, **start_options,
+        )
+    else:
+        optimized = optimizer(
+            ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
+            objective_weights=config["objective_weights"], **common_options, **start_options,
+        )
+    robustness = optimized.get("robustness_analysis")
+    if robustness is None and robustness_settings is not None:
         robustness = robustness_analysis(
             ring_specs, optimized["best_angles_rad"],
             regions["target_region"], regions["leakage_region"],
@@ -554,6 +573,7 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         "regions_sha256": _sha256(regions_path),
         "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
     }
+
 
 def write_json(payload: dict, path: str | Path) -> None:
     target = Path(path)
