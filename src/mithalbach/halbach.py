@@ -36,9 +36,9 @@ def generate_ring(ring_id, count, radius_m, z_center_m, dimensions_m,
     if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError("dimensions_m must contain three positive finite lengths")
 
-    phi = phase + 2.0 * np.pi * np.arange(count) / count
+    phi = 2.0 * np.pi * np.arange(count) / count + phase
     if pattern == "ideal_dipole_halbach":
-        angles = np.mod(phi + float(phase_rad), 2.0 * np.pi)
+        angles = np.mod(phi, 2.0 * np.pi)
     elif pattern == "custom":
         if magnetization_angles_rad is None:
             raise ValueError("custom pattern requires magnetization_angles_rad")
@@ -70,6 +70,18 @@ def generate_ring(ring_id, count, radius_m, z_center_m, dimensions_m,
         })
     return magnets
 
+
+
+def generate_system(rings):
+    """Generate and validate a system from a list of ring specifications."""
+    if not isinstance(rings, (list, tuple)) or len(rings) == 0:
+        raise ValueError("rings must be a non-empty list or tuple")
+    magnets = []
+    for specification in rings:
+        if not isinstance(specification, dict):
+            raise ValueError("Each ring specification must be a dictionary")
+        magnets.extend(generate_ring(**specification))
+    return validate_system(magnets)
 
 def cylindrical_grid(r_min_m, r_max_m, z_min_m, z_max_m,
                       n_r=8, n_phi=32, n_z=8):
