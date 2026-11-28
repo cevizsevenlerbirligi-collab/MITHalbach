@@ -1,9 +1,15 @@
 import unittest
 
+from mithalbach import __version__
+
 from mithalbach.cli import build_parser, _spatial_edges
 
 
 class CliParserTests(unittest.TestCase):
+
+    def test_package_version_matches_development_release(self):
+        self.assertEqual(__version__, "0.3.0.dev0")
+
     def test_array_field_command(self):
         args = build_parser().parse_args([
             "array-field", "--config", "a.json", "--points-csv", "p.csv",
