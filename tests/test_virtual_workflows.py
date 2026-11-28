@@ -90,6 +90,8 @@ class VirtualWorkflowTests(unittest.TestCase):
         result = optimize_halbach_config(config, self.regions_path)
         self.assertEqual(result["evidence_status"], "SIMULATED_ANGLE_OPTIMIZATION")
         self.assertEqual(result["robustness_analysis"]["requested_samples"], 2)
+        self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
+        self.assertEqual(result["solver"], "analytic")
 
 
 if __name__ == "__main__":
