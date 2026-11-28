@@ -2,7 +2,7 @@ name: scientific-engine-tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, virtual-lab-development]
   pull_request:
     branches: [main]
 
