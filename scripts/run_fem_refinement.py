@@ -136,12 +136,12 @@ def run_case(
         library_text = library_copy.read_text(encoding="utf-8")
         if "GeoElement Tetrahedron2" in library_text or "GeoElement Triangle2" in library_text:
             raise RuntimeError("Quadratic integration rules already exist; refusing duplicate patch")
-        tetra_pattern = re.compile(r"(\\{\\s*GeoElement Tetrahedron;\\s*NumberOfPoints\\s+\\d+;\\s*\\})")
-        triangle_pattern = re.compile(r"(\\{\\s*GeoElement Triangle;\\s*NumberOfPoints\\s+\\d+;\\s*\\})")
+        tetra_pattern = re.compile(r"(\{\s*GeoElement Tetrahedron;\s*NumberOfPoints\s+\d+;\s*\})")
+        triangle_pattern = re.compile(r"(\{\s*GeoElement Triangle;\s*NumberOfPoints\s+\d+;\s*\})")
         if len(tetra_pattern.findall(library_text)) != 1 or len(triangle_pattern.findall(library_text)) != 1:
             raise RuntimeError("Unexpected official GetDP integration template; refusing unsafe patch")
-        library_text = tetra_pattern.sub(r"\\1\\n          { GeoElement Tetrahedron2; NumberOfPoints 15; }", library_text, count=1)
-        library_text = triangle_pattern.sub(r"\\1\\n          { GeoElement Triangle2; NumberOfPoints 6; }", library_text, count=1)
+        library_text = tetra_pattern.sub(r"\1\n          { GeoElement Tetrahedron2; NumberOfPoints 15; }", library_text, count=1)
+        library_text = triangle_pattern.sub(r"\1\n          { GeoElement Triangle2; NumberOfPoints 6; }", library_text, count=1)
         library_copy.write_text(library_text, encoding="utf-8")
         integration_extension = "added 6-point Triangle2 and 15-point Tetrahedron2 Gauss rules to case-local library copy"
 
