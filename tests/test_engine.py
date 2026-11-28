@@ -6,7 +6,7 @@ import numpy as np
 
 from mithalbach.dipole import field, fit_moment
 from mithalbach.metrics import calculate
-from mithalbach.workflow import calibrate, evaluate, transfer, write_json
+from mithalbach.workflow import calibrate, compare_models, evaluate, transfer, write_json
 
 
 class DipoleTests(unittest.TestCase):
@@ -75,8 +75,8 @@ class WorkflowTests(unittest.TestCase):
                                      [f"{v:.12g}" for v in b] + ["1e-9"] * 3 + ["1e-5"] * 3))
         self.data_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
         config = {"magnets": {
-            "A": {"center_m": [0, 0, 0], "volume_m3": 1e-6, "moment_direction_global": [0.15, -0.08, 0.72]},
-            "B": {"center_m": [0, 0, 0], "volume_m3": 1e-6, "moment_direction_global": [0.15, -0.08, 0.72]}
+            "A": {"center_m": [0, 0, 0], "volume_m3": 1e-6, "dimensions_m": [0.01, 0.01, 0.01], "moment_direction_global": [0.15, -0.08, 0.72]},
+            "B": {"center_m": [0, 0, 0], "volume_m3": 1e-6, "dimensions_m": [0.01, 0.01, 0.01], "moment_direction_global": [0.15, -0.08, 0.72]}
         }}
         self.config_path.write_text(json.dumps(config), encoding="utf-8")
 
@@ -104,6 +104,27 @@ class WorkflowTests(unittest.TestCase):
         self.assertFalse(transferred["refitting_performed"])
         self.assertEqual(transferred["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
         self.assertLess(transferred["metrics"]["vector_rmse_T"], 1e-12)
+
+
+    def test_frozen_dipole_and_prism_models_compared_on_same_validation_rows(self):
+        dipole_fit = calibrate(self.data_path, self.config_path, "A", "point_dipole")
+        prism_fit = calibrate(self.data_path, self.config_path, "A", "uniform_prism_exterior")
+        dipole_path = self.root / "dipole.json"
+        prism_path = self.root / "prism.json"
+        write_json(dipole_fit, dipole_path)
+        write_json(prism_fit, prism_path)
+
+        result = compare_models(
+            self.data_path, dipole_path, prism_path, "A", "validation"
+        )
+        self.assertFalse(result["refitting_performed"])
+        self.assertEqual(result["n_measurements"], 10)
+        self.assertEqual(result["model_a"]["name"], "point_dipole")
+        self.assertEqual(result["model_b"]["name"], "uniform_prism_exterior")
+        self.assertEqual(
+            result["information_criteria"]["status"],
+            "COMPUTED_UNDER_INDEPENDENT_GAUSSIAN_COMPONENT_ASSUMPTION",
+        )
 
     def test_evaluation_refuses_calibration_split(self):
         fitted = calibrate(self.data_path, self.config_path, "A")
