@@ -107,6 +107,10 @@ Choose and document `strict` or `shared` before examining B test results.
 mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
 ```
 
+### Optional multi-resolution finalist verification
+
+Add a `verification` block to the Halbach optimization configuration to re-evaluate the initial and optimized patterns at successively finer region quadrature levels. See [Optimization and robustness](OPTIMIZATION_ROBUSTNESS.md) for the JSON structure and interpretation. This is a numerical integration stability check, not physical validation.
+
 ### Run Halbach design preflight
 
 Run geometry and evaluation-domain gates before expensive field evaluation or optimization:
