@@ -232,6 +232,29 @@ def main() -> int:
         return _worker(args.worker_case)
 
     os.chdir(ROOT)
+    git_branch = subprocess.run(
+        ["git", "branch", "--show-current"], cwd=ROOT, capture_output=True,
+        text=True, check=True,
+    ).stdout.strip()
+    if git_branch != "virtual-lab-development":
+        parser.error(
+            "target-machine benchmark must run on the authorized "
+            "virtual-lab-development branch"
+        )
+    output = Path(args.output)
+    if output.exists():
+        parser.error(
+            f"refusing to overwrite existing benchmark evidence: {output}; "
+            "choose a new output filename"
+        )
+    git_commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+        text=True, check=True,
+    ).stdout.strip()
+    git_status = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=ROOT, capture_output=True,
+        text=True, check=True,
+    ).stdout
     system = {
         "platform": platform.platform(),
         "system": platform.system(),
@@ -253,10 +276,9 @@ def main() -> int:
         "schema_version": 1,
         "evidence_status": "MEASURED_MACHINE_BENCHMARK",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "git_commit": subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-            text=True, check=True,
-        ).stdout.strip(),
+        "git_commit": git_commit,
+        "git_branch": git_branch,
+        "git_worktree_clean_at_start": not bool(git_status.strip()),
         "system": system,
         "method": {
             "timing": "wall-clock perf_counter measured inside each isolated worker",
@@ -274,9 +296,10 @@ def main() -> int:
             "Workload sizes are pilot workloads, not a claim of maximum supported problem size.",
         ],
     }
-    output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    # Exclusive creation preserves earlier measurement evidence; never overwrite.
+    with output.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(f"BENCHMARK_REPORT: {output}")
     print(f"Machine: {system['platform']} | RAM: {system['total_ram_bytes'] / 2**30:.2f} GiB | CPUs: {system['logical_cpu_count']}")
     for row in results:
