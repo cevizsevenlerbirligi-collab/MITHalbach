@@ -9,7 +9,8 @@ The CSV template is `data/templates/measurements_template.csv`.
 | split | yes | calibration / validation / test | Preassigned data role |
 | x_m, y_m, z_m | yes | m | Probe sensing-point coordinates in the declared global frame |
 | bx_T, by_T, bz_T | yes | T | Measured field vector in the same frame |
-| sigma_bx_T, sigma_by_T, sigma_bz_T | optional, all-or-none | T, positive | Standard uncertainty of each measured component |
+| sigma_bx_T, sigma_by_T, sigma_bz_T | optional, all-or-none | T, positive | Standard uncertainty of each measured field component |
+| sigma_x_m, sigma_y_m, sigma_z_m | optional, all-or-none | m, positive | Standard uncertainty of the effective probe sensing-point coordinates; treated as independent axis uncertainties in the current diagonal position-covariance model |
 
 ## Rules
 - One row represents one reading at one position. Repeated readings have distinct measurement_id values and a shared repeat/group identifier should be added in a future schema revision if needed.
