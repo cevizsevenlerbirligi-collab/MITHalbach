@@ -93,9 +93,11 @@ class WorkflowTests(unittest.TestCase):
         validation = evaluate(
             self.data_path, self.params_path, "A", "validation",
             distance_bin_edges_m=[0.0, 0.1, 0.5],
+            spatial_bin_edges_m=[[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0]],
         )
         self.assertEqual(len(validation["residual_analysis"]["records"]), 10)
         self.assertIsNotNone(validation["residual_analysis"]["distance_analysis"])
+        self.assertEqual(validation["residual_analysis"]["spatial_analysis"]["n_points_in_grid"], 10)
         self.assertEqual(validation["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
         self.assertFalse(validation["refitting_performed"])
         self.assertLess(validation["metrics"]["vector_rmse_T"], 1e-12)
