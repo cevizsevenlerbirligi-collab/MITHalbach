@@ -47,3 +47,37 @@ Run [#46162684988](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/r
 The analytic and air-domain checks now pass. Only mesh convergence remains. The threshold is unchanged. A fourth `ultra_fine` level has been added with 0.75 mm magnet mesh and 1.5 mm near-air mesh, retaining the same 30 mm far-air mesh, 300 mm air padding and quadratic elements. This tests whether the 4.66% adjacent-level difference falls below 3% without relaxing the acceptance criteria.
 
 A passing P2 run would still be a numerical validation of the idealized uniform-remanence, linear-isotropic cuboid model, not experimental validation of a real magnet.
+
+
+## 5. Four-level P2 convergence: successful resolution
+
+**Successful run:** [#46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215)  
+**Exact commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
+**Artifact:** `mithalbach-fem-refinement`, artifact ID `15271030830`  
+**Artifact SHA-256:** `ed80f0af9f9a0d33dea12cbbbdcdb33650c797d71cb25637a518544a84e8b521`
+
+The artifact JSON and per-level manifests were inspected, not merely the Actions conclusion. Four real Gmsh/GetDP P2 cases completed successfully, with identical physical sample coordinates and fixed physical inputs:
+
+| Level | Near-air characteristic size | Magnet mesh size | Mesh file size | GetDP solve time |
+|---|---:|---:|---:|---:|
+| Coarse | 10.0 mm | 5.0 mm | 6.28 MB | 7.68 s |
+| Medium | 5.0 mm | 2.5 mm | 7.15 MB | 8.04 s |
+| Fine | 2.5 mm | 1.25 mm | 12.73 MB | 19.76 s |
+| Ultra-fine | 1.5 mm | 0.75 mm | 35.05 MB | 258.98 s |
+
+Acceptance evidence:
+- Finest adjacent-level maximum relative vector change: **1.651327%**, below the preregistered **3%** limit.
+- Finest adjacent-level maximum absolute vector change: **2.1903265e-4 T**.
+- Maximum analytic prism vector error: **0.582760%**, below the preregistered **10%** limit; vector RMSE: **8.48572e-5 T**.
+- Air-domain sensitivity from 0.30 m to 0.35 m padding: **1.054578%**, below the preregistered **2%** limit.
+- The aggregate FEM refinement gate is **PASS**.
+
+The four-level study did not relax any preregistered threshold. The earlier 4.6585% three-level failure remains in this record as a failed attempt; the fourth level resolves that numerical convergence blocker for this case.
+
+### Interpretation boundary
+
+This result establishes numerical convergence and agreement with the analytic uniform-prism solution for one idealized, axis-aligned cuboid under the recorded linear material law and finite-air-domain boundary conditions. It does **not** establish that the material law describes a real N52 magnet, does not validate a rotated magnet, and does not validate multi-magnet or Halbach predictions. The analytic benchmark and FEM solve are different numerical formulations, but both share the stated idealized physical constitutive assumptions.
+
+The ultra-fine solve required about 259 s and a 35.05 MB mesh on a hosted GitHub runner. Peak RAM was not recorded, and no performance claim is made for the user's Windows laptop.
+
+The next engineering gate is now **independent numerical verification and the unified correlated uncertainty system**, followed by rotated/multi-magnet FEM, clean-install reproducibility and measured target-laptop profiling. The FEM convergence gate itself is no longer blocking.
