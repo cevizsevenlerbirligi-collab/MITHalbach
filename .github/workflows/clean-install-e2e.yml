@@ -5,6 +5,9 @@ on:
     branches: [virtual-lab-development]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   clean-install-e2e:
     runs-on: ubuntu-latest
