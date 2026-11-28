@@ -40,3 +40,11 @@ The CI test count is a count of automated software tests on a particular commit.
 7. Actual Gmsh/GetDP mesh convergence and domain sensitivity.
 8. Clean-install, end-to-end reproduction by an independent operator.
 9. Claim-to-evidence ledger linking every final conclusion to raw data and reproducible outputs.
+
+## Evidence collection documents
+
+- [EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](EXPERIMENTAL_MEASUREMENT_PROTOCOL.md) defines how to collect and preserve A/B, multi-magnet and Halbach measurements with uncertainty and split controls.
+- [CLAIM_EVIDENCE_LEDGER_TEMPLATE.md](CLAIM_EVIDENCE_LEDGER_TEMPLATE.md) defines the traceability record for every final scientific claim.
+- [FINAL_RESEARCH_ACCEPTANCE.md](FINAL_RESEARCH_ACCEPTANCE.md) defines the mandatory evidence required before declaring the project complete.
+
+These documents are protocols and templates. Their existence does not mean any corresponding physical gate has passed.
