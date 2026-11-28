@@ -4,7 +4,7 @@
 **Affected subsystem:** Gmsh geometry generation / GetDP scalar-potential FEM  
 **First real-solver run:** [run #46160726209](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)  
 **Initial commit:** `cf7e920753574d5d73fe2f35a7817ea52337d619`  
-**Failure classification:** CONFIRMED FIRST-STAGE GEOMETRY/PHYSICAL-GROUP DEFECT; ZERO-FIELD ROOT CAUSE STILL UNDER INVESTIGATION
+**Failure classification:** TWO CONFIRMED GMSH REGION-SELECTION DEFECTS; FINAL REPAIR AWAITS RERUN
 
 ## 1. Observation
 
@@ -36,11 +36,15 @@ The generated geometry used a bounding-box selection tolerance of approximately 
 
 GetDP consequently assembled a trivial zero solution with a zero residual. The successful exit code did not indicate that the intended physical groups were present.
 
-## 3. Confirmed first defect and remaining unknown
+## 3. Confirmed defects
 
-The geometry generator used a selection tolerance smaller than the geometric bounding-box expansion introduced by the OpenCASCADE BooleanFragments operation. The generated mesh therefore did not associate the intended magnet and exterior boundary entities with their declared physical groups. This first defect is directly confirmed by the MSH4 entity records.
+**Defect A: undersized OpenCASCADE selector tolerance.** The original tolerance was about 3e-9 m while BooleanFragments expanded the magnet bounding box by about 1e-7 m. The magnet selector returned an empty set; the air group consequently included both volumes. The first MSH4 artifact proves this: both volume entities carried physical group tag 2 and no entity carried magnet tag 1.
 
-However, the corrected rerun below shows that fixing physical-group membership alone did **not** yet produce non-zero exterior B samples. Therefore, the first defect is real but is not the complete explanation for the zero-field symptom. The remaining cause may involve source-function assembly, scalar-potential formulation, solution interpretation or field post-processing. It must not be guessed.
+**Defect B: signed topological-boundary subtraction retained magnet interfaces.** After Defect A was repaired, the next mesh correctly assigned magnet volume tag 1 and air volume tag 2, but the topological expression `Boundary{ Volume{air()}; }` minus `Boundary{ Volume{magnet()}; }` still assigned the outer-boundary group to all 12 surfaces, including the six magnet-air interfaces. The MSH4 surface entities showed physical group 3 with signed tags on both inner and outer surfaces.
+
+The GetDP diagnostics explain the zero exterior field: `hc.pos` contains the expected non-zero coercive-field vector in the magnet, and `b.pos` contains 1.2 T inside the magnet, but `phi.pos` is approximately zero and the air-region B field is zero. The Dirichlet condition was therefore also applied to the magnet-air interface, forcing the scalar potential to zero there and suppressing the external field. This is the immediate cause of the second zero-field result.
+
+The source function itself is present. The next repair is to select only the six external air-box faces using tolerance-aware geometric face queries. This is safe now that the selector tolerance is larger than the observed OpenCASCADE expansion. The smoke runner will require exactly six positive outer-boundary physical surfaces and reject negative/signed surface-group records.
 
 ## 4. Corrective changes
 
@@ -53,19 +57,17 @@ However, the corrected rerun below shows that fixing physical-group membership a
 4. Add an MSH4 entity parser to the real FEM smoke runner. It requires non-empty physical groups for magnet volume 1, air volume 2 and outer boundary surface 3 before the run can be promoted.
 5. Keep the non-zero field assertion. A zero field at all selected points remains a hard failure.
 
-## 5. Verification status after first correction
+## 5. Verification status after the two diagnoses
 
-Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) confirms the geometry-selection correction:
-- magnet volume entity 1 is assigned physical tag 1;
-- air volume entity 2 is assigned physical tag 2;
-- exterior surface entities 7 through 12 are assigned physical tag 3;
-- the MSH4 physical-group validator passes.
+Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) verifies Defect A's repair but exposes Defect B. Its diagnostic artifact [#46161175889](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161175889) contains:
+- non-zero `hc.pos` in the magnet, matching the requested -954929.6586 A/m x-component;
+- `b.pos` equal to 1.2 T inside the magnet;
+- approximately zero `phi.pos` and zero B in the air region;
+- physical group 3 assigned to all 12 surfaces, including magnet-air interfaces.
 
-But GetDP still returns zero B vectors at all three exterior sample points. The solve now has 252 mesh nodes, 1,394 elements and 74 scalar-potential degrees of freedom; the solver residual converges to approximately 7.52e-37. A tiny residual alone does not establish that the intended source field was assembled.
+Defect B has now been repaired in the generator by returning to the six outer-face bounding-box queries, but using the larger OCC-safe tolerance. The smoke validator now requires exactly six positive group-3 surface entities and rejects signed negative group-3 records. A fresh real-solver run is pending.
 
-A diagnostic pass has now been added to invoke the official GetDP `Magnetostatics_phi` post-operation and preserve `hc.pos`, `phi.pos`, `h.pos` and `b.pos`. Inspect these files on the next run to determine whether the remanence source is present in the model and whether the zero occurs in the solved field or only in point sampling.
-
-The FEM gate remains **NOT PASSED** until the exterior samples are finite and non-zero and the source/field diagnostics are physically coherent. Mesh convergence, air-domain sensitivity and analytical benchmark agreement remain separate gates.
+The FEM gate remains **NOT PASSED** until the new mesh has exactly six outer surfaces, GetDP returns finite non-zero exterior B samples, and the output agrees with an independent analytic benchmark within a predeclared tolerance. Mesh convergence and air-domain sensitivity remain separate gates.
 
 ## 6. General engineering lesson
 
