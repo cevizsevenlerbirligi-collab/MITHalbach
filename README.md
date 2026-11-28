@@ -37,7 +37,8 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Per-magnet field contributions and solver selection.
    - Variable-angle radial/tangential ring geometry and multi-ring construction.
    - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
-   - Seeded multi-start coordinate-search angle optimization, Pareto filtering and Monte Carlo tolerance studies.
+   - Seeded coordinate/multi-start and differential-evolution angle optimization, Pareto filtering, correlated Monte Carlo tolerance studies.
+   - Hard preflight gates for ring/magnet geometry, target/leakage region separation and sampled solver-domain clearance.
 
 ## Installation
 
@@ -79,6 +80,8 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Validation matrix and evidence boundaries](docs/VALIDATION_MATRIX.md)
 
 ### Multi-magnet and Halbach CLI
+
+Run `mithalbach halbach-validate` first to check the design geometry and sampled evaluation-domain constraints before launching evaluation or optimization.
 
 ~~~powershell
 mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
