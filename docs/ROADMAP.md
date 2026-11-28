@@ -45,7 +45,8 @@
 ## v0.6 Halbach application
 - [ ] Lock final geometry and target/leakage volumes.
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
-- [ ] Baseline angle pattern comparison and complete physical constraints.
+- [x] Virtual design preflight: unique ring IDs, valid/non-overlapping oriented magnet geometry, disjoint cylindrical objective regions and sampled quadrature-point clearance from magnet volumes.
+- [ ] Baseline angle pattern comparison and additional continuous-domain, mechanical, thermal and material constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
 - [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (144-test CI pass).
 - [x] Seeded Monte Carlo lower-tail robust angle optimization (P05 focus ratio, P95 homogeneity/direction), paired common random numbers, minimum valid-fraction and per-metric coverage gates; integrated into config workflow.
@@ -58,7 +59,7 @@
 - [x] Markdown research report and machine-readable SHA-256 run manifest CLI.
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
-- [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (126-test CI pass).
+- [x] CLI workflows for multi-magnet field prediction, Halbach design preflight, region evaluation, field-gradient diagnostics and angle optimization/robustness.
 - [x] Coordinate-preserving SVG residual maps and plotting CLI (144-test CI pass).
 - [x] Coordinate-resolved target-region field-gradient samples and dependency-free SVG visualization (Frobenius norm or axial dBz/dz).
 
