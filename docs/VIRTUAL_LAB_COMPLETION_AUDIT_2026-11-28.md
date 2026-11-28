@@ -227,3 +227,16 @@ The joint uncertainty engine executed with 12 ordered state variables, four sour
 The input covariance and source records are synthetic fixtures. The engine's software capability is verified; actual sensor calibration, probe alignment, specimen dimensions/orientation and data-derived covariance remain unmeasured. Therefore, this result does not constitute a physical uncertainty budget.
 
 The full Python CI [#46165007380](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007380) passed 225 tests on the assessed commit. The software hard-gate ceiling is now 94/100; the clean-install, target-machine resource and learning/auditor gates remain open. The weighted score remains unassigned.
+
+
+## 13. Clean-install end-to-end reproducibility gate
+
+**Workflow:** [clean-install-end-to-end #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772)  
+**Commit:** `c6feeff6047da5d2b3e592ba8038b77621ec302b`  
+**Artifact:** ID `15270889239`; ZIP SHA-256 `e96aab039e0d44ad6c5c6bcf43e0f9992c862fe1af9079ab7dbdc6b9511c5394`.
+
+The workflow created a new virtual environment, installed the package without relying on an editable development install, confirmed the `mithalbach` console entrypoint, ran `halbach-validate` and `halbach-evaluate` against repository example configurations, then generated a Markdown report and SHA-256 manifest. All steps passed. The artifact was downloaded and inspected; it contains preflight, evaluation, report and manifest files with recorded hashes.
+
+The run exposed and repaired a packaging defect: `pyproject.toml` did not declare the documented `mithalbach` console entrypoint. The new `[project.scripts]` mapping is `mithalbach = "mithalbach.cli:main"`. The clean-install gate is **PASSED for this deterministic synthetic workflow**. It does not imply experimental data validation.
+
+The hard-gate ceiling remains 94/100 until target-machine resource measurement and the automated learning/auditor gate pass. The weighted score remains unassigned.
