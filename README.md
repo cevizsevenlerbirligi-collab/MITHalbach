@@ -178,3 +178,8 @@ All research plans, project state, acceptance criteria, learning records and ses
 ## Experimental protocol and final evidence traceability
 
 Use [docs/EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](docs/EXPERIMENTAL_MEASUREMENT_PROTOCOL.md) for specimen characterization, sensor setup, coordinate registration, background controls, repeated measurements, uncertainty budgets, A/B split discipline, multi-magnet measurements and physical Halbach validation. Use [docs/CLAIM_EVIDENCE_LEDGER_TEMPLATE.md](docs/CLAIM_EVIDENCE_LEDGER_TEMPLATE.md) to link each scientific claim to exact data hashes, code revisions, tests, solver outputs and experiment records.
+
+
+## Virtual-lab completion audit
+
+The latest static completion audit and its evidence boundaries are recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md](docs/VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md). Optimization behavior and limitations are documented in [OPTIMIZATION_ROBUSTNESS.md](docs/OPTIMIZATION_ROBUSTNESS.md).
