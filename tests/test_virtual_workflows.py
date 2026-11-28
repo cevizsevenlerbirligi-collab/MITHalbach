@@ -88,6 +88,29 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertEqual(result["evidence_status"], "SIMULATED_HALBACH_METRICS")
         self.assertIsNotNone(result["target_gradient_metrics"])
 
+
+    def test_halbach_robust_optimization_workflow(self):
+        config = self._write_json("robust-optimization.json", {
+            "rings": [self.ring],
+            "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            "optimizer": {
+                "robust_objective": True, "minimum_valid_fraction": 0.95,
+                "initial_step_rad": 0.1, "minimum_step_rad": 0.1,
+                "max_sweeps": 1, "target_resolution": [2, 8, 2],
+                "leakage_resolution": [2, 8, 2],
+            },
+            "robustness": {
+                "sample_count": 20, "seed": 17, "angle_sigma_rad": 0.01,
+                "target_resolution": [2, 8, 2],
+                "leakage_resolution": [2, 8, 2],
+            },
+        })
+        result = optimize_halbach_config(config, self.regions_path)
+        self.assertEqual(result["evidence_status"], "SIMULATED_ROBUST_ANGLE_OPTIMIZATION")
+        self.assertEqual(result["robustness_analysis"]["requested_samples"], 20)
+        self.assertEqual(result["robustness_analysis"]["valid_samples"], 20)
+        self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
+
     def test_halbach_optimization_workflow_with_robustness(self):
         config = self._write_json("optimization.json", {
             "rings": [self.ring],
