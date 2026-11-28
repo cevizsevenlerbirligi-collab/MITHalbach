@@ -15,7 +15,7 @@ This matrix distinguishes software checks from scientific evidence.
 | Model comparison | test_model_comparison.py, test_engine.py | Same held-out rows, descriptive metrics, conditional AIC/AICc/BIC | Universal superiority or physical truth |
 | Multi-magnet | test_multimagnet.py | Vector sum, per-magnet contributions, OBB overlap and solver choices | Mutual demagnetization or measured combined-field agreement |
 | Halbach geometry/metrics | test_halbach.py | Ring convention, multi-ring geometry, region quadrature, gradients | Optimality or physical performance of a real array |
-| Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Coordinate and multi-start search, Pareto filtering, seeded tolerance Monte Carlo | Global optimum or measured tolerance distributions |
+| Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Nominal and lower-tail robust coordinate/multi-start search, paired seeded Monte Carlo, per-metric coverage gates and Pareto filtering | Global optimum or measured tolerance distributions |
 | CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, end-to-end workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
 
 ## CI interpretation
