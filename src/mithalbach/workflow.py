@@ -15,6 +15,7 @@ from .prism_fit import fit_magnetization
 from .metrics import calculate
 from .residuals import analyze as analyze_residuals
 from .uncertainty import propagate as propagate_uncertainty
+from .model_comparison import compare as compare_prediction_arrays
 
 
 def _sha256(path: str | Path) -> str:
@@ -346,6 +347,67 @@ def transfer(data_path: str | Path, params_path: str | Path,
         "warning": "A transfer metric is interpretable only when B geometry, dimensions, orientation and measurement coordinates were independently established."
     }
 
+
+
+def compare_models(data_path: str | Path, params_a_path: str | Path,
+                   params_b_path: str | Path, magnet_id: str,
+                   split: str) -> dict:
+    """Compare two frozen model artifacts on identical held-out rows."""
+    if split not in {"validation", "test"}:
+        raise ValueError("Model comparison requires validation or test split")
+    params_a = json.loads(Path(params_a_path).read_text(encoding="utf-8"))
+    params_b = json.loads(Path(params_b_path).read_text(encoding="utf-8"))
+    model_a, model_b = params_a.get("model"), params_b.get("model")
+    allowed = {"point_dipole", "uniform_prism_exterior"}
+    if model_a not in allowed or model_b not in allowed:
+        raise ValueError("Both parameter files must contain supported field models")
+    if params_a.get("calibrated_magnet_id") != magnet_id or params_b.get("calibrated_magnet_id") != magnet_id:
+        raise ValueError("Both models must be calibrated on the same requested magnet")
+    if params_a.get("source_data_sha256") != params_b.get("source_data_sha256"):
+        raise ValueError("Model artifacts must originate from the same calibration data file")
+
+    data = load_measurements(data_path)
+    subset = select(data, magnet_id, split)
+    held_out_ids = set(subset["measurement_id"])
+    for label, artifact in (("A", params_a), ("B", params_b)):
+        overlap = held_out_ids.intersection(artifact.get("fit_measurement_ids", []))
+        if overlap:
+            raise ValueError(
+                f"Model {label} calibration IDs overlap the held-out comparison split"
+            )
+
+    def make_spec(artifact):
+        raw_dimensions = artifact.get("magnet_dimensions_m", artifact.get("dimensions_m"))
+        return {
+            "center_m": np.asarray(artifact["center_m"], dtype=float),
+            "dimensions_m": None if raw_dimensions is None else np.asarray(raw_dimensions, dtype=float),
+            "rotation_global_from_local": _rotation_matrix(
+                artifact.get("rotation_global_from_local")
+            ),
+        }
+
+    spec_a, spec_b = make_spec(params_a), make_spec(params_b)
+    predicted_a = _predict(model_a, subset["points_m"], spec_a, params_a)
+    predicted_b = _predict(model_b, subset["points_m"], spec_b, params_b)
+    result = compare_prediction_arrays(
+        subset["measurement_id"], subset["measured_B_T"],
+        predicted_a, predicted_b, model_a=model_a, model_b=model_b,
+        split=split, sigma_B_T=subset["sigma_B_T"],
+        parameter_count_a=3, parameter_count_b=3,
+    )
+    result.update({
+        "magnet_id": magnet_id,
+        "refitting_performed": False,
+        "data_file_sha256": _sha256(data_path),
+        "model_a_parameter_file_sha256": _sha256(params_a_path),
+        "model_b_parameter_file_sha256": _sha256(params_b_path),
+        "calibration_source_data_sha256": params_a["source_data_sha256"],
+        "comparison_warning": (
+            "AIC/AICc/BIC assume independent Gaussian component errors and justified supplied "
+            "standard uncertainties. Model comparison does not establish physical correctness."
+        ),
+    })
+    return result
 
 def write_json(payload: dict, path: str | Path) -> None:
     target = Path(path)
