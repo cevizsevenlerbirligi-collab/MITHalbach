@@ -11,8 +11,8 @@
 - [x] Geometry-tensor symmetry and trace-free tests.
 - [x] Magnetization linearity and rotation-covariance tests.
 - [x] Far-field dipole-limit regression test.
-- [ ] Additional stress tests near faces/edges and high aspect ratios.
-- [ ] Independent third-party implementation or FEM cross-check.
+- [x] Numerical stress-test suite: high aspect ratio, near-face exterior points, scale covariance, far-field dipole limit, inversion symmetry and invalid geometry (CI run #27 passed).
+- [ ] Independent third-party implementation or FEM cross-check (still required; current analytic/quadrature agreement shares the same surface-charge formulation).
 - [ ] Actual sensor/fixture/specimen uncertainty budget.
 - [ ] Covariance-aware fitting and prediction uncertainty.
 
