@@ -100,6 +100,63 @@ class PredictionUncertaintyTests(unittest.TestCase):
                 parameter_covariance=np.eye(2),
             )
 
+
+    def test_monte_carlo_is_seed_reproducible_with_correlated_position_covariance(self):
+        from mithalbach.uncertainty import propagate_monte_carlo
+        points = np.array([[0.1, 0.2, 0.3]])
+
+        def predictor(x, p):
+            return p[0] * x
+
+        covariance = np.array([
+            [1e-6, 2e-7, 0.0],
+            [2e-7, 2e-6, 1e-7],
+            [0.0, 1e-7, 3e-6],
+        ])
+        kwargs = dict(
+            predictor=predictor, parameters=np.array([2.0]), points_m=points,
+            parameter_covariance=np.array([[0.04]]),
+            position_covariance_m2=covariance,
+            sample_count=100, seed=31,
+        )
+        first = propagate_monte_carlo(**kwargs)
+        second = propagate_monte_carlo(**kwargs)
+        self.assertEqual(first["field_mean_T"], second["field_mean_T"])
+        self.assertEqual(first["field_covariance_T2"], second["field_covariance_T2"])
+        self.assertEqual(first["valid_samples"], 100)
+
+    def test_monte_carlo_counts_invalid_samples(self):
+        from mithalbach.uncertainty import propagate_monte_carlo
+
+        def predictor(x, p):
+            if p[0] < 0:
+                raise ValueError("synthetic invalid state")
+            return np.tile(p, (len(x), 1))
+
+        result = propagate_monte_carlo(
+            predictor, np.array([0.0]), np.ones((1, 3)),
+            parameter_covariance=np.array([[1.0]]),
+            sample_count=100, seed=5, minimum_valid_fraction=0.95,
+        )
+        self.assertGreater(result["invalid_samples"], 0)
+        self.assertEqual(
+            result["valid_samples"] + result["invalid_samples"], 100
+        )
+        self.assertEqual(
+            result["evidence_status"], "INSUFFICIENT_VALID_MONTE_CARLO_SAMPLES"
+        )
+
+    def test_monte_carlo_requires_covariance_source(self):
+        from mithalbach.uncertainty import propagate_monte_carlo
+
+        def predictor(x, p):
+            return np.tile(p, (len(x), 1))
+
+        with self.assertRaises(ValueError):
+            propagate_monte_carlo(
+                predictor, np.ones(3), np.ones((1, 3)), sample_count=10
+            )
+
     def test_missing_all_covariance_sources_rejected(self):
         def predictor(x, p):
             return np.tile(p, (len(x), 1))
