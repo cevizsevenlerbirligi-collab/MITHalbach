@@ -74,6 +74,23 @@ class ExternalFemRunnerTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.run_case(gmsh_command="definitely-not-a-real-gmsh-binary")
 
+    def test_mesh_cannot_overwrite_input(self):
+        with self.assertRaises(ValueError):
+            self.run_case(mesh_file="cube.geo")
+
+    def test_duplicate_expected_outputs_rejected(self):
+        with self.assertRaises(ValueError):
+            self.run_case(expected_outputs=["field.pos", "field.pos"])
+
+    def test_expected_output_cannot_overwrite_manifest(self):
+        with self.assertRaises(ValueError):
+            self.run_case(expected_outputs=["fem_run_manifest.json"])
+
+    def test_input_cannot_overwrite_runner_logs(self):
+        (self.root / "gmsh.stdout.log").write_text("collision", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.run_case(geometry_file="gmsh.stdout.log")
+
     def test_invalid_timeout_rejected(self):
         with self.assertRaises(ValueError):
             self.run_case(timeout_seconds=0)

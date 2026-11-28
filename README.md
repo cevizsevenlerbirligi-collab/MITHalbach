@@ -102,7 +102,7 @@ A workload estimate can be generated from Python:
 \`\`\`python
 from mithalbach.resources import host_profile, plan_workload
 
-print(host_profile(total_ram_gib=8, cpu_cores=8)
+print(host_profile(total_ram_gib=8, cpu_cores=8))
 plan = plan_workload(
     "surface_quadrature",
     point_count=2048,
@@ -122,7 +122,7 @@ CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2
 
 ## 3D FEM status
 
-A genuine third-party 3D FEM backend is not yet integrated. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
+An external Gmsh/GetDP process runner is implemented, but automatic model-deck generation, FEM field parsing and a real mesh-refinement benchmark are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
 
 ## Scientific limitations
 

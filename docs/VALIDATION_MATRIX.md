@@ -18,6 +18,8 @@ This matrix distinguishes software checks from scientific evidence.
 | Halbach geometry/metrics | test_halbach.py, test_virtual_workflows.py, test_gradient_plot.py, test_design_constraints.py | Ring convention, multi-ring geometry, region quadrature, pointwise gradients, SVG maps and hard design preflight gates | Optimality or physical performance of a real array |
 | Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Nominal coordinate and differential-evolution search, lower-tail robust search, paired seeded Monte Carlo, full cross-magnet/cross-variable covariance, matched baseline comparison and multi-resolution stability checks | Global optimum or measured tolerance distributions |
 | CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, end-to-end workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
+| Resource planning and batching | test_resources.py | Heuristic workload estimates, batch invariance and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
+| External FEM orchestration | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard and artifact hashes | A real GetDP solve, mesh convergence, FEM field correctness or physical validation |
 
 ## CI interpretation
 

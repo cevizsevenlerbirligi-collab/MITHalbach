@@ -13,6 +13,8 @@ Raw inputs + metadata + SHA-256
 Single-magnet field solvers
 (dipole / analytic prism / surface quadrature / volume integral)
               |
+              +---- optional external Gmsh mesh + GetDP FEM checkpoint
+              |
               v
 Calibration + identifiability + frozen parameter artifact
               |
@@ -58,7 +60,7 @@ Required:
 - analytic/surface/volume cross-checks;
 - explicit exterior/surface limitations.
 
-Failure consequence: do not trust calibration, residual diagnostics or any array optimization built on the affected solver.
+Failure consequence: do not trust calibration, residual diagnostics or any array optimization built on the affected solver. FEM process completion alone is not a passed numerical or physical gate.
 
 ### Gate B: calibration and identifiability
 Required:
@@ -107,6 +109,16 @@ Required:
 
 Failure consequence: no unique "best" geometry claim. Report trade-offs and assumptions.
 
+### Gate G: independent FEM numerical cross-check
+Required:
+- actual 3D Gmsh mesh and GetDP solve;
+- documented permanent-magnet constitutive law and boundary conditions;
+- at least three mesh levels and domain-size sensitivity;
+- B-vector export at the exact analytic comparison coordinates;
+- FEM-versus-analytic cuboid benchmark within a predeclared numerical tolerance.
+
+Failure consequence: keep FEM marked unavailable/inconclusive; do not substitute another solver or label a process-only run as FEM validation.
+
 ## Failure propagation rules
 
 - Missing uncertainty never becomes zero uncertainty.
@@ -118,6 +130,7 @@ Failure consequence: no unique "best" geometry claim. Report trade-offs and assu
 - Agreement between numerical solvers does not establish the uniform-magnetization assumption.
 - A hash establishes file identity, not measurement truth.
 - A successful CI run establishes tested software behavior only.
+- A mocked Gmsh/GetDP process test establishes runner behavior only, not that either external solver produced a physical solution.
 
 ## Evidence vocabulary
 

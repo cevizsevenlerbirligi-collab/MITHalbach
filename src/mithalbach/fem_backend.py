@@ -103,6 +103,16 @@ def run_getdp_case(case_directory, geometry_file, model_file,
     geometry = _safe_relative_file(root, geometry_file, "geometry_file")
     model = _safe_relative_file(root, model_file, "model_file")
     mesh = _safe_relative_file(root, mesh_file, "mesh_file")
+    reserved_paths = {
+        root / "gmsh.stdout.log", root / "gmsh.stderr.log",
+        root / "getdp.stdout.log", root / "getdp.stderr.log",
+        root / "fem_run_manifest.json",
+    }
+    input_paths = {geometry, model, mesh}
+    if len(input_paths) != 3:
+        raise ValueError("geometry_file, model_file and mesh_file must be distinct")
+    if any(path in reserved_paths for path in input_paths):
+        raise ValueError("input and mesh files must not overwrite logs or the run manifest")
     if not geometry.is_file():
         raise FileNotFoundError(geometry)
     if not model.is_file():
@@ -116,6 +126,12 @@ def run_getdp_case(case_directory, geometry_file, model_file,
     output_paths = [
         _safe_relative_file(root, name, "expected output") for name in expected_outputs
     ]
+    if len(set(output_paths)) != len(output_paths):
+        raise ValueError("expected_outputs must not contain duplicate paths")
+    if any(path in input_paths or path in reserved_paths for path in output_paths):
+        raise ValueError("expected_outputs must not overwrite inputs, mesh, logs or manifest")
+    if mesh in reserved_paths:
+        raise ValueError("mesh_file must not overwrite a log or the run manifest")
     timeout = float(timeout_seconds)
     mesh_limit = float(max_mesh_size_mb)
     if not (timeout > 0 and timeout < float("inf")):
@@ -126,6 +142,8 @@ def run_getdp_case(case_directory, geometry_file, model_file,
     gmsh = _command_prefix(gmsh_command, "Gmsh")
     getdp = _command_prefix(getdp_command, "GetDP")
     mesh.parent.mkdir(parents=True, exist_ok=True)
+    for output_path in output_paths:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
     gmsh_args = gmsh + [
         str(geometry.relative_to(root)), "-3", "-format", "msh4",
         "-o", str(mesh.relative_to(root)),
@@ -187,6 +205,13 @@ def run_getdp_case(case_directory, geometry_file, model_file,
         ],
         "commands": {"gmsh": gmsh_args, "getdp": getdp_args},
         "stages": {"gmsh": gmsh_result, "getdp": getdp_result},
+        "logs": {
+            name: {"sha256": _sha256(root / name), "size_bytes": (root / name).stat().st_size}
+            for name in (
+                "gmsh.stdout.log", "gmsh.stderr.log",
+                "getdp.stdout.log", "getdp.stderr.log",
+            )
+        },
         "limitations": [
             "This manifest proves external process completion and file identity only.",
             "It does not prove mesh convergence, physical correctness or agreement with measurements.",
