@@ -89,7 +89,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(fitted["evidence_status"], "FITTED")
         self.assertEqual(len(fitted["fit_measurement_ids"]), 20)
 
-        validation = evaluate(self.data_path, self.params_path, "A", "validation")
+        validation = evaluate(
+            self.data_path, self.params_path, "A", "validation",
+            distance_bin_edges_m=[0.0, 0.1, 0.5],
+        )
+        self.assertEqual(len(validation["residual_analysis"]["records"]), 10)
+        self.assertIsNotNone(validation["residual_analysis"]["distance_analysis"])
         self.assertFalse(validation["refitting_performed"])
         self.assertLess(validation["metrics"]["vector_rmse_T"], 1e-12)
 
