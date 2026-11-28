@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -133,12 +134,16 @@ def run_case(
     integration_extension = "not_required_for_linear_elements"
     if element_order == 2:
         library_text = library_copy.read_text(encoding="utf-8")
-        tetra_rule = "{ GeoElement Tetrahedron; NumberOfPoints 15; }"
-        quadratic_rule = tetra_rule + "\n          { GeoElement Tetrahedron2; NumberOfPoints 15; }"
-        if library_text.count(tetra_rule) != 1 or "GeoElement Tetrahedron2" in library_text:
+        if "GeoElement Tetrahedron2" in library_text or "GeoElement Triangle2" in library_text:
+            raise RuntimeError("Quadratic integration rules already exist; refusing duplicate patch")
+        tetra_pattern = re.compile(r"(\\{\\s*GeoElement Tetrahedron;\\s*NumberOfPoints\\s+\\d+;\\s*\\})")
+        triangle_pattern = re.compile(r"(\\{\\s*GeoElement Triangle;\\s*NumberOfPoints\\s+\\d+;\\s*\\})")
+        if len(tetra_pattern.findall(library_text)) != 1 or len(triangle_pattern.findall(library_text)) != 1:
             raise RuntimeError("Unexpected official GetDP integration template; refusing unsafe patch")
-        library_copy.write_text(library_text.replace(tetra_rule, quadratic_rule), encoding="utf-8")
-        integration_extension = "added official 15-point Gauss rule for Tetrahedron2 to case-local library copy"
+        library_text = tetra_pattern.sub(r"\\1\\n          { GeoElement Tetrahedron2; NumberOfPoints 15; }", library_text, count=1)
+        library_text = triangle_pattern.sub(r"\\1\\n          { GeoElement Triangle2; NumberOfPoints 6; }", library_text, count=1)
+        library_copy.write_text(library_text, encoding="utf-8")
+        integration_extension = "added 6-point Triangle2 and 15-point Tetrahedron2 Gauss rules to case-local library copy"
 
     model = write_cuboid_getdp_case(
         case,
@@ -282,7 +287,7 @@ def main() -> int:
         "official_getdp_library": {
             "source_path": str(library),
             "source_sha256": sha256(library),
-            "runtime_extension": "case-local Tetrahedron2 Gauss rule with 15 points",
+            "runtime_extension": "case-local Triangle2 6-point and Tetrahedron2 15-point Gauss rules",
         },
         "fixed_physics": {
             "dimensions_m": list(DIMENSIONS_M),
