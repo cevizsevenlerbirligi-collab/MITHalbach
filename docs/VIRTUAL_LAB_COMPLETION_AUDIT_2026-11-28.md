@@ -176,3 +176,28 @@ Corrective commits:
 - `3cedc3a`: record the failure, artifact evidence and root-cause analysis in [LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md).
 
 The corrected rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) confirms magnet volume tag 1 and air volume tag 2, but GetDP still returned zero exterior B. Diagnostic artifact [#46161175889](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161175889) showed the immediate cause: the topology-based boundary subtraction assigned the Dirichlet physical group to all 12 surfaces, including the magnet-air interface. `hc.pos` was non-zero and `b.pos` showed 1.2 T inside the magnet, but `phi.pos` and air B were approximately zero because the magnet interface was also pinned to phi=0. The generator now uses the six external air-box face queries with the OCC-safe tolerance, and the smoke validator requires exactly six positive outer-boundary surfaces. Successful actual run [#46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207) used Gmsh 4.14.0 and GetDP 3.5.0, passed physical-group validation, and parsed three finite non-zero exterior B vectors. Mesh SHA-256: `96efa4d40b86830fac22f5b5766562914ef819a0efe3f54ca741b063ab57df47`; official GetDP library SHA-256: `a23ad8ddf888c0c1728b7a369c8b8e2f92a0de2aaca6dd10ba19b5f77b61d639`. The actual FEM execution smoke gate is **PASSED**. The first quadratic three-level study [#46162684988](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162684988) also passed the independent analytic prism comparison (1.4816% maximum vector error against a 10% limit) and air-domain sensitivity (1.6753% against a 2% limit), but finest adjacent mesh change was 4.6585%, above the 3% convergence limit. A fourth ultra-fine level has been added; the mesh-convergence gate remains **NOT PASSED** until it passes.
+
+
+## 10. Four-level FEM convergence gate: post-audit evidence update
+
+**Assessed commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
+**Workflow:** [fem-refinement-and-analytic-check #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215)  
+**Artifact:** `mithalbach-fem-refinement`, ID `15271030830`, downloaded and inspected.  
+**Artifact ZIP SHA-256:** `ed80f0af9f9a0d33dea12cbbbdcdb33650c797d71cb25637a518544a84e8b521`
+
+The artifact contains four actual Gmsh/GetDP P2 solves (coarse, medium, fine, ultra-fine) plus a separate larger-air-domain solve. Each level has a mesh, exact-point parsed B samples, solver logs, input/output hashes and a run manifest. The exact sample coordinates and physical inputs are held fixed across the refinement ladder.
+
+| Criterion | Measured result | Preregistered limit | Status |
+|---|---:|---:|---|
+| Finest adjacent mesh relative vector change | 1.6513% | < 3.0% | PASS |
+| Finest adjacent mesh absolute vector change | 2.1903e-4 T | evaluator's absolute-plus-relative rule | PASS |
+| Maximum analytic prism vector error | 0.5828% | < 10.0% | PASS |
+| Air-domain sensitivity, 0.30 m to 0.35 m padding | 1.0546% | < 2.0% | PASS |
+
+The four-level FEM convergence gate and aggregate FEM refinement gate are **PASSED** for the single, axis-aligned 10 mm cuboid case with P2 tetrahedra, prescribed uniform remanence 1.2 T, relative permeability 1.0, a linear recoil-line material law and the recorded finite-air-box boundary. This result is not experimental validation and does not yet generalize to rotated magnets, other material parameters, multiple magnets or Halbach arrays.
+
+The ultra-fine GetDP solve took 258.98 s and generated a 35.05 MB mesh on a hosted runner. Peak RAM was not recorded; target-laptop runtime and memory remain unmeasured. The Python CI run [#46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193) passed 219 tests in 22.446 s on Python 3.12. The real FEM smoke workflow [#46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207) also passed.
+
+**Gate update:** the prior 79/100 hard cap is lifted because both the actual FEM and FEM convergence gates now pass. The next cap is 89/100 until the independent numerical-method and uncertainty gates pass. A weighted completion score remains unassigned until all domain checks are scored; 89 is only the current ceiling, not the measured completion percentage.
+
+The earlier static-audit statements in sections 1-9 describe the state at their respective audit times. This section is the later execution-evidence update and supersedes only the FEM statuses it explicitly updates.
