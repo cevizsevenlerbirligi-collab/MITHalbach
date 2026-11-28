@@ -104,3 +104,17 @@ A few dozen samples are useful for software smoke tests only. Use at least hundr
 Set `optimizer.method` to `differential_evolution` to use a seeded differential-evolution population search instead of coordinate descent. The implementation uses periodic angle wrapping and the DE/rand/1/bin mutation/crossover scheme. Configure `population_size`, `generations`, `mutation_factor`, `crossover_probability` and `seed`.
 
 This is a broad global-search heuristic, not a proof of global optimality. Repeat with independent seeds and compare finalists. Use coarse region quadrature during broad search, then re-evaluate the finalists at higher spatial and solver resolution. Differential evolution currently supports the nominal objective; lower-tail robust-objective optimization uses the coordinate-search implementation. A conventional post-search robustness study can still be enabled through the `robustness` block.
+
+## Joint cross-magnet / cross-variable tolerance covariance
+
+For systems where assembly errors are correlated across magnets and physical variables, `robustness_analysis` accepts a full `joint_tolerance_covariance`. For N magnets its shape must be `(11N, 11N)`. The per-magnet variable order is:
+
+1. center displacement x, y, z (metres);
+2. relative dimension deviations x, y, z (dimensionless);
+3. mechanical orientation rotation-vector x, y, z (radians);
+4. magnetization azimuth deviation (radians);
+5. relative magnetization-magnitude deviation (dimensionless).
+
+Off-diagonal terms can represent correlations both within a magnet and across different magnets. The matrix must be finite, symmetric and positive semidefinite. When this full covariance is supplied, all scalar tolerance sigmas and `position_covariance_m2` must remain zero/omitted to avoid ambiguous double counting.
+
+The covariance is an assumed joint Gaussian model. It must be estimated from actual assembly/manufacturing measurements before being treated as a realistic tolerance model. The current implementation does not infer a covariance matrix from data.
