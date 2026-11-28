@@ -220,6 +220,7 @@ def main() -> int:
         ("coarse", 0.0050, 0.0300, 0.0100),
         ("medium", 0.0025, 0.0300, 0.0050),
         ("fine", 0.00125, 0.0300, 0.0025),
+        ("ultra_fine", 0.00075, 0.0300, 0.0015),
     ]
     levels = [
         run_case(root, name, h_mag, h_air, PADDING_M, h_near, 2, gmsh, getdp, library)
