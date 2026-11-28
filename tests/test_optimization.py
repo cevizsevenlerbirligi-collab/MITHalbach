@@ -5,7 +5,8 @@ import numpy as np
 from mithalbach.halbach import generate_ring
 from mithalbach.optimization import (optimize_angles, multi_start_optimize, pareto_front,
                                      robustness_analysis, optimize_robust_angles,
-                                     differential_evolution_optimize, compare_design_metrics)
+                                     differential_evolution_optimize, compare_design_metrics,
+                                     verify_resolution_stability)
 
 
 class HalbachOptimizationTests(unittest.TestCase):
@@ -25,6 +26,28 @@ class HalbachOptimizationTests(unittest.TestCase):
             "z_min_m": -0.004, "z_max_m": 0.004,
         }
 
+
+
+    def test_resolution_stability_verifies_both_designs(self):
+        result = verify_resolution_stability(
+            self.ring_specs, self.angles, self.angles,
+            self.target, self.leakage,
+            resolution_ladder=[(2, 8, 2), (3, 12, 3)],
+            relative_tolerance=0.05,
+        )
+        self.assertEqual(result["evidence_status"], "SIMULATED_RESOLUTION_STABILITY_CHECK")
+        self.assertEqual(len(result["results"]), 2)
+        self.assertEqual(len(result["adjacent_resolution_changes"]), 1)
+        self.assertIn("integrated_focus_ratio_eta",
+                      result["adjacent_resolution_changes"][0]["candidate"])
+
+    def test_resolution_ladder_must_increase_all_axes(self):
+        with self.assertRaises(ValueError):
+            verify_resolution_stability(
+                self.ring_specs, self.angles, self.angles,
+                self.target, self.leakage,
+                resolution_ladder=[(2, 8, 2), (3, 8, 3)],
+            )
 
     def test_matched_baseline_comparison_is_neutral_for_identical_angles(self):
         result = compare_design_metrics(
