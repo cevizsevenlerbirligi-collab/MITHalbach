@@ -19,6 +19,7 @@ from .uncertainty import (propagate as propagate_uncertainty,
 from .model_comparison import compare as compare_prediction_arrays
 from .multimagnet import field_contributions
 from .halbach import generate_ring, generate_system, evaluate_regions
+from .design_constraints import validate_halbach_design
 from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
                            optimize_robust_angles, multi_start_robust_optimize,
                            differential_evolution_optimize)
@@ -473,6 +474,10 @@ def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
     if not isinstance(config, dict) or "rings" not in config:
         raise ValueError("Halbach configuration must contain a rings list")
     regions = _load_halbach_regions(regions_path)
+    design_preflight = validate_halbach_design(
+        config["rings"], regions["target_region"], regions["leakage_region"],
+        target_resolution=target_resolution, leakage_resolution=leakage_resolution,
+    )
     magnets = generate_system(config["rings"])
     result = evaluate_regions(
         magnets, regions["target_region"], regions["leakage_region"],
@@ -480,6 +485,7 @@ def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
         leakage_resolution=leakage_resolution, gradient_step_m=gradient_step_m,
     )
     result.update({
+        "design_preflight": design_preflight,
         "config_sha256": _sha256(config_path),
         "regions_sha256": _sha256(regions_path),
         "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
@@ -505,6 +511,11 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             item["magnetization_angle_from_radial_rad"] for item in generated
         )
     settings = config.get("optimizer", {})
+    design_preflight = validate_halbach_design(
+        ring_specs, regions["target_region"], regions["leakage_region"],
+        target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
+        leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
+    )
     robust_mode = bool(settings.get("robust_objective", False))
     robustness_settings = config.get("robustness")
     if robust_mode and robustness_settings is None:
@@ -582,6 +593,7 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         offset += count
     return {
         **optimized,
+        "design_preflight": design_preflight,
         "optimized_angles_by_ring": angle_map,
         "robustness_analysis": robustness,
         "solver": solver,
