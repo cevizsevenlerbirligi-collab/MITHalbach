@@ -7,9 +7,11 @@ arbitrary solver executables, or remote bind addresses.
 from __future__ import annotations
 
 import json
+import os
 import queue
 import re
 import threading
+import tempfile
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -196,8 +198,7 @@ class LocalPlatformHTTPServer(HTTPServer):
                     results_root = RESULTS_DIR.resolve()
                     if not results_root.is_relative_to(ROOT.resolve()):
                         raise ValueError("Platform result directory escaped the repository")
-                    result_path = results_root / f"{job_id}.json"
-                    write_json(result, result_path)
+                    result_path = _write_result_atomically(result, job_id, results_root)
                     with self.jobs_lock:
                         self.jobs[job_id].update(
                             status="completed", result=result,
@@ -211,6 +212,29 @@ class LocalPlatformHTTPServer(HTTPServer):
                         )
             finally:
                 self.job_queue.task_done()
+
+
+def _write_result_atomically(payload: dict[str, Any], job_id: str, root: Path) -> Path:
+    """Write a result through an exclusive temporary file and atomic replacement."""
+    target = root / f"{job_id}.json"
+    serialized = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{job_id}-", suffix=".tmp", dir=root
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(serialized)
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Replacing a pre-created symlink replaces the link itself, not its target.
+        os.replace(temporary, target)
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        finally:
+            raise
+    return target
 
 
 def _sha256_file(path: Path) -> str:
