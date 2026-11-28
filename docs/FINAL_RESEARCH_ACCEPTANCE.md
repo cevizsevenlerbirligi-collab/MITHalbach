@@ -86,6 +86,8 @@ Required evidence:
 - Spatially representative measurement design for the domain covered by claims.
 - Parameter definitions, units, bounds and physical meaning.
 - Calibration uses calibration rows only.
+- Frozen parameter artifacts record calibrated specimen identity and the exact calibration measurement IDs.
+- The evaluation workflow must reject a requested specimen ID that differs from the artifact's calibrated specimen ID.
 - Rank, singular values, condition number and parameter correlations reported.
 - Residual structure inspected, not only aggregate RMSE.
 - Parameter uncertainty assumptions disclosed.
@@ -98,6 +100,8 @@ Acceptance: fitted parameters are identifiable enough for their intended interpr
 Required evidence:
 - Frozen A parameters.
 - Validation/test observations never used for fitting, feature selection or threshold tuning.
+- Calibration fit measurement IDs must be disjoint from held-out measurement IDs; the executable workflow must enforce this, not merely document it.
+- CSV ingestion rejects duplicate or ambiguous header names so a measurement column cannot be silently shadowed.
 - Vector residuals, component bias, magnitude error, spatial residual maps and distance dependence.
 - Measurement and prediction uncertainty treated consistently.
 - Repeated measurement variability and instrument uncertainty included.
@@ -166,7 +170,9 @@ Acceptance: measured design metrics and spatial field map satisfy the preregiste
 ## 12. Gate J: reproducibility and software integrity
 
 - Clean environment installation from documented instructions.
-- Full test suite with captured output and versions.
+- Full test suite with captured output and versions on the supported operating systems; hosted runners are not substitutes for the target laptop.
+- Dependency vulnerability audit, static security scan and documented local-service threat model; explicitly state scanner and penetration-test limits.
+- Target-machine runtime and peak-memory measurement on the actual laptop; hosted CI timing is not accepted as target-hardware evidence.
 - End-to-end workflow from immutable raw inputs to report and manifest.
 - All outputs traceable to code revision, configuration and input hashes.
 - No stale artifacts accepted as current output.
