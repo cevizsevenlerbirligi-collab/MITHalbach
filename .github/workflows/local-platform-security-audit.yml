@@ -29,7 +29,7 @@ jobs:
           python -m pip install .
           python -m pip install pip-audit bandit
       - name: Audit installed Python dependencies
-        run: python -m pip_audit --strict
+        run: pip-audit --strict
       - name: Static security scan of local HTTP boundary
         run: bandit -q -r src/mithalbach/local_platform.py -ll
       - name: Run complete test suite
