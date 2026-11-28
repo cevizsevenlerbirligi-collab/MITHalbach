@@ -40,6 +40,24 @@ class JointUncertaintyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "positive semidefinite"):
             validate_joint_spec(spec)
 
+    def test_rejects_asymmetry_hidden_by_unrelated_large_variance(self):
+        spec = make_spec()
+        spec["covariance"] = [[1.0e12, 0.1], [0.2, 1.0]]
+        with self.assertRaisesRegex(ValueError, "symmetric"):
+            validate_joint_spec(spec)
+
+    def test_rejects_negative_variance_hidden_by_unrelated_large_variance(self):
+        spec = make_spec()
+        spec["covariance"] = [[1.0e12, 0.0], [0.0, -0.25]]
+        with self.assertRaisesRegex(ValueError, "diagonal cannot be negative"):
+            validate_joint_spec(spec)
+
+    def test_rejects_zero_variance_cross_covariance_at_mixed_scales(self):
+        spec = make_spec()
+        spec["covariance"] = [[1.0e12, 1.0e-4], [1.0e-4, 0.0]]
+        with self.assertRaisesRegex(ValueError, "zero-variance"):
+            validate_joint_spec(spec)
+
     def test_rejects_unknown_source_and_duplicate_variable(self):
         spec = make_spec()
         spec["variables"][0]["source_id"] = "missing"
