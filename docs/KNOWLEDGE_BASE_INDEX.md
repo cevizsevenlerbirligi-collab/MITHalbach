@@ -1,0 +1,58 @@
+# MITHalbach Cumulative Knowledge Base
+
+This index is the entry point for accumulated, reviewable project knowledge. It is Markdown-only. Knowledge is retained through version-controlled documents, tests, immutable data and reproducible records, not by assuming an AI model permanently changes its internal weights.
+
+## Start here
+
+| Document | Purpose |
+|---|---|
+| [README.md](../README.md) | Project entry point, installation and workflows |
+| [PROJECT_STATE.md](PROJECT_STATE.md) | Current implemented, missing and unvalidated structures |
+| [ROADMAP.md](ROADMAP.md) | Ordered development phases |
+| [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | What tests establish and do not establish |
+| [VIRTUAL_LAB_ARCHITECTURE.md](VIRTUAL_LAB_ARCHITECTURE.md) | Dependencies and scientific gates |
+| [FINAL_RESEARCH_ACCEPTANCE.md](FINAL_RESEARCH_ACCEPTANCE.md) | Mandatory completion and final-proof criteria |
+| [AGENT_EXECUTION_CONTRACT.md](AGENT_EXECUTION_CONTRACT.md) | Rules for bounded agent-led development |
+| [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) | Reproduce, diagnose, repair, test and learn cycle |
+| [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md) | Reusable failure and learning record |
+
+## Scientific knowledge
+
+- [FEM_BACKEND_PLAN.md](FEM_BACKEND_PLAN.md): Gmsh/GetDP design, execution boundary and required real-solver checks.
+- [UNCERTAINTY_ENGINE.md](UNCERTAINTY_ENGINE.md): implemented uncertainty propagation and known covariance limitations.
+- [NUMERICAL_STRESS_TESTS.md](NUMERICAL_STRESS_TESTS.md): numerical stress-test families and evidence limits.
+- [SOLVER_CROSSCHECK.md](SOLVER_CROSSCHECK.md): comparisons between analytical and numerical cuboid formulations.
+- [MULTI_MAGNET_ENGINE.md](MULTI_MAGNET_ENGINE.md): multi-magnet field superposition and assumptions.
+- [HALBACH_GEOMETRY.md](HALBACH_GEOMETRY.md): angle convention, geometry and field metrics.
+- [OPTIMIZATION_ROBUSTNESS.md](OPTIMIZATION_ROBUSTNESS.md): optimization and tolerance robustness.
+- [REPRODUCIBILITY_REPORTING.md](REPRODUCIBILITY_REPORTING.md): reports, manifests and provenance.
+
+## Cumulative learning protocol
+
+1. Preserve the original observation and exact reproducer.
+2. Record code revision, environment, input hashes and command.
+3. Classify the issue and test competing hypotheses.
+4. Record a confirmed cause or explicitly mark it inconclusive.
+5. Add a regression test and an adversarial neighbor case.
+6. Independently verify the correction.
+7. Update the relevant technical document and project state.
+8. Link the learning record to the issue, test and commit.
+
+Do not overwrite old records when later evidence changes a conclusion. Add a superseding record and explain what changed.
+
+## Knowledge quality labels
+
+- CONFIRMED: directly supported by reproducible test, source, solver output or measurement.
+- SUPPORTED: multiple pieces of evidence support it, but material uncertainty remains.
+- HYPOTHESIS: plausible explanation not yet discriminated experimentally or numerically.
+- ASSUMPTION: chosen input or modeling premise, not independently established.
+- UNKNOWN: insufficient evidence.
+- SUPERSEDED: replaced by later evidence; preserve historical record and link replacement.
+
+## Research claim ledger
+
+For each important claim, maintain the exact claim, scope and operating domain, evidence label, source revision, input/configuration hashes, test/experiment record, uncertainty and shared assumptions, reviewer, date and superseding evidence.
+
+## Review cadence
+
+At the beginning of each development session, read this index, project state, roadmap, validation matrix and latest learning records. At the end, update only claims whose evidence actually changed.
