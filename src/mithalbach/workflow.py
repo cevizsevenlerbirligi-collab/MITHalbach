@@ -591,9 +591,17 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             for index, angle in enumerate(ring_angles)
         }
         offset += count
+    design_comparison = compare_design_metrics(
+        ring_specs, initial_angles, optimized["best_angles_rad"],
+        regions["target_region"], regions["leakage_region"],
+        solver=solver, order=order,
+        target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
+        leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
+    )
     return {
         **optimized,
         "design_preflight": design_preflight,
+        "baseline_design_comparison": design_comparison,
         "optimized_angles_by_ring": angle_map,
         "robustness_analysis": robustness,
         "solver": solver,
