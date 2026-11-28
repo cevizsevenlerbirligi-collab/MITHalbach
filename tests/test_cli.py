@@ -8,6 +8,15 @@ from mithalbach.cli import build_parser, _spatial_edges
 class CliParserTests(unittest.TestCase):
 
 
+
+    def test_halbach_validate_command(self):
+        args = build_parser().parse_args([
+            "halbach-validate", "--config", "array.json", "--regions", "regions.json",
+            "--n-r", "3", "--n-phi", "12", "--n-z", "3", "--out", "preflight.json",
+        ])
+        self.assertEqual(args.command, "halbach-validate")
+        self.assertEqual((args.n_r, args.n_phi, args.n_z), (3, 12, 3))
+
     def test_plot_gradients_command(self):
         args = build_parser().parse_args([
             "plot-gradients", "--input", "h.json", "--out", "gradient.svg",
