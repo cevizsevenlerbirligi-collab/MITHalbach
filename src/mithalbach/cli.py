@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .workflow import calibrate, compare_models, evaluate, transfer, write_json
+from .workflow import (calibrate, compare_models, evaluate, transfer, write_json,
+                       evaluate_array_config, evaluate_halbach_config,
+                       optimize_halbach_config)
 from .reporting import generate_report
 
 
@@ -60,6 +62,32 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--spatial-bin-edges-x-m", nargs="+", type=float)
     tr.add_argument("--spatial-bin-edges-y-m", nargs="+", type=float)
     tr.add_argument("--spatial-bin-edges-z-m", nargs="+", type=float)
+
+    array_field = commands.add_parser("array-field", help="Predict fields from a multi-magnet JSON system")
+    array_field.add_argument("--config", required=True)
+    array_field.add_argument("--points-csv", required=True)
+    array_field.add_argument("--solver", choices=("analytic", "surface_quadrature", "volume_integral"), default="analytic")
+    array_field.add_argument("--order", type=int, default=16)
+    array_field.add_argument("--out", required=True)
+
+    halbach_eval = commands.add_parser("halbach-evaluate", help="Evaluate target/leakage regions for a Halbach system")
+    halbach_eval.add_argument("--config", required=True)
+    halbach_eval.add_argument("--regions", required=True)
+    halbach_eval.add_argument("--solver", choices=("analytic", "surface_quadrature", "volume_integral"), default="analytic")
+    halbach_eval.add_argument("--order", type=int, default=16)
+    halbach_eval.add_argument("--n-r", type=int, default=8)
+    halbach_eval.add_argument("--n-phi", type=int, default=32)
+    halbach_eval.add_argument("--n-z", type=int, default=8)
+    halbach_eval.add_argument("--gradient-step-m", type=float)
+    halbach_eval.add_argument("--out", required=True)
+
+    halbach_opt = commands.add_parser("halbach-optimize", help="Optimize variable-angle Halbach rings")
+    halbach_opt.add_argument("--config", required=True)
+    halbach_opt.add_argument("--regions", required=True)
+    halbach_opt.add_argument("--solver", choices=("analytic", "surface_quadrature", "volume_integral"), default="analytic")
+    halbach_opt.add_argument("--order", type=int, default=16)
+    halbach_opt.add_argument("--out", required=True)
+
     return parser
 
 
@@ -84,7 +112,18 @@ def main(argv: list[str] | None = None) -> int:
             print("Wrote " + result["manifest_path"])
             print("Evidence status: " + result["evidence_status"])
             return 0
-        if args.command == "fit":
+        if args.command == "array-field":
+            result = evaluate_array_config(args.config, args.points_csv, args.solver, args.order)
+        elif args.command == "halbach-evaluate":
+            resolution = (args.n_r, args.n_phi, args.n_z)
+            result = evaluate_halbach_config(
+                args.config, args.regions, args.solver, args.order,
+                target_resolution=resolution, leakage_resolution=resolution,
+                gradient_step_m=args.gradient_step_m,
+            )
+        elif args.command == "halbach-optimize":
+            result = optimize_halbach_config(args.config, args.regions, args.solver, args.order)
+        elif args.command == "fit":
             result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,
