@@ -20,7 +20,8 @@ from .model_comparison import compare as compare_prediction_arrays
 from .multimagnet import field_contributions
 from .halbach import generate_ring, generate_system, evaluate_regions
 from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
-                           optimize_robust_angles, multi_start_robust_optimize)
+                           optimize_robust_angles, multi_start_robust_optimize,
+                           differential_evolution_optimize)
 
 
 def _sha256(path: str | Path) -> str:
@@ -509,7 +510,14 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
     if robust_mode and robustness_settings is None:
         raise ValueError("robust_objective requires a robustness configuration")
     n_starts = settings.get("n_starts", 1)
-    if robust_mode:
+    optimizer_method = settings.get("method", "coordinate")
+    if optimizer_method not in {"coordinate", "differential_evolution"}:
+        raise ValueError("optimizer.method must be coordinate or differential_evolution")
+    if optimizer_method == "differential_evolution" and robust_mode:
+        raise ValueError("Differential evolution currently supports nominal objectives only; use coordinate search for robust-objective mode")
+    if optimizer_method == "differential_evolution":
+        optimizer = differential_evolution_optimize
+    elif robust_mode:
         optimizer = multi_start_robust_optimize if n_starts > 1 else optimize_robust_angles
     else:
         optimizer = multi_start_optimize if n_starts > 1 else optimize_angles
@@ -522,13 +530,24 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         "max_sweeps": settings.get("max_sweeps", 6),
     }
     start_options = {}
-    if n_starts > 1:
+    if n_starts > 1 and optimizer_method == "coordinate":
         start_options = {
             "n_starts": n_starts,
             "seed": settings.get("seed", 2026),
             "initial_perturbation_sigma_rad": settings.get("initial_perturbation_sigma_rad", 0.35),
         }
-    if robust_mode:
+    if optimizer_method == "differential_evolution":
+        optimized = optimizer(
+            ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
+            objective_weights=config["objective_weights"],
+            population_size=settings.get("population_size"),
+            generations=settings.get("generations", 30),
+            seed=settings.get("seed", 2026),
+            mutation_factor=settings.get("mutation_factor", 0.7),
+            crossover_probability=settings.get("crossover_probability", 0.9),
+            **common_options,
+        )
+    elif robust_mode:
         optimized = optimizer(
             ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
             objective_weights=config["objective_weights"],
