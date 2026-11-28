@@ -39,7 +39,7 @@ It reports valid/invalid sample counts and distributions (mean, standard deviati
 
 - Perturbation distributions are assumptions until measured manufacturing/assembly distributions are supplied.
 - The separate angle error rotates magnetization around global Z; the mechanical orientation error rotates the full body and its magnetization using a 3D Rodrigues rotation.
-- Center, dimension and magnetization perturbations are independent Gaussian draws.
+- Center, dimension and magnetization perturbations are independent Gaussian draws by default. A full 3x3 positive-semidefinite position covariance can instead encode within-magnet x/y/z correlations; each magnet receives an independent draw from that same covariance.
 - No mutual demagnetization, nonlinear material response, thermal effects or correlated fixture errors.
 - Coordinate search is a local optimizer. Pareto filtering only evaluates supplied candidates.
 - A high simulated score is not experimental validation.
@@ -56,3 +56,7 @@ It reports valid/invalid sample counts and distributions (mean, standard deviati
 ## Multi-start search
 
 Set `optimizer.n_starts`, `optimizer.seed` and `optimizer.initial_perturbation_sigma_rad` in the Halbach configuration to run seeded multi-start coordinate search. The first start is the configured baseline angle pattern; remaining starts are Gaussian perturbations wrapped to the interval [-π, π]. Each start runs the same declared coordinate-search settings. The best objective score is returned with per-start summaries and failures.
+
+### Correlated position tolerance input
+
+Supply `position_covariance_m2` in the robustness configuration to sample correlated x/y/z center offsets for each magnet. It must be symmetric positive semidefinite. Do not supply it together with nonzero `position_sigma_m`. Correlations between different magnets and cross-covariance between position, orientation, dimensions and magnetization remain unsupported.
