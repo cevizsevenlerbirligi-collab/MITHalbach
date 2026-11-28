@@ -60,19 +60,22 @@ def validate_joint_spec(spec: dict) -> dict:
     count = len(variables)
     if covariance.shape != (count, count) or not np.all(np.isfinite(covariance)):
         raise ValueError("covariance must be a finite NxN matrix in variables-list order")
-    magnitude = max(float(np.max(np.abs(covariance))), np.finfo(float).tiny)
-    tolerance = 1e-12 * magnitude
-    if not np.allclose(covariance, covariance.T, rtol=1e-10, atol=tolerance):
+    # Covariance entries have different physical units (unit_i * unit_j).
+    # A single matrix-wide absolute tolerance can therefore hide material
+    # asymmetry or invalid zero-variance cross-covariances in small-scale rows.
+    symmetry_scale = np.maximum(np.abs(covariance), np.abs(covariance.T))
+    symmetry_tolerance = 1e-10 * symmetry_scale + np.finfo(float).tiny
+    if np.any(np.abs(covariance - covariance.T) > symmetry_tolerance):
         raise ValueError("joint covariance must be symmetric")
     covariance = 0.5 * (covariance + covariance.T)
     diagonal = np.diag(covariance)
-    if np.any(diagonal < -tolerance):
+    if np.any(diagonal < 0.0):
         raise ValueError("joint covariance diagonal cannot be negative")
-    standard = np.sqrt(np.maximum(diagonal, 0.0))
+    standard = np.sqrt(diagonal)
     active = standard > 0.0
     if np.any(~active):
         inactive_rows = covariance[~active, :]
-        if np.any(np.abs(inactive_rows) > tolerance):
+        if np.any(inactive_rows != 0.0):
             raise ValueError("zero-variance variables must have zero covariance with every variable")
     if np.any(active):
         denom = np.outer(standard[active], standard[active])
