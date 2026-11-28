@@ -29,6 +29,17 @@ def _safe_relative_file(root: Path, name: str, label: str) -> Path:
     return resolved
 
 
+def _safe_getdp_literal_path(root: Path, name: str, label: str) -> Path:
+    """Resolve a path that will be embedded in a quoted GetDP string literal."""
+    resolved = _safe_relative_file(root, name, label)
+    relative = resolved.relative_to(root.resolve()).as_posix()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*", relative):
+        raise ValueError(
+            f"{label} may contain only letters, digits, dot, underscore, hyphen and /"
+        )
+    return resolved
+
+
 def _command_prefix(command, label):
     if isinstance(command, str):
         parts = shlex.split(command, posix=(os.name != "nt"))
@@ -119,10 +130,8 @@ def run_getdp_case(case_directory, geometry_file, model_file,
         raise FileNotFoundError(geometry)
     if not model.is_file():
         raise FileNotFoundError(model)
-    if not isinstance(resolution_id, str) or not resolution_id.strip():
-        raise ValueError("resolution_id must be non-empty")
-    if not isinstance(post_operation_id, str) or not post_operation_id.strip():
-        raise ValueError("post_operation_id must be non-empty")
+    resolution_id = _getdp_identifier(resolution_id, "resolution_id")
+    post_operation_id = _getdp_identifier(post_operation_id, "post_operation_id")
     if not isinstance(expected_outputs, (list, tuple)) or not expected_outputs:
         raise ValueError("expected_outputs must be a non-empty list of relative files")
     output_paths = [
@@ -268,7 +277,7 @@ def write_getdp_point_sampling_deck(case_directory, source_model_file,
         raise FileNotFoundError(f"case_directory does not exist: {root}")
     source = _safe_relative_file(root, source_model_file, "source_model_file")
     output_model = _safe_relative_file(root, output_model_file, "output_model_file")
-    post_path = _safe_relative_file(root, post_file, "post_file")
+    post_path = _safe_getdp_literal_path(root, post_file, "post_file")
     if not source.is_file():
         raise FileNotFoundError(source)
     if source in {output_model, post_path} or output_model == post_path:
@@ -300,12 +309,7 @@ def write_getdp_point_sampling_deck(case_directory, source_model_file,
     if len(set(measurement_ids)) != len(measurement_ids):
         raise ValueError("measurement_ids must be unique")
 
-    output_dir = Path(output_directory)
-    if output_dir.is_absolute() or ".." in output_dir.parts or not str(output_dir):
-        raise ValueError("output_directory must stay inside the case directory")
-    output_root = (root / output_dir).resolve()
-    if root not in output_root.parents and output_root != root:
-        raise ValueError("output_directory must stay inside the case directory")
+    output_root = _safe_getdp_literal_path(root, output_directory, "output_directory")
     output_root.mkdir(parents=True, exist_ok=True)
 
     sample_files = [output_root / f"point_{index:05d}.txt" for index in range(len(points))]
