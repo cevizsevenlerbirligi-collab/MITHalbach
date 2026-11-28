@@ -16,7 +16,8 @@
 - [ ] Third-party/FEM cross-check and experimental validation.
 - [ ] Actual sensor/fixture/specimen uncertainty budget.
 - [x] Conditional parameter covariance for weighted dipole/prism fits; first-order field covariance propagation from fitted parameters and optional probe-position uncertainty; strict/shared transfer covariance mapping (63-test CI pass).
-- [ ] Correlated geometry/sensor covariance, covariance-aware fitting with uncertain coordinates, nonlinear Monte Carlo propagation and independent uncertainty validation.
+- [x] Seeded nonlinear Monte Carlo prediction propagation available in the low-level API and evaluation/transfer CLI.
+- [ ] Correlated geometry/sensor covariance ingestion, covariance-aware fitting with uncertain coordinates and independent uncertainty validation.
 
 ## v0.3 calibration and model comparison
 - [x] Model-selectable calibration workflow: point dipole or uniform rectangular prism.
