@@ -18,7 +18,7 @@ from .uncertainty import propagate as propagate_uncertainty
 from .model_comparison import compare as compare_prediction_arrays
 from .multimagnet import field_contributions
 from .halbach import generate_ring, generate_system, evaluate_regions
-from .optimization import optimize_angles, robustness_analysis
+from .optimization import optimize_angles, multi_start_optimize, robustness_analysis
 
 
 def _sha256(path: str | Path) -> str:
@@ -484,7 +484,15 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
             item["magnetization_angle_from_radial_rad"] for item in generated
         )
     settings = config.get("optimizer", {})
-    optimized = optimize_angles(
+    optimizer = multi_start_optimize if settings.get("n_starts", 1) > 1 else optimize_angles
+    start_options = {}
+    if optimizer is multi_start_optimize:
+        start_options = {
+            "n_starts": settings.get("n_starts", 5),
+            "seed": settings.get("seed", 2026),
+            "initial_perturbation_sigma_rad": settings.get("initial_perturbation_sigma_rad", 0.35),
+        }
+    optimized = optimizer(
         ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
         objective_weights=config["objective_weights"], solver=solver, order=order,
         target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
@@ -492,6 +500,7 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         initial_step_rad=settings.get("initial_step_rad", 0.2),
         minimum_step_rad=settings.get("minimum_step_rad", 0.0125),
         max_sweeps=settings.get("max_sweeps", 6),
+        **start_options,
     )
     robustness = None
     robustness_settings = config.get("robustness")
