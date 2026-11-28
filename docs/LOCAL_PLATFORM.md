@@ -53,7 +53,7 @@ Loopback binding prevents direct access through the machine's external network i
 
 The service uses plain HTTP because traffic is confined to loopback. It is not suitable for public hosting. Before adding remote access, uploads, arbitrary configurations or multiple users, the platform needs authentication, authorization, CSRF/session design, TLS termination, rate limits, per-user storage isolation, audit logging, job cancellation and a stronger deployment threat model.
 
-The current job worker is intentionally simple. Job metadata lives in memory and is lost when the server stops; completed JSON artifacts remain on disk. A job that has already started is not cancelled by closing the browser. Stop the server with Ctrl+C.
+The current job worker is intentionally simple. Job metadata lives in memory and is lost when the server stops; completed JSON artifacts remain on disk. Closing the browser does not cancel a running job. On server shutdown, the worker is signaled to stop: an active bounded analytic job may finish during the five-second shutdown wait, while a queued job may be discarded. If an active calculation exceeds that wait, process exit can interrupt it. Stop the server with Ctrl+C.
 
 ## Verification
 
