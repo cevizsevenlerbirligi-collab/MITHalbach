@@ -8,24 +8,32 @@
       "count": 8,
       "radius_m": 0.04,
       "z_center_m": -0.012,
-      "dimensions_m": [0.01, 0.01, 0.01],
-      "magnetization_magnitude_Am": 800000.0,
+      "dimensions_m": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "magnetization_magnitude_Am": 800000,
       "pattern": "ideal_dipole_halbach",
-      "phase_rad": 0.0
+      "phase_rad": 0
     },
     {
       "ring_id": "UPPER",
       "count": 8,
       "radius_m": 0.04,
       "z_center_m": 0.012,
-      "dimensions_m": [0.01, 0.01, 0.01],
-      "magnetization_magnitude_Am": 800000.0,
+      "dimensions_m": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "magnetization_magnitude_Am": 800000,
       "pattern": "ideal_dipole_halbach",
-      "phase_rad": 0.0
+      "phase_rad": 0
     }
   ],
   "objective_weights": {
-    "focus": 1.0,
+    "focus": 1,
     "homogeneity": 0.2,
     "direction": 0.1
   },
@@ -33,8 +41,19 @@
     "initial_step_rad": 0.1,
     "minimum_step_rad": 0.05,
     "max_sweeps": 2,
-    "target_resolution": [3, 12, 3],
-    "leakage_resolution": [3, 12, 3]
+    "target_resolution": [
+      3,
+      12,
+      3
+    ],
+    "leakage_resolution": [
+      3,
+      12,
+      3
+    ],
+    "n_starts": 3,
+    "seed": 2026,
+    "initial_perturbation_sigma_rad": 0.35
   },
   "robustness": {
     "sample_count": 20,
@@ -43,7 +62,15 @@
     "position_sigma_m": 0.0001,
     "dimension_relative_sigma": 0.005,
     "magnetization_relative_sigma": 0.01,
-    "target_resolution": [3, 12, 3],
-    "leakage_resolution": [3, 12, 3]
+    "target_resolution": [
+      3,
+      12,
+      3
+    ],
+    "leakage_resolution": [
+      3,
+      12,
+      3
+    ]
   }
 }
