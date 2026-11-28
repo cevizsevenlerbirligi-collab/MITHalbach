@@ -126,6 +126,8 @@ Failure at an upstream gate blocks scientific claims downstream. Software featur
 
 ## Authoritative completion and learning documents
 
+- [Evidence-based virtual-lab completion scorecard](VIRTUAL_LAB_COMPLETION_SCORECARD.md)
+
 - [Final research acceptance standard](FINAL_RESEARCH_ACCEPTANCE.md)
 - [Agent execution contract](AGENT_EXECUTION_CONTRACT.md)
 - [Cumulative knowledge index](KNOWLEDGE_BASE_INDEX.md)
