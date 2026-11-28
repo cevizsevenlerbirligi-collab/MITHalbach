@@ -54,6 +54,8 @@
 - [x] Markdown research report and machine-readable SHA-256 run manifest.
 - [x] CLI workflows for calibration, evaluation, transfer, comparison, arrays, Halbach validation/evaluation/optimization and reports.
 - [x] Validation matrix, evidence vocabulary, dependency gates and model-selection pre-registration template.
+- [x] Evidence-driven self-improvement protocol and reusable failure/learning record templates.
+- [ ] Automated agent execution of the full inspect -> reproduce -> fix -> regression -> independent verification cycle.
 - [ ] Complete run provenance for every optimizer/FEM execution, including resource profile and environment.
 - [ ] Integrated interactive virtual-lab interface.
 - [ ] End-to-end reproducibility test from clean installation and example configuration.
@@ -65,6 +67,16 @@
 - [ ] Cancellation / checkpoint / resume for long Monte Carlo and optimization jobs.
 - [ ] Resource-aware batching for every solver and optimizer path.
 
+## v0.8 evidence-driven development loop
+- [x] Failure classification, reproducible baseline and competing-hypothesis protocol.
+- [x] Regression-first repair policy and independent-verification rules.
+- [x] Learning-record template and conservative evidence-promotion policy.
+- [ ] Automated repository auditor that reads project state, selects one unblocked task and produces a reproducible audit report.
+- [ ] Agent-assisted test execution and diff review with explicit human approval for scientific thresholds and protected branches.
+- [ ] Persistent, reviewed failure corpus with regression fixtures linked to each resolved issue.
+
 ## Explicit evidence boundary
 
 Automated tests and synthetic workflows establish software behavior only. Numerical solver agreement does not establish the uniform-magnetization assumption for a real specimen. No physical A/B, two-magnet or Halbach validation is claimed.
+
+Every development cycle must follow [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) and use [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md) when investigating a failure.
