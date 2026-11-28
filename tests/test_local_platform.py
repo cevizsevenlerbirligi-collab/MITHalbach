@@ -77,7 +77,7 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             ), patch("mithalbach.local_platform.MAX_RETAINED_ARTIFACTS", 2):
                 server = LocalPlatformHTTPServer(("127.0.0.1", 0))
                 server.server_close()
-            self.assertEqual(len(list(results.glob("*.json")), 2)
+            self.assertEqual(len(list(results.glob("*.json"))), 2)
 
     def test_result_writer_creates_atomic_json_artifact(self):
         with TemporaryDirectory() as directory:
