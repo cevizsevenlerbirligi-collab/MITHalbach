@@ -12,6 +12,7 @@
 - Added coordinate-preserving spatial residual bins, dependency-free SVG residual maps, coordinate-resolved target field-gradient samples and SVG gradient maps.
 - Added hard virtual design preflight gates for Halbach geometry, objective-region disjointness and sampled solver-domain clearance.
 - Added matched-resolution baseline-versus-optimized Halbach metric comparison to optimization results.
+- Added optional multi-resolution quadrature stability verification for baseline and optimized finalist designs.
 - Added CLI workflows for multi-magnet field prediction, Halbach design preflight, region evaluation and angle optimization.
 - Added Markdown research reports and SHA-256 run manifests.
 - Added cross-platform installation and scientific-scope documentation.
