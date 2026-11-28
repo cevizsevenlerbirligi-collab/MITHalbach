@@ -120,6 +120,7 @@ def run_case(
     air_mesh_size_m: float,
     air_padding_m: float,
     near_mesh_size_m: float,
+    element_order: int,
     gmsh: str,
     getdp: str,
     library_source: Path,
@@ -139,6 +140,7 @@ def run_case(
         magnet_mesh_size_m=magnet_mesh_size_m,
         air_mesh_size_m=air_mesh_size_m,
         near_mesh_size_m=near_mesh_size_m,
+        element_order=element_order,
     )
     sampling = write_getdp_point_sampling_deck(
         case,
@@ -174,6 +176,7 @@ def run_case(
         "magnet_mesh_size_m": magnet_mesh_size_m,
         "near_mesh_size_m": near_mesh_size_m,
         "air_mesh_size_m": air_mesh_size_m,
+        "element_order": element_order,
         "air_padding_m": air_padding_m,
         "model_generation": model,
         "mesh_group_validation": groups,
@@ -202,7 +205,7 @@ def main() -> int:
         ("fine", 0.00125, 0.0300, 0.0025),
     ]
     levels = [
-        run_case(root, name, h_mag, h_air, PADDING_M, h_near, gmsh, getdp, library)
+        run_case(root, name, h_mag, h_air, PADDING_M, h_near, 2, gmsh, getdp, library)
         for name, h_mag, h_air, h_near in level_specs
     ]
 
@@ -237,6 +240,7 @@ def main() -> int:
         air_mesh_size_m=level_specs[-1][2],
         air_padding_m=0.35,
         near_mesh_size_m=level_specs[-1][3],
+        element_order=2,
         gmsh=gmsh,
         getdp=getdp,
         library_source=library,
@@ -273,6 +277,7 @@ def main() -> int:
             "remanence_T": REMANENCE_T,
             "relative_permeability": MU_R,
             "air_padding_for_mesh_refinement_m": PADDING_M,
+            "element_order": 2,
             "sample_points_m": POINTS_M,
         },
         "preregistered_criteria": {
