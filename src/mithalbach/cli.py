@@ -9,6 +9,7 @@ from .workflow import (calibrate, compare_models, evaluate, transfer, write_json
                        optimize_halbach_config)
 from .reporting import generate_report
 from .residual_plot import write_residual_map_from_result
+from .gradient_plot import write_gradient_map_from_result
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -102,6 +103,14 @@ def build_parser() -> argparse.ArgumentParser:
     plot_residuals.add_argument("--width", type=int, default=1000)
     plot_residuals.add_argument("--height", type=int, default=720)
 
+    plot_gradients = commands.add_parser("plot-gradients", help="Render coordinate-resolved SVG field-gradient map")
+    plot_gradients.add_argument("--input", required=True, help="Halbach evaluation JSON created with --gradient-step-m")
+    plot_gradients.add_argument("--out", required=True, help="Output SVG path")
+    plot_gradients.add_argument("--plane", choices=("xy", "xz", "yz"), default="xy")
+    plot_gradients.add_argument("--component", choices=("frobenius_norm", "dBz_dz"), default="frobenius_norm")
+    plot_gradients.add_argument("--width", type=int, default=1000)
+    plot_gradients.add_argument("--height", type=int, default=720)
+
     return parser
 
 
@@ -119,6 +128,15 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "plot-residuals":
             result = write_residual_map_from_result(
+                args.input, args.out, plane=args.plane, component=args.component,
+                width=args.width, height=args.height,
+            )
+            print("Wrote " + result["path"])
+            print("SHA-256: " + result["sha256"])
+            print("Evidence status: " + result["evidence_status"])
+            return 0
+        if args.command == "plot-gradients":
+            result = write_gradient_map_from_result(
                 args.input, args.out, plane=args.plane, component=args.component,
                 width=args.width, height=args.height,
             )
