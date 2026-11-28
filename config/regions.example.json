@@ -1,0 +1,14 @@
+{
+  "target_region": {
+    "r_min_m": 0.0,
+    "r_max_m": 0.02,
+    "z_min_m": -0.004,
+    "z_max_m": 0.004
+  },
+  "leakage_region": {
+    "r_min_m": 0.06,
+    "r_max_m": 0.08,
+    "z_min_m": -0.004,
+    "z_max_m": 0.004
+  }
+}
