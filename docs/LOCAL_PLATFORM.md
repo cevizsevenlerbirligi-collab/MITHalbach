@@ -37,7 +37,7 @@ No WSL2, cloud account, paid API, or external solver is needed for these initial
 - HTTP Host is checked against the exact loopback address and selected port.
 - POST requests require an exact same-origin \`Origin\` header.
 - No CORS headers are emitted.
-- Request bodies are limited to 8 KiB and must be JSON.
+- Request bodies are limited to 8 KiB, must match their declared Content-Length exactly, and are parsed with duplicate-key and non-finite-number rejection.
 - Only two operation names and three bounded integer resolution values are accepted.
 - Configuration paths are fixed to repository example files and resolved paths must remain inside the repository.
 - The API accepts no filesystem paths, shell commands, executable names, uploads, or arbitrary Python.
@@ -53,11 +53,11 @@ Loopback binding prevents direct access through the machine's external network i
 
 The service uses plain HTTP because traffic is confined to loopback. It is not suitable for public hosting. Before adding remote access, uploads, arbitrary configurations or multiple users, the platform needs authentication, authorization, CSRF/session design, TLS termination, rate limits, per-user storage isolation, audit logging, job cancellation and a stronger deployment threat model.
 
-The current job worker is intentionally simple. Job metadata lives in memory and is lost when the server stops; completed JSON artifacts remain on disk. Closing the browser does not cancel a running job. On server shutdown, the worker is signaled to stop: an active bounded analytic job may finish during the five-second shutdown wait, while a queued job may be discarded. If an active calculation exceeds that wait, process exit can interrupt it. Stop the server with Ctrl+C.
+The current job worker is intentionally simple. Job metadata lives in memory and is lost when the server stops; up to 100 newest generated JSON artifacts remain on disk across restarts. Older generated artifacts are pruned when a new result is written. Closing the browser does not cancel a running job. On server shutdown, the worker is signaled to stop: an active bounded analytic job may finish during the five-second shutdown wait, while a queued job may be discarded. If an active calculation exceeds that wait, process exit can interrupt it. Stop the server with Ctrl+C.
 
 ## Verification
 
-The platform tests cover payload allow-listing, resolution bounds, host-header checks, same-origin POST enforcement, job status handling and filesystem-path non-disclosure. Passing those tests establishes only the tested software behavior. It is not a penetration test or a guarantee that the host operating system is secure.
+The platform tests cover payload allow-listing, resolution bounds, strict JSON parsing, Host/Origin checks, content-type enforcement, bounded artifact retention, job status/failure handling, response headers and filesystem-path non-disclosure. The security workflow also runs this focused suite on a Windows GitHub-hosted runner; that is not a substitute for validating the actual target laptop. Passing those tests establishes only the tested software behavior. It is not a penetration test or a guarantee that the host operating system is secure.
 
 Run:
 
@@ -69,11 +69,11 @@ mithalbach --help
 
 ## Planned expansion gates
 
-1. Complete local API and UI integration tests on Windows and CI.
+1. Inspect the Windows CI result and complete the separate local Windows laptop validation.
 2. Add read-only browsing of generated result artifacts with strict result schema validation.
 3. Add safe configuration editing through typed forms, validation and immutable run snapshots.
 4. Add bounded cancellation, timeout, cleanup and restart-recovery semantics.
 5. Add calibration, evaluation and transfer jobs without exposing arbitrary paths.
 6. Add FEM job orchestration only after a real local or dedicated Linux worker is available and its resource envelope is measured.
 7. Add 3D field visualization with explicit sampling limits and reproducible metadata.
-8. Perform dependency, static-code, HTTP-boundary and adversarial security reviews before considering any networked deployment.
+8. Complete an independent security review and threat-model update before considering any networked deployment.
