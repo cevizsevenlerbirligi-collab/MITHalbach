@@ -27,6 +27,7 @@ REGIONS_PATH = ROOT / "config" / "regions.example.json"
 RESULTS_DIR = ROOT / "results" / "platform-jobs"
 MAX_BODY_BYTES = 8192
 MAX_RETAINED_JOBS = 100
+MAX_RETAINED_ARTIFACTS = 100
 JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 DEFAULT_RESOLUTION = {"n_r": 2, "n_phi": 8, "n_z": 2}
 RESOLUTION_LIMITS = {
@@ -134,11 +135,34 @@ def validate_job_payload(payload: Any) -> dict[str, Any]:
     return normalized
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects instead of silently keeping the last key."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_nonfinite_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant is not permitted: {value}")
+
+
+def _strict_json_loads(value: str | bytes) -> Any:
+    """Parse standards-compliant JSON with duplicate-key and NaN rejection."""
+    return json.loads(
+        value,
+        object_pairs_hook=_reject_duplicate_json_keys,
+        parse_constant=_reject_nonfinite_json_constant,
+    )
+
+
 def _load_fixed_json(path: Path) -> dict[str, Any]:
     resolved = path.resolve(strict=True)
     if not resolved.is_relative_to(ROOT.resolve()):
         raise ValueError("Configured input is outside the repository")
-    value = json.loads(resolved.read_text(encoding="utf-8"))
+    value = _strict_json_loads(resolved.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
         raise ValueError("Configured JSON must contain an object")
     return value
@@ -211,6 +235,7 @@ class LocalPlatformHTTPServer(HTTPServer):
                     results_root = RESULTS_DIR.resolve()
                     if not results_root.is_relative_to(ROOT.resolve()):
                         raise ValueError("Platform result directory escaped the repository")
+                    _prune_result_artifacts(results_root)
                     result_path = _write_result_atomically(result, job_id, results_root)
                     with self.jobs_lock:
                         self.jobs[job_id].update(
@@ -227,7 +252,27 @@ class LocalPlatformHTTPServer(HTTPServer):
                 self.job_queue.task_done()
 
 
+def _prune_result_artifacts(root: Path) -> None:
+    """Keep only the newest generated job JSON artifacts in the dedicated folder."""
+    resolved_root = root.resolve(strict=True)
+    if not resolved_root.is_relative_to(ROOT.resolve()):
+        raise ValueError("Platform result directory escaped the repository")
+    artifacts = [
+        item for item in resolved_root.iterdir()
+        if item.suffix == ".json"
+        and JOB_ID_RE.fullmatch(item.stem)
+        and not item.is_symlink()
+        and item.is_file()
+    ]
+    artifacts.sort(key=lambda item: item.stat().st_mtime_ns)
+    excess = max(0, len(artifacts) - (MAX_RETAINED_ARTIFACTS - 1))
+    for item in artifacts[:excess]:
+        item.unlink()
+
+
 def _write_result_atomically(payload: dict[str, Any], job_id: str, root: Path) -> Path:
+    if not JOB_ID_RE.fullmatch(job_id):
+        raise ValueError("Invalid generated job identifier")
     """Write a result through an exclusive temporary file and atomic replacement."""
     target = root / f"{job_id}.json"
     serialized = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
@@ -367,7 +412,11 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
             self._send_json(413, {"error": "Request body too large or empty"})
             return
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            raw_body = self.rfile.read(length)
+            if len(raw_body) != length:
+                self._send_json(400, {"error": "Request body length does not match Content-Length"})
+                return
+            payload = _strict_json_loads(raw_body.decode("utf-8"))
             request = validate_job_payload(payload)
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
             self._send_json(400, {"error": str(exc)})
