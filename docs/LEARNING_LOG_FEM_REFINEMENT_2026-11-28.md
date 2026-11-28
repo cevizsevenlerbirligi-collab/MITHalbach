@@ -81,3 +81,23 @@ This result establishes numerical convergence and agreement with the analytic un
 The ultra-fine solve required about 259 s and a 35.05 MB mesh on a hosted GitHub runner. Peak RAM was not recorded, and no performance claim is made for the user's Windows laptop.
 
 The next engineering gate is now **independent numerical verification and the unified correlated uncertainty system**, followed by rotated/multi-magnet FEM, clean-install reproducibility and measured target-laptop profiling. The FEM convergence gate itself is no longer blocking.
+
+
+## 6. Executed independent volume-integral verification
+
+**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944)  
+**Commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
+**Artifact:** `mithalbach-independent-volume-verification`, ID `15270817847`  
+**Artifact ZIP SHA-256:** `f668f5c5885e025fafc836fda76def865c6548ac8dd780d75b615f6d391a8b41`  
+**Evidence JSON SHA-256:** `a8ba53c91322aea656b45753732e55e297ee83d92a5582a9ae397d7db05c46e6`
+
+A dedicated executable study evaluated the 3D tensor-product Gauss-Legendre volume integral of the dipole kernel at orders 12, 20, 32 and 48. This integration is over the magnet volume and is independently formulated from the six-face surface-charge quadrature. The exact evidence JSON was downloaded and inspected.
+
+| Case | Maximum order-48 relative vector error vs closed form | Order-32 to order-48 maximum relative change | Result |
+|---|---:|---:|---|
+| Generic cuboid | 7.08e-14 | 1.23e-14 | PASS |
+| High-aspect-ratio cuboid | 4.98e-13 | 1.37e-14 | PASS |
+| Rotated cuboid | 8.19e-14 | 1.17e-14 | PASS |
+| Geometrically scaled micro-cuboid | 2.70e-13 | 1.22e-14 | PASS |
+
+Preregistered limits were 1e-4 maximum relative error against the closed-form reference and 2e-5 maximum relative change from order 32 to 48. All four cases passed both criteria. This establishes numerical agreement between a volume-integral formulation and the closed-form prism solution across the tested geometries. It does not validate real-magnet magnetization uniformity or material properties. The independent numerical-method gate is now **PASSED for this declared test matrix**; the uncertainty gate remains open.
