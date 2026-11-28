@@ -129,6 +129,16 @@ def run_case(
     case.mkdir(parents=True, exist_ok=True)
     library_copy = case / "Lib_Magnetostatics_a_phi.pro"
     shutil.copy2(library_source, library_copy)
+    source_library_sha256 = sha256(library_source)
+    integration_extension = "not_required_for_linear_elements"
+    if element_order == 2:
+        library_text = library_copy.read_text(encoding="utf-8")
+        tetra_rule = "{ GeoElement Tetrahedron; NumberOfPoints 15; }"
+        quadratic_rule = tetra_rule + "\n          { GeoElement Tetrahedron2; NumberOfPoints 15; }"
+        if library_text.count(tetra_rule) != 1 or "GeoElement Tetrahedron2" in library_text:
+            raise RuntimeError("Unexpected official GetDP integration template; refusing unsafe patch")
+        library_copy.write_text(library_text.replace(tetra_rule, quadratic_rule), encoding="utf-8")
+        integration_extension = "added official 15-point Gauss rule for Tetrahedron2 to case-local library copy"
 
     model = write_cuboid_getdp_case(
         case,
@@ -182,7 +192,9 @@ def run_case(
         "mesh_group_validation": groups,
         "run": run,
         "samples": samples,
-        "getdp_library_sha256": sha256(library_copy),
+        "getdp_library_source_sha256": source_library_sha256,
+        "getdp_library_runtime_sha256": sha256(library_copy),
+        "getdp_integration_extension": integration_extension,
     }
 
 
@@ -269,7 +281,8 @@ def main() -> int:
         "tool_versions": tool_versions,
         "official_getdp_library": {
             "source_path": str(library),
-            "sha256": sha256(library),
+            "source_sha256": sha256(library),
+            "runtime_extension": "case-local Tetrahedron2 Gauss rule with 15 points",
         },
         "fixed_physics": {
             "dimensions_m": list(DIMENSIONS_M),
