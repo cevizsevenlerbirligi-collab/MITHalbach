@@ -74,6 +74,7 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Optimization and robustness](docs/OPTIMIZATION_ROBUSTNESS.md)
 - [Residual analysis](docs/RESIDUAL_ANALYSIS.md)
 - [Three-formulation prism solver cross-check](docs/SOLVER_CROSSCHECK.md)
+- [FEM mesh-refinement and analytic benchmark gate](docs/FEM_MESH_VALIDATION.md)
 - [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
 - [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
