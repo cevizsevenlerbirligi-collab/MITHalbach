@@ -187,7 +187,7 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
                         position_sigma_m=0.0, position_covariance_m2=None,
                         dimension_relative_sigma=0.0,
                         magnetization_relative_sigma=0.0, orientation_sigma_rad=0.0,
-                        solver="analytic",
+                        joint_tolerance_covariance=None, solver="analytic",
                         order=16, target_resolution=(4, 16, 4),
                         leakage_resolution=(4, 16, 4)):
     """Monte Carlo tolerance study with deterministic seed and failure accounting."""
@@ -218,6 +218,21 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             raise ValueError("Use position_sigma_m or position_covariance_m2, not both")
     rng = np.random.default_rng(seed)
     base = _build_system(ring_specs, angles_rad)
+    joint_covariance = None
+    if joint_tolerance_covariance is not None:
+        if any(value != 0.0 for value in sigmas.values()) or position_covariance is not None:
+            raise ValueError("joint_tolerance_covariance cannot be combined with scalar or position covariance tolerances")
+        dimension = 11 * len(base)
+        joint_covariance = np.asarray(joint_tolerance_covariance, dtype=float)
+        if joint_covariance.shape != (dimension, dimension) or not np.all(np.isfinite(joint_covariance)):
+            raise ValueError(f"joint_tolerance_covariance must be a finite {dimension}x{dimension} matrix")
+        covariance_scale = max(float(np.linalg.norm(joint_covariance, ord=2)), np.finfo(float).tiny)
+        covariance_tolerance = 1e-10 * covariance_scale
+        if not np.allclose(joint_covariance, joint_covariance.T, rtol=1e-10, atol=covariance_tolerance):
+            raise ValueError("joint_tolerance_covariance must be symmetric")
+        joint_covariance = 0.5 * (joint_covariance + joint_covariance.T)
+        if float(np.min(np.linalg.eigvalsh(joint_covariance))) < -covariance_tolerance:
+            raise ValueError("joint_tolerance_covariance must be positive semidefinite")
     values = {
         "integrated_focus_ratio_eta": [],
         "target_mean_magnitude_T": [],
@@ -227,8 +242,11 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
     }
     invalid = 0
     for _ in range(sample_count):
+        joint_draw = None if joint_covariance is None else rng.multivariate_normal(
+            np.zeros(joint_covariance.shape[0]), joint_covariance, check_valid="raise"
+        )
         perturbed = []
-        for magnet in base:
+        for magnet_index, magnet in enumerate(base):
             item = {
                 key: (value.tolist() if isinstance(value, np.ndarray) else value)
                 for key, value in magnet.items()
@@ -236,14 +254,24 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             center = np.asarray(item["center_m"], dtype=float)
             dimensions = np.asarray(item["dimensions_m"], dtype=float)
             magnetization = np.asarray(item["magnetization_global_Am"], dtype=float)
-            if position_covariance is None:
-                center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
+            if joint_draw is not None:
+                tolerance_vector = joint_draw[11 * magnet_index:11 * (magnet_index + 1)]
+                center += tolerance_vector[0:3]
+                dimensions *= 1.0 + tolerance_vector[3:6]
+                orientation_vector = tolerance_vector[6:9]
+                angle_error = float(tolerance_vector[9])
+                magnitude_factor = 1.0 + float(tolerance_vector[10])
             else:
-                center += rng.multivariate_normal(
-                    np.zeros(3), position_covariance, check_valid="raise"
-                )
-            dimensions *= 1.0 + rng.normal(0.0, sigmas["dimension_relative_sigma"], size=3)
-            orientation_vector = rng.normal(0.0, sigmas["orientation_sigma_rad"], size=3)
+                if position_covariance is None:
+                    center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
+                else:
+                    center += rng.multivariate_normal(
+                        np.zeros(3), position_covariance, check_valid="raise"
+                    )
+                dimensions *= 1.0 + rng.normal(0.0, sigmas["dimension_relative_sigma"], size=3)
+                orientation_vector = rng.normal(0.0, sigmas["orientation_sigma_rad"], size=3)
+                angle_error = rng.normal(0.0, sigmas["angle_sigma_rad"])
+                magnitude_factor = 1.0 + rng.normal(0.0, sigmas["magnetization_relative_sigma"])
             orientation_angle = float(np.linalg.norm(orientation_vector))
             if orientation_angle > 0.0:
                 axis = orientation_vector / orientation_angle
@@ -262,11 +290,9 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
                 item["rotation_global_from_local"], dtype=float
             )
             magnetization = rotation_delta @ magnetization
-            angle_error = rng.normal(0.0, sigmas["angle_sigma_rad"])
             c, s = np.cos(angle_error), np.sin(angle_error)
             rotation_z = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
             magnetization = rotation_z @ magnetization
-            magnitude_factor = 1.0 + rng.normal(0.0, sigmas["magnetization_relative_sigma"])
             magnetization *= magnitude_factor
             if np.any(dimensions <= 0) or magnitude_factor <= 0:
                 invalid += 1
@@ -317,6 +343,7 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
         "invalid_samples": invalid,
         "tolerance_standard_deviations": sigmas,
         "position_covariance_m2": None if position_covariance is None else position_covariance.tolist(),
+        "joint_tolerance_covariance_dimension": None if joint_covariance is None else int(joint_covariance.shape[0]),
         "metric_distributions": summaries,
         "warning": (
             "Synthetic tolerance propagation only. Perturbations are independent Gaussian draws; "
