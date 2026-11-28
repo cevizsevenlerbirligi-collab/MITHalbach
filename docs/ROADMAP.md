@@ -15,7 +15,7 @@
 - [x] FEM runner invalidates stale mesh, field outputs and prior manifests before each run; regression tests prevent false success from leftover artifacts.
 - [x] Axis-aligned cuboid/air Gmsh + GetDP scalar-potential model-deck generator (generated deck remains unexecuted).
 - [x] GetDP exact-point sampling post-operation generator and strict SimpleTable B-vector parser (synthetic outputs only).
-- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator with explicit per-point gates, near-zero-safe relative metrics and strict input validation (synthetic unit fixtures only).
+- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator with explicit per-point gates, near-zero-safe relative metrics, strict input validation and CLI access (synthetic unit fixtures only).
 - [ ] Actual Gmsh/GetDP execution, rotated-cuboid geometry, real field parsing and mesh-refinement validation.
 - [ ] Real Hall-probe validation.
 

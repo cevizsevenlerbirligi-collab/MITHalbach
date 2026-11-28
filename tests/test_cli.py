@@ -1,13 +1,46 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from mithalbach import __version__
 
-from mithalbach.cli import build_parser, _spatial_edges
+from mithalbach.cli import build_parser, _spatial_edges, main
 
 
 class CliParserTests(unittest.TestCase):
 
 
+
+
+    def test_fem_validate_cli_writes_benchmark_result(self):
+        points = [[0.02, 0.0, 0.0], [0.0, 0.02, 0.0]]
+        reference = [[0.1, 0.0, 0.0], [0.0, 0.1, 0.0]]
+        levels = []
+        for name, size, offset in (("coarse", 0.004, 1e-4),
+                                   ("medium", 0.002, 1e-5),
+                                   ("fine", 0.001, 1e-6)):
+            levels.append({
+                "name": name,
+                "characteristic_size_m": size,
+                "points_m": points,
+                "predicted_B_T": [[x + offset, y, z] for x, y, z in reference],
+            })
+        payload = {
+            "mesh_levels": levels,
+            "analytic_B_T": reference,
+            "max_mesh_change_relative": 1e-3,
+            "max_analytic_relative_error": 1e-2,
+            "absolute_tolerance_T": 1e-8,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = Path(directory) / "input.json"
+            output_path = Path(directory) / "output.json"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            result = main(["fem-validate", "--input", str(input_path), "--out", str(output_path)])
+            self.assertEqual(result, 0)
+            written = json.loads(output_path.read_text(encoding="utf-8"))
+            self.assertEqual(written["overall_gate"], "PASS")
 
     def test_resource_plan_command(self):
         args = build_parser().parse_args([

@@ -13,6 +13,7 @@ from .gradient_plot import write_gradient_map_from_result
 from .design_constraints import validate_halbach_design
 from .halbach import generate_system
 from .resources import host_profile, plan_workload
+from .fem_validation import evaluate_mesh_refinement
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -135,6 +136,13 @@ def build_parser() -> argparse.ArgumentParser:
     resource_plan.add_argument("--logical-cpus", type=int)
     resource_plan.add_argument("--out", required=True)
 
+    fem_validate = commands.add_parser(
+        "fem-validate",
+        help="Evaluate parsed FEM mesh-refinement levels against an analytic cuboid benchmark",
+    )
+    fem_validate.add_argument("--input", required=True, help="JSON benchmark input")
+    fem_validate.add_argument("--out", required=True, help="JSON validation result")
+
     return parser
 
 def _spatial_edges(args):
@@ -149,6 +157,23 @@ def _spatial_edges(args):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "fem-validate":
+            import json
+            from pathlib import Path
+            payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
+            result = evaluate_mesh_refinement(
+                payload["mesh_levels"],
+                payload["analytic_B_T"],
+                max_mesh_change_relative=payload["max_mesh_change_relative"],
+                max_analytic_relative_error=payload["max_analytic_relative_error"],
+                absolute_tolerance_T=payload["absolute_tolerance_T"],
+                coordinate_tolerance_m=payload.get("coordinate_tolerance_m", 1e-10),
+            )
+            write_json(result, args.out)
+            print("Wrote " + args.out)
+            print("FEM benchmark gate: " + result["overall_gate"])
+            print("Evidence status: " + result["evidence_status"])
+            return 0
         if args.command == "resource-plan":
             profile = host_profile(total_ram_gib=args.total_ram_gib, cpu_cores=args.logical_cpus)
             workload = plan_workload(

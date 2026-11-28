@@ -25,3 +25,14 @@ Thresholds are mandatory inputs. Declare and justify them before examining resul
 ## Laptop policy
 
 Start with one cube and a small exact-point sample set. Increase mesh density one level at a time. Record node/element counts, solve time and peak memory outside this evaluator. Stop on memory pressure or solver instability. Never lower requested resolution silently.
+
+
+## CLI
+
+The post-processing gate is available as:
+
+~~~powershell
+mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-benchmark-check.json
+~~~
+
+The JSON input uses the same keys as the Python API: `mesh_levels`, `analytic_B_T`, `max_mesh_change_relative`, `max_analytic_relative_error`, and `absolute_tolerance_T`. An optional `coordinate_tolerance_m` defaults to 1e-10 m.
