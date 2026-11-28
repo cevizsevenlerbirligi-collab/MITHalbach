@@ -62,6 +62,10 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--spatial-bin-edges-x-m", nargs="+", type=float)
     tr.add_argument("--spatial-bin-edges-y-m", nargs="+", type=float)
     tr.add_argument("--spatial-bin-edges-z-m", nargs="+", type=float)
+    for command_parser in (ev, tr):
+        command_parser.add_argument("--uncertainty-method", choices=("linearized", "monte_carlo"), default="linearized")
+        command_parser.add_argument("--uncertainty-samples", type=int, default=1000)
+        command_parser.add_argument("--uncertainty-seed", type=int, default=2026)
 
     array_field = commands.add_parser("array-field", help="Predict fields from a multi-magnet JSON system")
     array_field.add_argument("--config", required=True)
@@ -127,7 +131,8 @@ def main(argv: list[str] | None = None) -> int:
             result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,
-                              args.distance_bin_edges_m, _spatial_edges(args))
+                              args.distance_bin_edges_m, _spatial_edges(args), args.uncertainty_method,
+                              args.uncertainty_samples, args.uncertainty_seed)
         elif args.command == "compare":
             result = compare_models(args.data, args.params_a, args.params_b,
                                     args.magnet_id, args.split)
