@@ -74,7 +74,7 @@ def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
         if distances is not None:
             record["distance_from_center_m"] = float(distances[i])
         if sigma is not None:
-            record["standardized_residual":] = (residual[i] / sigma[i]).tolist()
+            record["standardized_residual"] = (residual[i] / sigma[i]).tolist()
         records.append(record)
 
     distance_analysis = None
