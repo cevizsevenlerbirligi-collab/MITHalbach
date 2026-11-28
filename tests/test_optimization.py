@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 
 from mithalbach.halbach import generate_ring
-from mithalbach.optimization import optimize_angles, pareto_front, robustness_analysis
+from mithalbach.optimization import optimize_angles, multi_start_optimize, pareto_front, robustness_analysis
 
 
 class HalbachOptimizationTests(unittest.TestCase):
@@ -53,6 +53,22 @@ class HalbachOptimizationTests(unittest.TestCase):
         second = robustness_analysis(**kwargs)
         self.assertEqual(first["metric_distributions"], second["metric_distributions"])
         self.assertEqual(first["valid_samples"] + first["invalid_samples"], 4)
+
+
+    def test_seeded_multi_start_search_is_reproducible(self):
+        kwargs = dict(
+            ring_specs=self.ring_specs, initial_angles_rad=self.angles,
+            target_region=self.target, leakage_region=self.leakage,
+            objective_weights={"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            n_starts=2, seed=23, initial_perturbation_sigma_rad=0.2,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+            max_sweeps=1, initial_step_rad=0.1, minimum_step_rad=0.05,
+        )
+        first = multi_start_optimize(**kwargs)
+        second = multi_start_optimize(**kwargs)
+        self.assertEqual(first["best_angles_rad"], second["best_angles_rad"])
+        self.assertEqual(first["successful_starts"], 2)
+        self.assertEqual(first["seed"], 23)
 
     def test_invalid_tolerance_rejected(self):
         with self.assertRaises(ValueError):
