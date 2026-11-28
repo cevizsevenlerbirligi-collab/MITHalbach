@@ -89,3 +89,9 @@
 Automated tests and synthetic workflows establish software behavior only. Numerical solver agreement does not establish the uniform-magnetization assumption for a real specimen. No physical A/B, two-magnet or Halbach validation is claimed.
 
 Every cycle follows SELF_IMPROVEMENT_LOOP.md and AGENT_EXECUTION_CONTRACT.md. A project is not complete until FINAL_RESEARCH_ACCEPTANCE.md is satisfied for the declared research scope.
+
+## v0.9 additional research execution controls
+- [x] Full uncertainty-aware experimental measurement protocol for single-magnet, transfer, multi-magnet and Halbach campaigns.
+- [x] Claim-to-evidence ledger template for auditable final conclusions.
+- [ ] Populate the ledger with actual test logs, FEM outputs and experimental measurements as those become available.
+- [ ] Independent review and sign-off of the completed evidence package.
