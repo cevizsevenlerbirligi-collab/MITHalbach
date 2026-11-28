@@ -81,7 +81,7 @@ A test name, printed status string, output hash or successful subprocess is not 
 **Latest software/independent-method assessed commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
 **Branch:** `virtual-lab-development`
 
-- [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193) passed **219 tests** in 22.446 seconds on GitHub Actions, Python 3.12.
+- [Python CI #46164618761](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618761) passed **219 tests** in 28.996 seconds on GitHub Actions, Python 3.12.
 - [Real FEM smoke #46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) on the latest assessed commit executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
 - [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected. A repeated run on the latest documentation-only commit is pending at the time of this update.
 - Mesh levels: coarse 10 mm, medium 5 mm, fine 2.5 mm, ultra-fine 1.5 mm characteristic near-air size. Magnet mesh sizes were respectively 5 mm, 2.5 mm, 1.25 mm and 0.75 mm. All used P2 elements, 30 mm far-air mesh and 300 mm air padding.
