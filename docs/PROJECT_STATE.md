@@ -169,7 +169,7 @@ Follow SELF_IMPROVEMENT_LOOP.md for every development cycle. State the failure m
 - [x] Claim-to-evidence ledger template for tracing conclusions to immutable inputs, configurations, code revisions, tests and measurement records.
 - [x] Cumulative knowledge index links all governance, science and experiment documents.
 
-These are documented protocols and templates. They do not mean that laboratory measurements, FEM execution or independent review have occurred.
+These are documented protocols and templates. They do not imply that laboratory measurements or independent review have occurred. Actual FEM execution and convergence are separately evidenced in the FEM sections above.
 
 
 ## Static completion audit update (2026-11-28)
@@ -230,10 +230,31 @@ Software uncertainty gate: **PASS for the declared synthetic workflow**. Physica
 - This verifies clean package installation and a deterministic synthetic CLI workflow. It does not establish physical Halbach performance.
 
 
-## Latest branch verification snapshot (2026-11-28)
+## Historical branch verification snapshot (superseded, 2026-11-28)
 
 - Current branch head at snapshot: `8edf7fed7b4a5cd95b1db9537fa017a986aa24f6`; `main` remains unchanged at `5520237f3918415467308470e1338df24cfd990c`.
 - The branch is isolated from `main`; do not merge or modify `main` as part of local testing.
 - Clean-install E2E and isolated benchmark-harness CI runs passed on the current head. The current-head scientific test, FEM smoke, FEM refinement, joint-uncertainty and independent-volume workflows were queued at the time of this snapshot; their outcomes must be checked before claiming current-head full CI success.
 - Target Windows laptop benchmark has not been run. The hosted-runner artifact is not a substitute.
 - Local test instructions: use Python 3.12 as the reference runtime, create a fresh `.venv`, install `.[benchmark]`, run the full unittest suite, then execute `scripts/benchmark_target_machine.py`. Preserve the JSON report and commit/branch identity.
+
+
+## Security and scientific CI evidence snapshot (2026-11-28)
+
+**Assessed CI commit:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21`  
+**Branch:** `virtual-lab-development`
+
+- [Security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783): PASS. pip-audit found no known vulnerabilities in runtime metadata or declared build/runtime/optional requirements; Bandit static scan and compile check passed; full suite passed **244 tests** in 23.361 s.
+- [Scientific engine tests #46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817): PASS.
+- [Independent volume-integral verification #46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794): PASS for the declared synthetic numerical test matrix.
+- [Joint correlated uncertainty #46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859): PASS for the declared synthetic workflow; actual measured sensor/specimen covariance remains unavailable.
+- [Clean-install E2E #46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [benchmark harness #46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), and [real FEM smoke #46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787): PASS.
+- [Repeated four-level FEM refinement #46175827844](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844): was still in progress when this evidence snapshot was written. Earlier inspected four-level evidence remains scoped to its own assessed commit.
+
+## Local-platform security hardening submitted after the a1a6723 baseline
+
+Code commit `69d6548baa06b96d9c127da1dc5823607e300a7f` adds strict JSON parsing (duplicate keys and non-finite constants rejected), exact Content-Length verification, bounded retention of 100 generated result artifacts, generated identifier validation, isolated HTTP test output and a Windows-hosted focused CI job.
+
+The new hardening is CODED but must not be labelled CI_PASSED until the exact-head workflow has completed successfully. See [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md).
+
+The current development branch remains separate from `main`. The last verified `main` SHA is `5520237f3918415467308470e1338df24cfd990c`; do not modify or merge it during this work.

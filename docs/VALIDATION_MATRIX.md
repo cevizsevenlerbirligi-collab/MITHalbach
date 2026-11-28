@@ -21,6 +21,8 @@ This matrix distinguishes software checks from scientific evidence. The authorit
 | Resource planning and batching | test_resources.py | Heuristic workload estimates, surface-batch invariance and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
 | External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve or physical validation |
 | FEM mesh-refinement evaluator | test_fem_validation.py | Three-level ordering, coordinate registration, per-point mesh-change gate, analytic benchmark gate and invalid-input rejection | Actual external solver execution or real-magnet accuracy |
+| Local browser API | test_local_platform.py | Loopback-only bind, Host/Origin checks, strict JSON parsing, body limits/length, allow-listed jobs, bounded queue/history/artifact retention, atomic result writes, response headers and error-path disclosure | Authentication against local processes, LAN/public safety, process isolation, cancellation/restart recovery or penetration-test assurance |
+| Dependency and static security audit | local-platform-security-audit.yml | pip-audit on declared dependency sets, Bandit scan of src/scripts, compile check and complete unittest suite | Zero-day vulnerability absence, full secret scanning, fuzzing, DAST or OS hardening |
 | Learning and repository governance | Markdown review and Git history | Presence of acceptance contract, agent rules, learning protocol and knowledge index | Autonomous continuous operation or proof of scientific completion |
 
 The FEM runner removes prior mesh/output/manifest artifacts before each execution so stale files cannot satisfy a fresh run's output checks.
@@ -37,7 +39,7 @@ The CI test count is a count of automated software tests on a particular commit.
 4. Third-party/FEM reference comparison for selected geometries.
 5. Measured isolated/combined multi-magnet comparison.
 6. Independent validation of optimized Halbach geometry.
-7. Actual Gmsh/GetDP mesh convergence and domain sensitivity.
+7. Actual Gmsh/GetDP mesh convergence and domain sensitivity (passed for the documented idealized axis-aligned cuboid; see PROJECT_STATE and FEM learning record).
 8. Clean-install, end-to-end reproduction by an independent operator.
 9. Claim-to-evidence ledger linking every final conclusion to raw data and reproducible outputs.
 
@@ -53,3 +55,8 @@ These documents are protocols and templates. Their existence does not mean any c
 ## Static completion audit
 
 The static repository audit is recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md](VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md). It corrects the optimizer guide and metrics dictionary, and lists the remaining execution and physical-evidence gates. The audit did not execute the Python suite or external FEM tools, so it does not change any test or FEM evidence status.
+
+
+## Security evidence
+
+The local API and dependency/static scan evidence is recorded in [SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md). The review distinguishes a passed CI baseline from later hardening awaiting exact-head CI. Loopback-only must not be interpreted as authenticated or safe for remote/shared-machine deployment.

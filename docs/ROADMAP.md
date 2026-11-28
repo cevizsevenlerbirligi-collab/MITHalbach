@@ -13,10 +13,11 @@
 - [x] Three-formulation numerical cross-check.
 - [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 manifest (mocked process tests).
 - [x] FEM runner invalidates stale mesh/output/manifest artifacts before each run.
-- [x] Axis-aligned cuboid/air Gmsh + GetDP model-deck generator (generated deck remains unexecuted).
-- [x] GetDP exact-point sampling deck generator and strict SimpleTable B-vector parser (synthetic outputs only).
-- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator (synthetic fixtures only).
-- [ ] Actual Gmsh/GetDP execution, rotated-cuboid geometry, real field parsing and mesh-refinement validation.
+- [x] Axis-aligned cuboid/air Gmsh + GetDP model-deck generator, executed on the declared idealized case.
+- [x] GetDP exact-point sampling deck generator and strict SimpleTable B-vector parser, exercised with actual FEM smoke outputs.
+- [x] FEM mesh-refinement and analytic-cuboid benchmark evaluator; actual four-level P2 convergence and air-domain sensitivity evidence exists for one idealized axis-aligned cuboid.
+- [x] Actual Gmsh/GetDP execution, exact-point B-vector parsing and four-level P2 mesh-refinement/air-domain validation for one idealized axis-aligned cuboid.
+- [ ] Rotated-cuboid FEM geometry and independent third-party FEM comparison.
 - [ ] Real Hall-probe validation.
 
 ## v0.3 inference, diagnostics and uncertainty
@@ -27,7 +28,8 @@
 - [x] Residual maps and field-gradient maps.
 - [x] Paired model comparison on identical held-out rows; conditional AIC/AICc/BIC.
 - [x] First-order and seeded Monte Carlo uncertainty propagation.
-- [ ] Full correlated geometry/sensor/parameter covariance and covariance-aware fitting.
+- [x] Full joint covariance schema and correlated propagation across geometry/sensor/parameter state, including cross-point covariance; synthetic end-to-end validation passed.
+- [ ] Integrate joint covariance into covariance-aware calibration/fitting and real measurement workflows.
 - [ ] Preregistered acceptance thresholds based on actual sensor uncertainty.
 
 ## v0.4 multi-magnet physics
@@ -55,8 +57,8 @@
 - [x] Validation matrix, evidence vocabulary, dependency gates and model-selection preregistration template.
 - [x] Evidence-driven self-improvement protocol and learning record template.
 - [ ] Complete run provenance for every optimizer/FEM execution, including resource profile and environment.
-- [ ] Integrated interactive virtual-lab interface.
-- [ ] End-to-end reproducibility test from clean installation and example configuration.
+- [x] Limited loopback-only browser interface for fixed-example preflight and analytic evaluation; not a complete interactive research workbench.
+- [x] End-to-end clean-install reproducibility workflow from fresh environment to CLI evaluation, report and SHA-256 manifest.
 
 ## v0.7 laptop-aware execution
 - [x] Memory-bounded surface quadrature batching without silently changing quadrature resolution.
@@ -95,3 +97,36 @@ Every cycle follows SELF_IMPROVEMENT_LOOP.md and AGENT_EXECUTION_CONTRACT.md. A 
 - [x] Claim-to-evidence ledger template for auditable final conclusions.
 - [ ] Populate the ledger with actual test logs, FEM outputs and experimental measurements as those become available.
 - [ ] Independent review and sign-off of the completed evidence package.
+
+
+## 2026-11-28 evidence reconciliation and security hardening
+
+### Confirmed on commit a1a6723
+- [x] Full security workflow: runtime and all declared build/optional dependency audits reported no known vulnerabilities; Bandit and compile checks passed; 244 unit/integration tests passed. Evidence: [security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783).
+- [x] Scientific engine suite passed: [#46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817).
+- [x] Independent volume-integral verification passed: [#46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794).
+- [x] Joint correlated uncertainty synthetic workflow passed: [#46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859).
+- [x] Clean-install E2E, benchmark harness and real FEM smoke passed: [#46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [#46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), [#46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787).
+- [ ] Repeated four-level FEM refinement on the same commit; the prior inspected convergence evidence remains valid only for its documented earlier commit until this rerun is inspected.
+
+### Security hardening submitted after that baseline
+- [x] Strict JSON parsing rejects duplicate object keys and NaN/Infinity constants.
+- [x] Request parser verifies the exact declared Content-Length was read.
+- [x] Generated result artifacts are bounded to the newest 100 UUID JSON files in the dedicated platform directory.
+- [x] Atomic result writer validates its generated identifier independently.
+- [x] HTTP integration tests isolate result files in temporary directories.
+- [x] Windows-hosted CI job added for focused local-platform tests.
+- [ ] Exact-head CI verification of the hardening changes.
+- [ ] Actual target Windows laptop validation and loopback-only listener check.
+
+See [local-platform security review](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.md). This hardening does not change the local-only threat model: loopback is not authentication and the browser worker is not approved for FEM/long-running workloads.
+
+### Remaining highest-priority work
+1. Complete exact-head CI and inspect the repeated FEM refinement artifact.
+2. Run the focused and full test suites on the target Windows laptop; measure runtime, peak RAM and thermal behavior.
+3. Implement resource-aware batching/cancellation/checkpoint-resume for long jobs before expanding the browser worker.
+4. Integrate measured covariance and covariance-aware fitting; preserve A validation and no-refit B transfer split boundaries.
+5. Obtain supervised Hall-probe measurements for A/B, two-magnet and Halbach validation.
+6. Populate the claim-to-evidence ledger and obtain independent review.
+
+The 95/100 virtual-lab target remains unawarded until all seven scorecard hard gates pass. Physical validation remains a separate requirement for the full scientific objective.

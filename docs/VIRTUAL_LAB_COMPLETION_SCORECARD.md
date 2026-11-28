@@ -76,7 +76,7 @@ Use these labels precisely:
 
 A test name, printed status string, output hash or successful subprocess is not sufficient on its own to promote an evidence label. Verify the actual executable, its identity and the artifacts it produced.
 
-## 6. Current verified baseline
+## 6. Historical verified baseline (superseded by newer CI)
 
 **Latest clean-install assessed commit:** `c6feeff6047da5d2b3e592ba8038b77621ec302b`  
 **Branch:** `virtual-lab-development`
@@ -97,7 +97,22 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 **Current numeric score: NOT YET ASSIGNED.** The FEM, independent numerical-method, synthetic uncertainty software and clean-install reproducibility gates now pass for their declared scopes. The remaining hard-gate ceiling is **94/100** until target-machine resource measurement and learning/auditor gates pass. Actual measured uncertainty distributions and physical validation remain separate evidence dependencies. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
-## 7. Update protocol
+## 7. Latest complete CI baseline and pending hardening
+
+**Assessed commit:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21` on `virtual-lab-development`.
+
+- [Security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783): PASS; no known dependency vulnerabilities found in the audited declared dependency sets; Bandit and compile checks passed; **244 tests passed**.
+- [Scientific engine suite #46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817): PASS.
+- [Independent volume verification #46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794): PASS for the declared synthetic numerical matrix.
+- [Joint correlated uncertainty #46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859): PASS for synthetic data; no measured physical covariance is implied.
+- [Clean install #46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [benchmark harness #46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), and [real FEM smoke #46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787): PASS.
+- Repeated FEM refinement #46175827844 was still in progress at the time of the snapshot; prior inspected FEM convergence remains valid for its own commit and idealized case.
+
+**Subsequent hardening code:** commit `69d6548baa06b96d9c127da1dc5823607e300a7f` adds strict JSON parsing, exact request-body length validation, 100-artifact disk retention, isolated test outputs and Windows-hosted focused tests. These additions remain **PENDING** until exact-head CI completes. The Windows-hosted job does not replace target-laptop validation.
+
+The numeric score remains **NOT ASSIGNED**. The 95/100 target is not achieved: target-machine profiling and learning/auditor gates remain open, and the 95-point score requires all seven hard gates. Real measurement and physical validation remain separate from the virtual-lab score.
+
+## 8. Update protocol
 
 At each development cycle:
 1. Select the highest-priority unblocked acceptance check.
