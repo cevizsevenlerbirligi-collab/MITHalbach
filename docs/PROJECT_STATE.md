@@ -176,7 +176,7 @@ These are documented protocols and templates. They do not mean that laboratory m
 - [x] Optimization/robustness documentation corrected to describe implemented search and tolerance-analysis methods.
 - [x] Metrics dictionary corrected to describe implemented Halbach metrics and optimizer diagnostics.
 - [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
-- [x] First real FEM smoke passed after two geometry-selection fixes. The three-level refinement/analytic benchmark workflow is now being added; no convergence or physical validation claim is made yet.
+- [x] First real FEM smoke passed after two geometry-selection fixes. Quadratic three-level FEM run passed analytic comparison (1.48% error) and air-domain sensitivity (1.68%), but mesh convergence was 4.66% against a 3% limit. A fourth ultra-fine level is under test. No experimental validation claim is made.
 - [ ] Successful actual FEM solve, three-level mesh refinement and air-domain sensitivity.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
 - [ ] Clean-install end-to-end reproduction.
