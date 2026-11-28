@@ -65,9 +65,17 @@ Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions
 - approximately zero `phi.pos` and zero B in the air region;
 - physical group 3 assigned to all 12 surfaces, including magnet-air interfaces.
 
-Defect B has now been repaired in the generator by returning to the six outer-face bounding-box queries, but using the larger OCC-safe tolerance. The smoke validator now requires exactly six positive group-3 surface entities and rejects signed negative group-3 records. A fresh real-solver run is pending.
+Defect B was repaired by selecting the six external air-box faces with bounding-box queries using the larger OCC-safe tolerance. The smoke validator requires exactly six positive group-3 surface entities and rejects signed negative group-3 records.
 
-The FEM gate remains **NOT PASSED** until the new mesh has exactly six outer surfaces, GetDP returns finite non-zero exterior B samples, and the output agrees with an independent analytic benchmark within a predeclared tolerance. Mesh convergence and air-domain sensitivity remain separate gates.
+**Successful real-solver smoke:** [run #46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207), on branch commit `ad3f36c615bac0d4d4ad58bd0eb6e2d7747d7d8a`.
+- Gmsh 4.14.0 and GetDP 3.5.0 completed successfully.
+- Physical-group validation passed with magnet volume tag 1, air volume tag 2 and exactly six exterior surfaces tag 3.
+- Three exact-point B vectors were parsed and were finite/non-zero: `[0.0129495660, 0.0029629397, 0.0089556572] T`, `[0.0259039098, 0.0118409083, 0.0030624320] T`, `[-0.0018378242, 0.0087160295, 0.0023164819] T`.
+- Mesh SHA-256: `96efa4d40b86830fac22f5b5766562914ef819a0efe3f54ca741b063ab57df47`.
+- GetDP library SHA-256: `a23ad8ddf888c0c1728b7a369c8b8e2f92a0de2aaca6dd10ba19b5f77b61d639`.
+- The ordinary CI suite passed 219 tests on the same commit.
+
+This passes the single-run actual FEM execution smoke gate only. It does not pass mesh convergence, analytic agreement or air-domain sensitivity. The next workflow runs three mesh levels and one larger-air-domain case with preregistered thresholds.
 
 ## 6. General engineering lesson
 
