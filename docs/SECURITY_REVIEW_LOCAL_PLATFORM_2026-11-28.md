@@ -1,90 +1,127 @@
-# MITHalbach Security Review: Local Platform
+# MITHalbach Local Platform Security Review
 
 **Review date:** 2026-11-28  
-**Branch:** \`virtual-lab-development\`  
-**Reviewed commit:** \`760961ae9d4dc0cc4fabff86cb8e54ada1288714\`  
-**Review type:** Static source review and security-boundary test design  
-**Execution status:** GitHub Actions security and full-suite runs are queued. Windows end-to-end execution has not yet been performed. This is not a penetration-test certificate.
+**Authorized branch:** `virtual-lab-development`  
+**Security baseline assessed:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21`  
+**Hardening implementation under verification:** `69d6548baa06b96d9c127da1dc5823607e300a7f`  
+**Review type:** source review, dependency audit, static analysis and adversarial unit tests  
+**Decision:** local-only prototype; no authorization for LAN, shared-host or public deployment.
 
-## 1. Scope
+## 1. Scope and evidence classes
 
 Reviewed:
-- the new \`src/mithalbach/local_platform.py\` HTTP server, job queue, fixed input loading and result persistence;
-- \`tests/test_local_platform.py\` adversarial boundary tests;
-- the CLI entry point and package dependency declaration;
-- the FEM process runner's command resolution and path handling;
-- GitHub Actions workflow permissions and repository branch metadata.
+- `src/mithalbach/local_platform.py` and `tests/test_local_platform.py`;
+- `src/mithalbach/fem_backend.py` and its regression tests;
+- `pyproject.toml`, all GitHub Actions workflows and Dependabot configuration;
+- local-platform usage/security documentation and project evidence boundaries.
 
-The new web interface deliberately exposes only fixed-example preflight and analytic Halbach evaluation. It does not expose FEM subprocess execution, optimization, arbitrary configurations, raw measurement files or arbitrary filesystem paths.
+This review separates:
+1. **Dependency evidence:** pip-audit over runtime metadata and the declared build/runtime/optional dependency requirements.
+2. **Static-code evidence:** Bandit scan of `src` and `scripts` at the configured medium-severity threshold.
+3. **Automated behavior evidence:** unit and integration tests on GitHub-hosted runners.
+4. **Manual source review:** inspection of the HTTP boundary, worker, file handling, FEM argument/path validation and workflow permissions.
+5. **Not performed:** professional penetration test, fuzz campaign, host OS audit, Windows laptop execution, LAN packet capture, secret-scanning service or production deployment review.
 
-## 2. Implemented controls
+A green result in one class does not replace another.
 
-| Control | Implementation | Status |
-|---|---|---|
-| Network exposure | Hard-coded IPv4 bind to \`127.0.0.1\`; non-loopback bind rejected | CODED; CI pending |
-| Host validation | Exact Host header match for loopback IP and selected port | CODED; CI pending |
-| Cross-origin POST | Exact same-origin Origin required; no CORS headers | CODED; CI pending |
-| Request size | JSON body limited to 8 KiB; Content-Length required | CODED; CI pending |
-| Input allow-list | Two operation names and three bounded integer resolution fields | CODED; CI pending |
-| Path containment | Fixed repository config paths; resolved input/result roots must remain inside repository | CODED; CI pending |
-| Command execution | No subprocess or shell invocation in the web module | STATICALLY CONFIRMED |
-| Job pressure | One worker and one queued job; in-memory job metadata bounded to 100 | CODED; CI pending |
-| HTTP response | no-store, nosniff, no-referrer, restrictive CSP; HTTP/1.0 connection close | CODED; CI pending |
-| Slow clients | Five-second socket timeout | CODED; CI pending |
-| Result integrity | UUID filenames, exclusive temporary file, fsync and atomic replace; SHA-256 recorded | CODED; CI pending |
-| Dependency monitoring | pip-audit workflow and weekly Dependabot configuration | CONFIGURED; CI pending |
-| Static security scan | Bandit on the local HTTP boundary | CONFIGURED; CI pending |
-| CI token scope | Existing workflow permissions reduced to contents: read | COMMITTED; workflow run pending |
+## 2. Confirmed CI evidence on commit a1a6723
 
-## 3. Findings and residual risks
+Security workflow [#46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783) completed successfully on Python 3.12:
+- `pip check`: no broken requirements.
+- `pip-audit . --strict`: no known vulnerabilities found in project runtime dependency metadata.
+- `pip-audit --requirement audit-requirements.txt --strict`: no known vulnerabilities found across the declared build-system, runtime and optional dependency requirement set.
+- Bandit scan of `src` and `scripts`: completed successfully at the configured threshold.
+- `compileall`: passed.
+- Complete test suite: **244 tests passed** in 23.361 seconds.
+- Security evidence artifact: [mithalbach-security-audit-evidence, artifact 15274804956](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783/artifacts/15274804956), SHA-256 `6f9ad9afe2d1761153e605d2f41811ceed005cc6082b7614cabbf4f3c0456793`, retention until 2026-12-12.
 
-### R1 — No authentication inside loopback (accepted prototype limitation)
+The above is a dated scan result, not a guarantee against newly disclosed vulnerabilities. The artifact is the machine-readable record; this review does not infer exact Bandit finding counts from a successful process exit.
 
-A loopback-only listener is not an authentication boundary. Other local processes, and potentially other users on the same machine, can connect to the port. Same-origin checks mitigate browser-based cross-site submission but do not authenticate local software.
+## 3. Local HTTP attack surface
 
-**Disposition:** Accepted only while the service is bound to 127.0.0.1 and used on a trusted single-user computer. Do not tunnel, proxy or expose this port to a LAN or the internet. Any remote-access feature requires authentication, authorization, TLS, per-user isolation and a new threat-model review.
+### Controls present before the second hardening pass
 
-### R2 — No cancellation or restart recovery (known reliability gap)
+| Boundary | Implemented control |
+|---|---|
+| Network bind | Hard-coded IPv4 loopback `127.0.0.1`; non-loopback binds rejected |
+| Host validation | Exact Host match including selected port |
+| Browser cross-origin | POST requires exact same-origin Origin; no CORS response headers |
+| Request size | Required Content-Length and 8 KiB upper bound |
+| Request schema | Two allow-listed actions and three bounded integer resolution fields; booleans rejected as integers |
+| File input | Fixed repository example configuration paths; resolved path containment |
+| Process execution | No subprocess, shell, arbitrary executable or Python execution in the web module |
+| Workload | One worker, one queued job, bounded in-memory job history |
+| Response | `no-store`, `nosniff`, `no-referrer`, restrictive CSP for the UI |
+| Socket handling | Five-second socket timeout; HTTP/1.0 connection close behavior |
+| Result writing | Generated UUID names, temporary file, flush/fsync, atomic replace and SHA-256 |
 
-A submitted job continues after the browser closes. Job metadata is in memory and is lost when the server exits. Completed result JSON files remain under \`results/platform-jobs/\`.
+### Additional defects found and hardened in commit 69d6548
 
-**Disposition:** Not a direct remote security vulnerability in this local-only scope. Cancellation, process cleanup, persistent job state and bounded artifact retention are required before long-running FEM jobs are added.
+1. **Ambiguous JSON object keys:** standard `json.loads` silently accepts duplicate keys and keeps the last value. Added a strict parser that rejects duplicate object keys.
+2. **Non-standard numeric constants:** Python's JSON parser accepts NaN/Infinity by default. Added rejection for non-finite JSON constants.
+3. **Declared body length mismatch:** the handler now verifies that the exact declared number of bytes was read before parsing.
+4. **Unbounded result directory growth:** in-memory job history was bounded but generated JSON files could accumulate indefinitely across restarts. Added retention of at most 100 newest generated UUID JSON artifacts in the dedicated directory. Pruning excludes unrelated names and symlinks.
+5. **Generated filename boundary:** the atomic result writer now independently validates the job identifier before constructing a path.
+6. **Test side effects:** HTTP integration tests now use an isolated temporary result directory rather than writing into the repository's real result directory.
+7. **Missing cross-platform CI:** added a Windows-hosted focused local-platform test job using the same pinned official actions.
 
-### R3 — GitHub branch protection is not enabled
+These changes are **implemented but not yet accepted as verified** until CI on the exact current branch head completes. The new tests are regression evidence only after their run passes.
 
-The branch metadata reports \`protected: false\`. The rulesets API returned HTTP 403 with GitHub's message that rulesets require GitHub Pro for a private repository or a public repository. The branch-protection endpoint was also unavailable to the connected integration.
+## 4. Residual risks and deployment restrictions
 
-**Disposition:** Not repairable through the current connected GitHub capability/plan. Keep all changes on \`virtual-lab-development\`, never push to \`main\`, and manually review the branch head and CI before any future merge. Do not make the private research repository public merely to obtain branch protection.
+### R1 — Loopback is not authentication (accepted limitation)
 
-### R4 — GitHub Actions use major-version tags
+Any local process able to connect to the port can attempt requests; a process can forge Host and Origin headers. Same-origin enforcement protects against common browser cross-origin submission patterns, not against local malware or another local user.
 
-Existing workflows reference actions such as \`actions/checkout@v4\` and \`actions/setup-python@v5\`, not immutable commit SHAs.
+**Rule:** use only on a trusted single-user machine. Do not tunnel, proxy, port-forward or expose the service to LAN/internet. Do not change the bind address to `0.0.0.0`. Shared-machine use remains unsupported.
 
-**Disposition:** Dependabot is configured to monitor GitHub Actions updates. Immutable SHA pinning remains a supply-chain hardening improvement; it requires verifying each official action's current commit SHA rather than guessing.
+### R2 — Single-threaded HTTP server and local denial of service
 
-### R5 — Result artifact retention is not yet bounded on disk
+The standard-library HTTP server handles requests serially. Socket timeouts and body limits bound individual request handling, but a local client can still temporarily occupy the request thread. There is no authentication or per-process rate limit.
 
-The in-memory job index is capped, but completed JSON artifacts persist across restarts and are not automatically pruned.
+**Rule:** this remains a local prototype. Do not treat it as a multi-user service. A future deployment design should use a hardened server stack, explicit rate limiting and an authenticated request model.
 
-**Disposition:** Known storage-management gap. Do not automatically delete research outputs. Add an explicit archive/export and user-controlled cleanup policy before sustained use.
+### R3 — Job lifecycle is not durable
 
-## 4. Existing FEM runner boundary
+Job metadata is memory-only. Closing the browser does not cancel a job. Shutdown signals the worker and waits up to five seconds; an active calculation can be interrupted if it outlives that window. Queued work may be discarded. Result retention is bounded, but no restart recovery or cancellation API exists.
 
-The FEM backend resolves executable names through \`shutil.which\`, constructs argument arrays and calls \`subprocess.run\` without \`shell=True\`. Case-relative input/output paths are checked against the resolved case directory. The local browser API does not expose this runner or allow a caller to choose executable names.
+**Rule:** keep jobs short and bounded. Do not add FEM, long Monte Carlo or optimizer jobs to the browser worker until cancellation, process isolation, checkpointing and restart semantics are designed and tested.
 
-The CLI's FEM commands remain powerful local-user operations. They must not be exposed through the web API without a separate executable allow-list, stricter resource controls, process-tree cancellation and sandboxing.
+### R4 — Branch protection is unavailable
 
-## 5. Verification still required
+GitHub branch metadata reports `protected: false` for the development branch. Do not infer protection from workflow success.
 
-1. GitHub security workflow: dependency audit, Bandit and complete unittest suite on the assessed commit.
-2. Existing scientific CI: ensure the new module has not regressed numerical workflows.
-3. Windows local test: install editable package, run focused and full unit tests, start the server, exercise both operations, stop with Ctrl+C.
-4. Network check: confirm the listener is only on 127.0.0.1 and cannot be reached through the laptop's LAN address.
-5. Manual review of generated JSON, SHA-256 and the \`results/platform-jobs/\` directory.
-6. Re-review any finding from pip-audit, Bandit, CI or the Windows run before declaring the local-platform security gate passed.
+**Rule:** make changes only on `virtual-lab-development`; never update `main`; inspect the branch and exact commit before any merge. Do not make the private repository public merely to obtain branch protection.
 
-## 6. Decision
+### R5 — Static and dependency scans have finite coverage
 
-The first platform slice has a deliberately narrow attack surface and several explicit defensive controls. Static review has not established a critical exploitable defect in the new HTTP boundary, but the security gate remains **PENDING** until the queued CI checks and Windows integration test pass.
+pip-audit detects known advisories for the dependency versions/resolution it audits. Bandit is a static analyzer with a configured severity threshold. Neither proves the absence of vulnerabilities. The workflow does not currently establish a full secret scan, fuzzing result, dynamic penetration test or OS hardening result.
 
-This prototype is not safe for public hosting, shared-machine use or remote access. It is not a substitute for OS security, antivirus, firewall policy or a professional penetration test.
+**Rule:** preserve these limits in every security claim. Re-run audits after dependency or security-boundary changes and when advisories change.
+
+## 5. FEM execution boundary
+
+The browser API does not expose the FEM process runner. The FEM backend is a separate local CLI/library capability. Its argument construction, executable resolution, identifier validation, path containment and stale-output invalidation are covered by dedicated tests and prior actual solver workflows.
+
+Do not expose FEM through the browser until a separate threat model addresses executable allow-listing, process-tree termination, CPU/RAM/disk quotas, output parsing, job cancellation and untrusted input handling.
+
+## 6. Acceptance checklist
+
+| Check | Current status |
+|---|---|
+| Dependency audit on a1a6723 | PASS |
+| Bandit and compile checks on a1a6723 | PASS |
+| Full 244-test suite on a1a6723 | PASS |
+| Source-level HTTP/FEM boundary review | REVIEWED; residual risks recorded |
+| Strict JSON, body-length and artifact-retention regression tests on 69d6548 | PENDING CI |
+| Windows-hosted local-platform test job on 69d6548 | PENDING CI |
+| Full scientific CI on 69d6548 | PENDING CI |
+| Actual Windows laptop local-platform test | NOT RUN |
+| LAN exposure check on target laptop | NOT RUN |
+| Independent professional penetration test | NOT PERFORMED |
+
+## 7. Final security decision
+
+The current design is appropriately narrow for a local-only analytic prototype, but it is **not production-secure** and has no authentication boundary against other local processes. The first full audit baseline passed dependency, static-analysis, compile and 244-test gates. A second hardening pass addresses strict JSON parsing, exact body length, disk artifact retention, test isolation and Windows CI. Do not promote the second pass to PASS until its exact-head CI evidence is available.
+
+No physical experiment, scientific model validity or experimental claim is established by this security review.
