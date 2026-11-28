@@ -89,6 +89,23 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertIsNotNone(result["target_gradient_metrics"])
 
 
+
+    def test_halbach_differential_evolution_workflow(self):
+        config = self._write_json("de-optimization.json", {
+            "rings": [self.ring],
+            "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            "optimizer": {
+                "method": "differential_evolution", "population_size": 8,
+                "generations": 1, "seed": 13,
+                "target_resolution": [2, 8, 2],
+                "leakage_resolution": [2, 8, 2],
+            },
+        })
+        result = optimize_halbach_config(config, self.regions_path)
+        self.assertEqual(result["evidence_status"], "SIMULATED_DIFFERENTIAL_EVOLUTION_OPTIMIZATION")
+        self.assertEqual(result["population_size"], 8)
+        self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
+
     def test_halbach_robust_optimization_workflow(self):
         config = self._write_json("robust-optimization.json", {
             "rings": [self.ring],
