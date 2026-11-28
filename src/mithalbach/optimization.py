@@ -721,3 +721,68 @@ def differential_evolution_optimize(ring_specs, initial_angles_rad, target_regio
         "rejected_candidates": rejected,
         "warning": "Population-based global-search heuristic only. No finite run proves a global optimum; repeat with independent seeds and re-evaluate finalists at higher solver/quadrature resolution.",
     }
+
+
+def compare_design_metrics(ring_specs, baseline_angles_rad, candidate_angles_rad,
+                           target_region, leakage_region, solver="analytic",
+                           order=16, target_resolution=(4, 16, 4),
+                           leakage_resolution=(4, 16, 4)):
+    """Compare two angle patterns on identical regions, solver and quadrature."""
+    baseline_angles = np.asarray(baseline_angles_rad, dtype=float)
+    candidate_angles = np.asarray(candidate_angles_rad, dtype=float)
+    if (baseline_angles.ndim != 1 or candidate_angles.shape != baseline_angles.shape
+            or len(baseline_angles) == 0
+            or not np.all(np.isfinite(baseline_angles))
+            or not np.all(np.isfinite(candidate_angles))):
+        raise ValueError("Baseline and candidate angles must be finite vectors with identical non-zero shape")
+    baseline = _evaluate(
+        ring_specs, baseline_angles, target_region, leakage_region, solver, order,
+        target_resolution, leakage_resolution,
+    )
+    candidate = _evaluate(
+        ring_specs, candidate_angles, target_region, leakage_region, solver, order,
+        target_resolution, leakage_resolution,
+    )
+    definitions = {
+        "integrated_focus_ratio_eta": "higher",
+        "target_mean_magnitude_T": "higher",
+        "leakage_mean_magnitude_T": "lower",
+        "target_relative_magnitude_inhomogeneity_Hrel": "lower",
+        "target_mean_direction_deviation_deg": "lower",
+    }
+    comparisons = {}
+    for metric, preferred in definitions.items():
+        before, after = baseline.get(metric), candidate.get(metric)
+        if before is None or after is None:
+            comparisons[metric] = {
+                "baseline": before, "candidate": after,
+                "absolute_change": None, "relative_change_percent": None,
+                "preferred_direction": preferred, "improved": None,
+            }
+            continue
+        before, after = float(before), float(after)
+        delta = after - before
+        denominator = abs(before)
+        relative = None if denominator <= np.finfo(float).eps else 100.0 * delta / denominator
+        improved = after > before if preferred == "higher" else after < before
+        comparisons[metric] = {
+            "baseline": before, "candidate": after,
+            "absolute_change": delta,
+            "relative_change_percent": relative,
+            "preferred_direction": preferred,
+            "improved": bool(improved),
+        }
+    return {
+        "evidence_status": "SIMULATED_DESIGN_COMPARISON",
+        "comparison_basis": "same magnet geometry, target/leakage regions, field solver and quadrature resolutions",
+        "solver": solver,
+        "quadrature_order": int(order),
+        "target_resolution": list(target_resolution),
+        "leakage_resolution": list(leakage_resolution),
+        "baseline_angles_rad": baseline_angles.tolist(),
+        "candidate_angles_rad": candidate_angles.tolist(),
+        "baseline_metrics": baseline,
+        "candidate_metrics": candidate,
+        "metric_comparisons": comparisons,
+        "warning": "Descriptive deterministic simulation comparison only. It is not experimental evidence, uncertainty-adjusted inference or a proof of global optimality.",
+    }
