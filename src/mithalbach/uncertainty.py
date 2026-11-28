@@ -39,7 +39,7 @@ def _broadcast_covariance(value, n, name):
 
 def propagate(predictor, parameters, points_m, parameter_covariance=None,
               position_covariance_m2=None, measurement_covariance_T2=None,
-              relative_step=1e-5) -> dict:
+              relative_step=1e-5, position_step_scale_m=None) -> dict:
     """Propagate covariance to B at each point.
 
     predictor(points_m, parameters) must return a finite (N, 3) array.
@@ -72,12 +72,19 @@ def propagate(predictor, parameters, points_m, parameter_covariance=None,
 
     baseline = evaluate(points, params)
     n, p_count = len(points), len(params)
+    if position_step_scale_m is None:
+        position_scale = max(float(np.max(np.ptp(points, axis=0))), 1e-6)
+    else:
+        position_scale = float(position_step_scale_m)
+        if not np.isfinite(position_scale) or position_scale <= 0:
+            raise ValueError("position_step_scale_m must be positive and finite")
+    point_reference = np.mean(points, axis=0)
     jp = np.zeros((n, 3, p_count), dtype=float)
     jx = np.zeros((n, 3, 3), dtype=float)
 
     if cp is not None:
         for j in range(p_count):
-            step = relative_step * max(abs(float(params[j])), 1.0)
+            step = relative_step * max(abs(float(params[j])), 1e-8)
             plus, minus = params.copy(), params.copy()
             plus[j] += step
             minus[j] -= step
@@ -86,7 +93,8 @@ def propagate(predictor, parameters, points_m, parameter_covariance=None,
     if cx is not None:
         for i in range(n):
             for j in range(3):
-                step = relative_step * max(abs(float(points[i, j])), 1.0)
+                local_scale = max(abs(float(points[i, j] - point_reference[j])), position_scale)
+                step = relative_step * local_scale
                 plus, minus = points.copy(), points.copy()
                 plus[i, j] += step
                 minus[i, j] -= step
