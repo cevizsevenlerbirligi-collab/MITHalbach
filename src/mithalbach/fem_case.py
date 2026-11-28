@@ -105,7 +105,10 @@ def write_cuboid_getdp_case(
     air_min = tuple(magnet_min[i] - padding[i] for i in range(3))
     air_max = tuple(magnet_max[i] + padding[i] for i in range(3))
     scale = max(*dimensions, *padding, 1e-12)
-    tolerance = max(scale * 1e-7, 1e-10)
+    # OpenCASCADE BooleanFragments expands entity bounding boxes by about 1e-7 m.
+    # Selection boxes must exceed that kernel tolerance or Volume/Surface In BoundingBox
+    # silently returns empty groups even though Gmsh exits successfully.
+    tolerance = max(scale * 1e-4, 1e-7)
 
     def v(values):
         return ", ".join(_number(value) for value in values)
@@ -184,6 +187,7 @@ def write_cuboid_getdp_case(
         "effective_hc_vector_A_per_m": list(hc),
         "material_law": "linear recoil line: B = mu0*mu_r*H + Br",
         "outer_boundary": "scalar magnetic potential phi=0 on finite air-box boundary; domain-size sensitivity required",
+        "geometry_selection_tolerance_m": tolerance,
         "mesh_sizes_m": {"magnet": h_magnet, "air": h_air},
         "assumptions": [
             "uniform prescribed remanence vector",
