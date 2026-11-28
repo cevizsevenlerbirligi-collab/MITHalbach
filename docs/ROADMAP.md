@@ -48,7 +48,8 @@
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
 - [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (132-test CI pass).
-- [ ] Global optimization, cross-magnet/cross-variable correlated perturbations and robust objectives based on lower-tail performance.
+- [x] Seeded Monte Carlo lower-tail robust angle optimization (P05 focus ratio, P95 homogeneity/direction), paired common random numbers, minimum valid-fraction and per-metric coverage gates; integrated into config workflow.
+- [ ] Global optimization and cross-magnet/cross-variable correlated perturbations.
 - [ ] Experimental validation of selected configurations.
 
 ## v0.7 reproducibility and delivery
