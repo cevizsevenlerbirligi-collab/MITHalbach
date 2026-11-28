@@ -78,6 +78,8 @@
 - [x] Agent execution contract with protected-branch, evidence and session-boundary rules.
 - [x] Cumulative knowledge index and evidence-quality labels.
 - [x] Cross-session learning protocol that records user corrections, failures and external literature with provenance.
+- [x] Experimental measurement protocol with background, repeatability, coordinate registration, uncertainty and split controls.
+- [x] Claim-to-evidence ledger template.
 - [ ] Claim-to-evidence ledger populated with actual run/test/experiment artifacts.
 - [ ] Independent review of acceptance gates and research scope.
 - [ ] Final reproducibility package and independent reproduction.
