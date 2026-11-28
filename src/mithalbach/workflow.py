@@ -13,6 +13,7 @@ from .dipole import field as dipole_field, fit_moment
 from .prism_analytic import field as prism_field, _rotation_matrix
 from .prism_fit import fit_magnetization
 from .metrics import calculate
+from .residuals import analyze as analyze_residuals
 
 
 def _sha256(path: str | Path) -> str:
@@ -158,7 +159,8 @@ def calibrate(data_path: str | Path, magnet_config_path: str | Path,
 
 
 def evaluate(data_path: str | Path, params_path: str | Path,
-             magnet_id: str, split: str) -> dict:
+             magnet_id: str, split: str,
+             distance_bin_edges_m: list[float] | None = None) -> dict:
     params = json.loads(Path(params_path).read_text(encoding="utf-8"))
     model = params.get("model")
     if model not in {"point_dipole", "uniform_prism_exterior"}:
@@ -175,6 +177,11 @@ def evaluate(data_path: str | Path, params_path: str | Path,
     }
     predicted = _predict(model, subset["points_m"], spec, params)
     result_metrics = calculate(subset["measured_B_T"], predicted, subset["sigma_B_T"])
+    residual_analysis = analyze_residuals(
+        subset["measurement_id"], subset["points_m"], subset["measured_B_T"],
+        predicted, center_m=spec["center_m"], sigma_B_T=subset["sigma_B_T"],
+        distance_bin_edges_m=distance_bin_edges_m,
+    )
     return {
         "evidence_status": "VALIDATION_METRICS" if split == "validation" else "TEST_METRICS",
         "model": model,
@@ -186,12 +193,14 @@ def evaluate(data_path: str | Path, params_path: str | Path,
         "refitting_performed": False,
         "measurement_ids": subset["measurement_id"],
         "metrics": result_metrics,
+        "residual_analysis": residual_analysis,
     }
 
 
 def transfer(data_path: str | Path, params_path: str | Path,
              magnet_config_path: str | Path, target_magnet_id: str,
-             mode: str, split: str = "test") -> dict:
+             mode: str, split: str = "test",
+             distance_bin_edges_m: list[float] | None = None) -> dict:
     params = json.loads(Path(params_path).read_text(encoding="utf-8"))
     model = params.get("model")
     if model not in {"point_dipole", "uniform_prism_exterior"}:
@@ -230,6 +239,11 @@ def transfer(data_path: str | Path, params_path: str | Path,
     subset = select(data, target_magnet_id, split)
     predicted = _predict(model, subset["points_m"], target, predicted_params)
     metrics = calculate(subset["measured_B_T"], predicted, subset["sigma_B_T"])
+    residual_analysis = analyze_residuals(
+        subset["measurement_id"], subset["points_m"], subset["measured_B_T"],
+        predicted, center_m=target["center_m"], sigma_B_T=subset["sigma_B_T"],
+        distance_bin_edges_m=distance_bin_edges_m,
+    )
     return {
         "evidence_status": "TRANSFER_TEST_METRICS",
         "model": model,
@@ -247,6 +261,7 @@ def transfer(data_path: str | Path, params_path: str | Path,
             for key, value in predicted_params.items()
         },
         "metrics": metrics,
+        "residual_analysis": residual_analysis,
         "warning": "A transfer metric is interpretable only when B geometry, dimensions, orientation and measurement coordinates were independently established."
     }
 
