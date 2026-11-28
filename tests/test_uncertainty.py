@@ -34,7 +34,7 @@ class PredictionUncertaintyTests(unittest.TestCase):
         covariance = np.diag([1e-6, 4e-6, 9e-6])
         result = propagate(
             predictor, params, points,
-            position_covariance_m2=covariance,
+            position_covariance_m2=covariance, position_step_scale_m=0.3,
         )
         expected = params[0] ** 2 * covariance
         np.testing.assert_allclose(
