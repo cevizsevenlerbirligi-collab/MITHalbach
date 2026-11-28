@@ -19,6 +19,8 @@ class FemMeshRefinementTests(unittest.TestCase):
     def evaluate(self, levels=None, **overrides):
         options = {"mesh_levels": self.levels() if levels is None else levels,
                    "analytic_B_T": self.reference.tolist(),
+                   "analytic_points_m": self.points.tolist(),
+                   "relative_permeability": 1.0,
                    "max_mesh_change_relative": 1e-3,
                    "max_analytic_relative_error": 1e-2,
                    "absolute_tolerance_T": 1e-7}
@@ -61,6 +63,16 @@ class FemMeshRefinementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical global"):
             self.evaluate(levels)
 
+    def test_rejects_analytic_coordinate_mismatch(self):
+        bad_points = self.points.copy()
+        bad_points[0, 0] += 1e-5
+        with self.assertRaisesRegex(ValueError, "same global sample coordinates"):
+            self.evaluate(analytic_points_m=bad_points.tolist())
+
+    def test_rejects_nonunit_permeability_for_uniform_prism_benchmark(self):
+        with self.assertRaisesRegex(ValueError, "requires relative_permeability=1.0"):
+            self.evaluate(relative_permeability=1.05)
+
     def test_rejects_field_shape_mismatch(self):
         levels = self.levels()
         levels[1]["predicted_B_T"] = [[.1,.2,.3]]
@@ -94,7 +106,8 @@ class FemMeshRefinementTests(unittest.TestCase):
             for i, size in enumerate((.004, .002, .001))
         ]
         result = evaluate_mesh_refinement(
-            levels, reference, max_mesh_change_relative=0.0,
+            levels, reference, analytic_points_m=self.points.tolist(), relative_permeability=1.0,
+            max_mesh_change_relative=0.0,
             max_analytic_relative_error=0.0, absolute_tolerance_T=1e-7)
         self.assertLess(result["analytic_benchmark_gate"]["max_relative_vector_error"], 1.0)
 
@@ -105,7 +118,8 @@ class FemMeshRefinementTests(unittest.TestCase):
                    "predicted_B_T":np.full((3,3),value).tolist()}
                   for i,(size,value) in enumerate(((.004,1e-5),(.002,2e-7),(.001,1e-8)))]
         result = evaluate_mesh_refinement(
-            levels, reference, max_mesh_change_relative=1e-3,
+            levels, reference, analytic_points_m=self.points.tolist(), relative_permeability=1.0,
+            max_mesh_change_relative=1e-3,
             max_analytic_relative_error=0.0, absolute_tolerance_T=1e-7)
         self.assertEqual(result["analytic_benchmark_gate"]["status"], "PASS")
 

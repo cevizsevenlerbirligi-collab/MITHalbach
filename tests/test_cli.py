@@ -29,6 +29,8 @@ class CliParserTests(unittest.TestCase):
         payload = {
             "mesh_levels": levels,
             "analytic_B_T": reference,
+            "analytic_points_m": points,
+            "relative_permeability": 1.0,
             "max_mesh_change_relative": 1e-3,
             "max_analytic_relative_error": 1e-2,
             "absolute_tolerance_T": 1e-8,

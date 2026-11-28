@@ -46,8 +46,8 @@ def _error_summary(reference, estimate, denominator_floor=0.0):
 
 
 def evaluate_mesh_refinement(
-    mesh_levels, analytic_B_T, *, max_mesh_change_relative,
-    max_analytic_relative_error, absolute_tolerance_T,
+    mesh_levels, analytic_B_T, *, analytic_points_m, relative_permeability,
+    max_mesh_change_relative, max_analytic_relative_error, absolute_tolerance_T,
     coordinate_tolerance_m=1e-10,
 ):
     """Evaluate >=3 coarse-to-fine FEM levels at identical global sample points.
@@ -62,6 +62,15 @@ def evaluate_mesh_refinement(
     abs_tol = _positive_finite(absolute_tolerance_T, "absolute_tolerance_T")
     coord_tol = _positive_finite(coordinate_tolerance_m, "coordinate_tolerance_m")
     analytic = _finite_array(analytic_B_T, (3,), "analytic_B_T")
+    analytic_points = _finite_array(analytic_points_m, (3,), "analytic_points_m")
+    if analytic_points.shape != analytic.shape:
+        raise ValueError("analytic_points_m count must match analytic_B_T")
+    mu_r = _positive_finite(relative_permeability, "relative_permeability")
+    if not math.isclose(mu_r, 1.0, rel_tol=0.0, abs_tol=1e-12):
+        raise ValueError(
+            "analytic uniform-prism benchmark currently requires relative_permeability=1.0; "
+            "a non-unit recoil permeability needs a matching analytic material model"
+        )
 
     names, sizes, point_sets, fields = [], [], [], []
     for level in mesh_levels:
@@ -81,6 +90,9 @@ def evaluate_mesh_refinement(
         sizes.append(size)
         point_sets.append(points)
         fields.append(field)
+
+    if np.max(np.abs(point_sets[0] - analytic_points)) > coord_tol:
+        raise ValueError("analytic_B_T must correspond to the same global sample coordinates as FEM levels")
 
     if any(sizes[i + 1] >= sizes[i] for i in range(len(sizes) - 1)):
         raise ValueError("characteristic_size_m must strictly decrease from coarse to fine")
@@ -127,10 +139,12 @@ def evaluate_mesh_refinement(
         "adjacent_refinement_changes": adjacent,
         "sample_count": int(analytic.shape[0]),
         "sample_points_m": point_sets[-1].tolist(),
+        "analytic_points_m": analytic_points.tolist(),
+        "relative_permeability": mu_r,
         "limitations": [
             "Evaluates parsed FEM samples; does not execute Gmsh/GetDP.",
             "Numerical convergence and analytic agreement are not real-magnet experimental validation.",
-            "FEM and analytic material assumptions must be documented and comparable.",
+            "This analytic uniform-prism gate is restricted to relative_permeability=1.0; non-unit recoil permeability requires a matching analytic material model.",
             "Finite air-domain and outer-boundary sensitivity require a separate study.",
             "Thresholds must be preregistered; they are not inferred from results.",
         ],

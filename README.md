@@ -123,7 +123,7 @@ CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2
 
 ## FEM mesh-refinement gate
 
-After collecting parsed GetDP point samples at at least three mesh levels, place the levels, exact sample coordinates, analytic reference vectors and preregistered thresholds in a JSON input file. Run:
+After collecting parsed GetDP point samples at at least three mesh levels, place the levels, analytic reference vectors, the exact analytic sample coordinates (`analytic_points_m`), `relative_permeability: 1.0` and preregistered thresholds in a JSON input file. The evaluator rejects coordinate mismatches and non-unit relative permeability because the current analytic cuboid reference assumes uniform magnetization. Run:
 
 ~~~powershell
 mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-benchmark-check.json

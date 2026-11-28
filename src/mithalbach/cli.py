@@ -280,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
             result = evaluate_mesh_refinement(
                 payload["mesh_levels"],
                 payload["analytic_B_T"],
+                analytic_points_m=payload["analytic_points_m"],
+                relative_permeability=payload["relative_permeability"],
                 max_mesh_change_relative=payload["max_mesh_change_relative"],
                 max_analytic_relative_error=payload["max_analytic_relative_error"],
                 absolute_tolerance_T=payload["absolute_tolerance_T"],
