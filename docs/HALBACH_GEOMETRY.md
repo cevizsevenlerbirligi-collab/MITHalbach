@@ -40,3 +40,11 @@ Target and leakage volumes are explicit inputs. The focus ratio is not a scale-f
 - No optimization is performed here.
 - Metrics depend on declared target/leakage regions and quadrature resolution.
 - The ideal Halbach pattern is only a baseline; variable-angle finite-array optimization is a later stage.
+
+## Field-gradient diagnostics
+
+When an explicit finite-difference step is supplied, `evaluate_regions` also estimates the tensor (G_{ij}=\partial B_i/\partial x_j) at each target quadrature point. It reports the mean, 95th percentile and maximum Frobenius norm, plus axial (|\partial B_z/\partial z|) summaries.
+
+The step must be small relative to the local field-variation scale but large enough to avoid floating-point cancellation. Every perturbed point must remain outside every magnet. Near boundaries, choose a smaller safe region or a justified step; the engine rejects unsupported interior/surface evaluations.
+
+Gradient outputs are numerical diagnostics, not yet an independently calibrated physical observable.
