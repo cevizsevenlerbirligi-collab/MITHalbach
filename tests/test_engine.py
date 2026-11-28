@@ -100,7 +100,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(validation["residual_analysis"]["spatial_analysis"]["n_points_in_grid"], 10)
         self.assertEqual(validation["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
         monte_carlo = evaluate(
-            self.data_path, params_path, "A", "validation",
+            self.data_path, self.params_path, "A", "validation",
             uncertainty_method="monte_carlo", uncertainty_samples=50, uncertainty_seed=11,
         )
         self.assertEqual(
@@ -114,6 +114,15 @@ class WorkflowTests(unittest.TestCase):
         transferred = transfer(self.data_path, self.params_path, self.config_path, "B", "strict")
         self.assertFalse(transferred["refitting_performed"])
         self.assertEqual(transferred["prediction_uncertainty"]["evidence_status"], "LINEARIZED_PREDICTION_UNCERTAINTY")
+        transferred_mc = transfer(
+            self.data_path, self.params_path, self.config_path, "B", "strict",
+            uncertainty_method="monte_carlo", uncertainty_samples=20, uncertainty_seed=12,
+        )
+        self.assertEqual(
+            transferred_mc["prediction_uncertainty"]["evidence_status"],
+            "MONTE_CARLO_PREDICTION_UNCERTAINTY",
+        )
+        self.assertEqual(transferred_mc["prediction_uncertainty"]["seed"], 12)
         self.assertLess(transferred["metrics"]["vector_rmse_T"], 1e-12)
 
 
