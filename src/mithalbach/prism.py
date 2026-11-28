@@ -27,7 +27,8 @@ def field(points_global_m,center_global_m,dimensions_m,magnetization_global_Am,
     if not isinstance(order,int) or order<4: raise ValueError("order must be integer >= 4")
     rot=_rotation_matrix(rotation_global_from_local)
     pl=(p-c)@rot; m=rot.T@mg; half=d/2
-    tol=1e-12*max(float(np.max(d)),1.)
+    # Keep surface classification scale-aware for micro/nano-scale geometry.
+    tol=64.0*np.finfo(float).eps*float(np.max(d))
     within=np.all(np.abs(pl)<=half[None,:]+tol,axis=1)
     onface=within & np.any(np.isclose(np.abs(pl),half[None,:],rtol=0,atol=tol),axis=1)
     if np.any(onface): raise ValueError("field evaluation on prism face is unsupported")
