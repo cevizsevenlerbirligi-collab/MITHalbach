@@ -26,7 +26,8 @@
 - [x] Synthetic end-to-end workflow tests and full CI pass (33 tests).
 - [x] Per-measurement residual vectors, norms, standardized residuals and explicit distance-bin diagnostics integrated into frozen A evaluation and B transfer.
 - [ ] Spatial residual maps/plots with coordinate-preserving visualization.
-- [ ] Predeclared model-comparison criteria tied to measured uncertainty.
+- [x] Paired comparison of frozen dipole/prism predictions on identical held-out rows, with residual metrics and conditional Gaussian AIC/AICc/BIC when justified component uncertainties exist (72-test CI pass).
+- [ ] Pre-register decision thresholds and model-selection policy tied to measurement uncertainty before examining final test results.
 
 ## v0.4 experimental validation
 - [ ] Real A/B specimen metadata and Hall-probe data.
