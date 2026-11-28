@@ -1,0 +1,53 @@
+# Halbach Optimization and Tolerance Robustness
+
+## Angle optimizer
+
+`optimize_angles` uses deterministic coordinate search. It starts from a caller-supplied angle vector and tests positive/negative changes to one magnetization angle at a time. The step is reduced after a sweep without improvement.
+
+The scalar objective must be explicitly weighted:
+
+[
+S=w_f\log(\eta)-w_h H_{rel}
+-w_d\frac{\Delta\theta_{mean}}{180^\circ}.
+]
+
+The weights are required from the user/research protocol. They encode a design preference, not a universal physical law. Different weights can select different geometries.
+
+The method is derivative-free and local. It does not guarantee a global optimum. Results depend on the initial angle vector, step size, sweep limit, target/leakage volumes, solver and quadrature resolution.
+
+## Pareto analysis
+
+`pareto_front` filters candidate geometries using three objectives:
+- maximize integrated focus ratio (eta);
+- minimize target magnitude inhomogeneity (H_{rel});
+- minimize target mean direction deviation.
+
+It preserves non-dominated trade-offs rather than collapsing every design into one score.
+
+## Monte Carlo tolerance study
+
+`robustness_analysis` uses a fixed random seed and independent Gaussian perturbations for:
+- magnetization azimuth error;
+- magnet center position;
+- each prism dimension (relative);
+- magnetization magnitude (relative).
+
+It reports valid/invalid sample counts and distributions (mean, standard deviation, 5th/50th/95th percentiles). Samples that create invalid geometry or solver failures are counted, not silently discarded.
+
+## Important limitations
+
+- Perturbation distributions are assumptions until measured manufacturing/assembly distributions are supplied.
+- Current angle error rotates the magnetization vector around global Z; it does not yet represent full 3D mechanical orientation error.
+- Center, dimension and magnetization perturbations are independent Gaussian draws.
+- No mutual demagnetization, nonlinear material response, thermal effects or correlated fixture errors.
+- Coordinate search is a local optimizer. Pareto filtering only evaluates supplied candidates.
+- A high simulated score is not experimental validation.
+
+## Recommended workflow
+
+1. Declare target/leakage volumes and objective weights before optimization.
+2. Start from the ideal dipole-order Halbach pattern and at least one alternative baseline.
+3. Run a coarse low-resolution search, then re-evaluate shortlisted candidates at higher quadrature resolution.
+4. Compare Pareto-nondominated candidates.
+5. Run tolerance Monte Carlo with predeclared perturbation scales and seed.
+6. Preserve all candidate configurations, scores, and settings in a reproducibility record.
