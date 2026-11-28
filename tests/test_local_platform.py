@@ -102,6 +102,13 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertEqual(json.loads(response.read())["status"], "ok")
 
+    def test_server_close_stops_idle_worker(self):
+        self.assertTrue(self.server.worker.is_alive())
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.assertFalse(self.server.worker.is_alive())
+
     def test_rejects_host_header_rebinding(self):
         with self.assertRaises(HTTPError) as caught:
             self.request("/api/health", host="attacker.example")
