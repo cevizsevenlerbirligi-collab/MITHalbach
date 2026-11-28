@@ -1,6 +1,6 @@
 # Virtual Laboratory Evidence-Based Completion Scorecard
 
-**Version:** 1.0  
+**Version:** 1.1  
 **Created:** 2026-11-28  
 **Applies to:** `virtual-lab-development`  
 **Purpose:** Measure virtual-laboratory engineering readiness without confusing implementation volume, synthetic tests, solver execution and experimental truth.
@@ -19,7 +19,7 @@ The 95-point target is not automatic. Every point must be earned by a passed acc
 |---|---:|---|
 | Physical/numerical model implementation | 15 | Defined equations, units, assumptions, edge-case tests, stable outputs and documented validity domain |
 | Independent numerical verification | 15 | Cross-formulation checks plus at least one genuinely independent numerical method; convergence and adversarial cases |
-| External FEM pipeline | 15 | Actual Gmsh/GetDP versions and hashes, real solve, parsed exact-point vectors, three-level mesh study, air-domain sensitivity, verified boundary/source conventions |
+| External FEM pipeline | 15 | Actual Gmsh/GetDP versions and hashes, real solve, parsed exact-point vectors, four-level mesh study, air-domain sensitivity, verified boundary/source conventions |
 | Uncertainty system | 15 | Versioned source schema, units/frames/provenance, valid joint covariance, correlated propagation, seeded Monte Carlo and linearized-vs-Monte-Carlo comparison |
 | Multi-magnet and Halbach engineering | 12 | Geometry/preflight, field metrics, constraints, matched-budget optimizers, independent seeds, resolution verification and robust sensitivity |
 | Reproducibility and provenance | 10 | Clean install, deterministic end-to-end run, immutable inputs/config/code hashes, machine-readable manifest and report |
@@ -46,7 +46,7 @@ A passing synthetic test can earn software-behavior credit. It cannot earn real 
 The following gates cannot be replaced by additional unit tests:
 
 1. **Real FEM gate:** at least one actual Gmsh mesh and GetDP solve, with exact versions, commands, logs, hashes and parsed field outputs.
-2. **FEM convergence gate:** three strictly refined meshes at identical physical sample coordinates, plus separate air-domain sensitivity.
+2. **FEM convergence gate:** four strictly refined P2 meshes at identical physical sample coordinates, plus a separate air-domain sensitivity run.
 3. **Numerical independence gate:** comparison against a method that does not merely reimplement the same surface-charge derivation.
 4. **Uncertainty gate:** correlated uncertainty sources are represented in consistent units/frames and propagated end-to-end.
 5. **Reproducibility gate:** clean environment install and deterministic synthetic end-to-end workflow from inputs to report/manifest.
@@ -78,17 +78,21 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 ## 6. Current verified baseline
 
-Assessed commit: `5186e31d22153b2d86a6cc0f4cd3c5b5911a138e0`.
+**Assessed commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
+**Branch:** `virtual-lab-development`
 
-- GitHub Actions run [#46159920245](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46159920245) completed successfully.
-- The exact run reports **219 tests passed** in 29.031 seconds.
-- The FEM backend unit tests create Python scripts named as fake Gmsh/GetDP executables. These validate process orchestration, artifact checks, parsing and failure handling. They are **not real FEM execution**.
-- The mesh-refinement evaluator tests use synthetic field arrays. They validate the evaluator's logic, not actual mesh convergence.
-- A separate real-solver workflow [#46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207) successfully executed Gmsh 4.14.0 and GetDP 3.5.0, validated magnet/air/outer-boundary physical groups, and parsed three finite non-zero B vectors. Mesh and official GetDP library SHA-256 values are preserved in the workflow artifact.
-- The real FEM single-run smoke gate is passed. The first quadratic FEM study passed analytic comparison (1.48% max error) and air-domain sensitivity (1.68%), but adjacent mesh convergence remained 4.66% against a 3% limit. A fourth ultra-fine level is now being tested. Target-laptop performance remains unmeasured.
-- No physical magnet data is present in this evidence baseline.
+- [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193) passed **219 tests** in 22.446 seconds on GitHub Actions, Python 3.12.
+- [Real FEM smoke #46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207) executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
+- [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected.
+- Mesh levels: coarse 10 mm, medium 5 mm, fine 2.5 mm, ultra-fine 1.5 mm characteristic near-air size. Magnet mesh sizes were respectively 5 mm, 2.5 mm, 1.25 mm and 0.75 mm. All used P2 elements, 30 mm far-air mesh and 300 mm air padding.
+- Finest adjacent-level maximum relative vector change: **1.6513%**, below the preregistered **3%** criterion. The corresponding maximum absolute vector change was **2.1903e-4 T**.
+- Maximum analytic-prism vector error: **0.5828%**, below the preregistered **10%** criterion; vector RMSE was **8.4857e-5 T**.
+- Air-domain sensitivity from 300 mm to 350 mm padding: **1.0546%**, below the preregistered **2%** criterion.
+- Overall FEM refinement gate: **PASS**. The four-level numerical convergence and air-domain subgates are now passed for the stated idealized single axis-aligned cuboid case.
+- The ultra-fine GetDP solve took approximately **259 s** on the hosted runner; its mesh file was approximately **35.05 MB**. This is not a peak-RAM measurement and is not a target-laptop benchmark.
+- No physical magnet data is present. The FEM case uses uniform prescribed remanence, linear isotropic permeability μr=1, and a finite air box. Rotated cuboids, nonlinear/recoil-material characterization, mutual demagnetization and real-magnet agreement remain outside this evidence.
 
-**Current numeric score: NOT YET ASSIGNED.** The single-run real FEM gate passes, and analytic/air-domain subchecks pass; the mesh-convergence subcheck remains open. Under the hard-gate rules, the overall virtual-lab score remains capped at 79/100 until that second gate passes. Do not reuse earlier informal percentages as measured values.
+**Current numeric score: NOT YET ASSIGNED.** The FEM caps are lifted, so the remaining hard-gate ceiling is **89/100** until the independent numerical-method and uncertainty gates pass. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
 ## 7. Update protocol
 
