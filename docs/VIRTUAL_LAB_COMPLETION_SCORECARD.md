@@ -1,6 +1,6 @@
 # Virtual Laboratory Evidence-Based Completion Scorecard
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Created:** 2026-11-28  
 **Applies to:** `virtual-lab-development`  
 **Purpose:** Measure virtual-laboratory engineering readiness without confusing implementation volume, synthetic tests, solver execution and experimental truth.
@@ -78,12 +78,12 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 ## 6. Current verified baseline
 
-**Latest software/independent-method assessed commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
+**Latest software/uncertainty assessed commit:** `d9731ef164a3fe143cc56aafc6fa25b8175546f6`  
 **Branch:** `virtual-lab-development`
 
-- [Python CI #46164618761](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618761) passed **219 tests** in 28.996 seconds on GitHub Actions, Python 3.12.
-- [Real FEM smoke #46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) on the latest assessed commit executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
-- [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected. A repeated run on the latest documentation-only commit is pending at the time of this update.
+- [Python CI #46165007380](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007380) passed **225 tests** in 22.782 seconds on GitHub Actions, Python 3.12.
+- [Real FEM smoke #46165007371](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007371) on the latest assessed commit executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
+- [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected. A repeated run on the newer assessed commit is being executed; the previously inspected four-level artifact remains the accepted convergence evidence.
 - Mesh levels: coarse 10 mm, medium 5 mm, fine 2.5 mm, ultra-fine 1.5 mm characteristic near-air size. Magnet mesh sizes were respectively 5 mm, 2.5 mm, 1.25 mm and 0.75 mm. All used P2 elements, 30 mm far-air mesh and 300 mm air padding.
 - Finest adjacent-level maximum relative vector change: **1.6513%**, below the preregistered **3%** criterion. The corresponding maximum absolute vector change was **2.1903e-4 T**.
 - Maximum analytic-prism vector error: **0.5828%**, below the preregistered **10%** criterion; vector RMSE was **8.4857e-5 T**.
@@ -91,9 +91,10 @@ A test name, printed status string, output hash or successful subprocess is not 
 - Overall FEM refinement gate: **PASS**. The four-level numerical convergence and air-domain subgates are now passed for the stated idealized single axis-aligned cuboid case.
 - The ultra-fine GetDP solve took approximately **259 s** on the hosted runner; its mesh file was approximately **35.05 MB**. This is not a peak-RAM measurement and is not a target-laptop benchmark.
 - [Independent volume-integral verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944) passed on the latest assessed commit. The downloaded artifact (ID `15270817847`) was inspected. A 3D volume integral of the dipole kernel, independent of the six-face surface-charge quadrature, matched the closed-form prism solution across generic, high-aspect-ratio, rotated and geometrically scaled micro-cuboid cases. Quadrature orders 12/20/32/48 were used; worst final relative error was 4.98e-13 and worst final-order change was 1.37e-14 against preregistered limits 1e-4 and 2e-5. The independent numerical-method gate is **PASS for this declared test matrix**.
+- [Joint correlated uncertainty verification #46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455) passed on the assessed commit. Its artifact (ID `15270679847`) was downloaded and inspected: 12 variables, four synthetic source groups, a full 12x12 covariance, 5,000/5,000 valid Monte Carlo samples, 1.6144% maximum linearized-vs-Monte-Carlo standard-deviation difference (limit 8%), and non-zero cross-point covariance. The uncertainty **software gate** passes for this declared synthetic workflow; actual measured sensor/specimen uncertainty values are not present.
 - No physical magnet data is present. The FEM case uses uniform prescribed remanence, linear isotropic permeability μr=1, and a finite air box. Rotated cuboids, nonlinear/recoil-material characterization, mutual demagnetization and real-magnet agreement remain outside this evidence.
 
-**Current numeric score: NOT YET ASSIGNED.** The FEM caps are lifted. The independent numerical-method gate now passes for the declared four-case study; the remaining hard-gate ceiling is **89/100** until the uncertainty gate and remaining reproducibility/resource/learning gates pass. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
+**Current numeric score: NOT YET ASSIGNED.** The FEM, independent numerical-method and synthetic uncertainty software gates now pass for their declared scopes. The 89/100 cap is lifted; the remaining hard-gate ceiling is **94/100** until clean-install reproducibility, target-machine resource measurement and learning/auditor gates pass. Actual measured uncertainty distributions and physical validation remain separate evidence dependencies. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
 ## 7. Update protocol
 
