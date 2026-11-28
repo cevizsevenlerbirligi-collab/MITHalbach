@@ -19,7 +19,7 @@ The choice is based on direct support for 3D magnetostatics and cuboid permanent
 
 The module src/mithalbach/fem_backend.py currently provides:
 
-1. run_getdp_case: checks case files and paths, resolves executables, runs Gmsh 3D meshing and a GetDP resolution/post-operation, applies timeouts and a mesh-file-size guard, checks expected outputs, and records SHA-256 hashes and logs.
+1. run_getdp_case: checks case files and paths, resolves executables, runs Gmsh 3D meshing and a GetDP resolution/post-operation, applies timeouts and a mesh-file-size guard (64 MB default; this is not a RAM cap), checks expected outputs, and records SHA-256 hashes and logs.
 2. write_getdp_point_sampling_deck: extends an existing GetDP model with an OnPoint post-operation at the exact requested coordinates. It generates one SimpleTable output file per measurement point.
 3. parse_getdp_point_samples: strictly parses one row per point as x, y, z, Bx, By, Bz; checks finite values, coordinate correspondence and output hashes.
 

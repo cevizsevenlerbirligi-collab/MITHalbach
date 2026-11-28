@@ -116,7 +116,7 @@ plan = plan_workload(
 print(plan)
 \`\`\`
 
-The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage.
+The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage. Surface quadrature uses internal memory-bounded batching; volume integration evaluates one observation point at a time; the analytic prism solver currently vectorizes its full point set, so the planner explicitly recommends external chunking for very large point sets.
 
 CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2048 --magnets 16 --order 16 --memory-budget-mb 128 --mc-samples 100 --optimizer-population 12 --optimizer-generations 20 --total-ram-gib 8 --logical-cpus 8 --out results/resource-plan.json`.
 

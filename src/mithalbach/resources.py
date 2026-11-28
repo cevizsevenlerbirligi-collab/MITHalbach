@@ -37,16 +37,22 @@ def plan_workload(solver, point_count, magnet_count=1, order=16,
         batch_size = max(1, int(budget * 1024 * 1024 // bytes_per_point))
         batch_size = min(point_count, batch_size)
         peak_estimate = batch_size * bytes_per_point
+        batching_mode = "internal_memory_bounded_point_batches"
+        batching_applied_by_solver = True
         operation_proxy = 6 * point_count * order * order * magnet_count
     elif solver == "volume_integral":
         bytes_per_point = 64 * order ** 3
         batch_size = 1
         peak_estimate = bytes_per_point
+        batching_mode = "internal_one_point_at_a_time_loop"
+        batching_applied_by_solver = True
         operation_proxy = point_count * order ** 3 * magnet_count
     else:
         bytes_per_point = 128
-        batch_size = point_count
-        peak_estimate = point_count * bytes_per_point
+        batch_size = min(point_count, max(1, int(budget * 1024 * 1024 // bytes_per_point)))
+        peak_estimate = batch_size * bytes_per_point
+        batching_mode = "external_point_chunking_required" if batch_size < point_count else "vectorized_single_batch"
+        batching_applied_by_solver = False
         operation_proxy = point_count * magnet_count
 
     optimizer_evaluations = optimizer_population * optimizer_generations
@@ -55,8 +61,13 @@ def plan_workload(solver, point_count, magnet_count=1, order=16,
     warnings = []
     if peak_estimate > budget * 1024 * 1024:
         warnings.append(
-            "Estimated peak temporary memory exceeds the requested budget; "
+            "Even the minimum/recommended batch exceeds the requested memory budget; "
             "reduce quadrature order or increase the budget."
+        )
+    if solver == "analytic" and batch_size < point_count:
+        warnings.append(
+            "The analytic solver currently vectorizes the full point set; split points "
+            "externally into batches no larger than recommended_point_batch_size."
         )
     if total_operation_proxy >= 1_000_000_000:
         warnings.append("Very large operation proxy. Run a small pilot before the full workload.")
@@ -76,6 +87,8 @@ def plan_workload(solver, point_count, magnet_count=1, order=16,
         "memory_budget_mb": budget,
         "estimated_peak_temporary_memory_mb": peak_estimate / (1024 * 1024),
         "recommended_point_batch_size": batch_size,
+        "batching_mode": batching_mode,
+        "batching_applied_by_solver": batching_applied_by_solver,
         "field_operation_proxy_per_run": int(operation_proxy),
         "monte_carlo_samples": monte_carlo_samples,
         "optimizer_population": optimizer_population,

@@ -16,6 +16,16 @@ class ResourcePlanningTests(unittest.TestCase):
         self.assertLessEqual(plan["estimated_peak_temporary_memory_mb"], 64)
         self.assertEqual(plan["evidence_status"], "HEURISTIC_RESOURCE_PLAN")
 
+    def test_analytic_solver_recommends_external_chunking_when_needed(self):
+        plan = plan_workload(
+            "analytic", point_count=2_000_000, magnet_count=16,
+            memory_budget_mb=1,
+        )
+        self.assertLess(plan["recommended_point_batch_size"], plan["point_count"])
+        self.assertEqual(plan["batching_mode"], "external_point_chunking_required")
+        self.assertFalse(plan["batching_applied_by_solver"])
+        self.assertTrue(any("split points externally" in item for item in plan["warnings"]))
+
     def test_volume_solver_warns_for_high_order(self):
         plan = plan_workload(
             "volume_integral", point_count=100, magnet_count=16,

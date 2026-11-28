@@ -89,7 +89,7 @@ def run_getdp_case(case_directory, geometry_file, model_file,
                    resolution_id, post_operation_id, expected_outputs,
                    mesh_file="case.msh", gmsh_command="gmsh",
                    getdp_command="getdp", timeout_seconds=300.0,
-                   max_mesh_size_mb=512.0) -> dict:
+                   max_mesh_size_mb=64.0) -> dict:
     """Generate a 3D mesh and execute a GetDP resolution/post-operation.
 
     Geometry/model files and expected outputs are relative to case_directory.
