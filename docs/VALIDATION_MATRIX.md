@@ -1,38 +1,42 @@
 # Virtual Laboratory Validation Matrix
 
-This matrix distinguishes software checks from scientific evidence.
+This matrix distinguishes software checks from scientific evidence. The authoritative completion gates are in FINAL_RESEARCH_ACCEPTANCE.md.
 
 | Layer | Primary tests | What is checked | What is not established |
 |---|---|---|---|
-| Dipole model | test_engine.py | Axis formula, field behavior, moment recovery | Validity in the near field of finite magnets |
+| Dipole model | test_engine.py | Axis formula, field behavior, moment recovery | Validity in near field of finite magnets |
 | Analytic prism | test_prism_analytic.py | Closed-form properties, rotation, exterior/surface handling | Uniform magnetization of real specimens |
 | Surface quadrature | test_prism.py | Quadrature behavior and numerical convergence | Independent physical validation |
 | Volume integral | test_prism_volume.py | Separate integral representation, analytic comparison, far-field limit | Third-party FEM agreement |
-| Three-formulation solver cross-check | test_solver_crosscheck.py | Per-point and maximum relative vector errors for surface/volume quadrature against closed form, separate final-order gates | Uniform-magnetization physical assumption or real-magnet accuracy |
+| Three-formulation solver cross-check | test_solver_crosscheck.py | Per-point and maximum relative vector errors for surface/volume quadrature against closed form | Uniform-magnetization physical assumption or real-magnet accuracy |
 | Calibration/provenance | test_engine.py, test_provenance.py | Calibration-only fitting, rank/conditioning, hashes and metadata | Accuracy/authenticity of unmeasured inputs |
-| Residual diagnostics | test_residuals.py, test_residual_plot.py, test_engine.py | Per-row residuals, standardized values, distance bins, 3D spatial cells and coordinate-preserving SVG maps | Whether residuals are caused by a particular physical mechanism |
+| Residual diagnostics | test_residuals.py, test_residual_plot.py, test_engine.py | Per-row residuals, standardized values, distance bins, 3D spatial cells and coordinate-preserving SVG maps | Unique physical cause of residuals |
 | Linearized uncertainty | test_uncertainty.py | Jacobian covariance propagation, PSD/shape checks | Correctness of supplied uncertainty budget |
 | Monte Carlo uncertainty | test_uncertainty.py, test_engine.py | Seed reproducibility, correlated point covariance API, invalid-sample accounting | Correctness of assumed input distributions |
 | Model comparison | test_model_comparison.py, test_engine.py | Same held-out rows, descriptive metrics, conditional AIC/AICc/BIC | Universal superiority or physical truth |
 | Multi-magnet | test_multimagnet.py | Vector sum, per-magnet contributions, OBB overlap and solver choices | Mutual demagnetization or measured combined-field agreement |
-| Halbach geometry/metrics | test_halbach.py, test_virtual_workflows.py, test_gradient_plot.py, test_design_constraints.py | Ring convention, multi-ring geometry, region quadrature, pointwise gradients, SVG maps, oriented-box overlap checks and conservative continuous cylindrical-region clearance gates | Optimality or physical performance of a real array |
-| Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Nominal coordinate and differential-evolution search, lower-tail robust search, paired seeded Monte Carlo, full cross-magnet/cross-variable covariance, matched baseline comparison and multi-resolution stability checks | Global optimum or measured tolerance distributions |
-| CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, end-to-end workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
-| Resource planning and batching | test_resources.py | Heuristic workload estimates, surface-batch invariance, solver-specific batching policy and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
-| External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, axis-aligned cuboid deck generation, exact-point deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve or physical validation |
-| FEM mesh-refinement evaluator | test_fem_validation.py | Three-level ordering, exact coordinate registration, per-point mesh-change gate, analytic cuboid agreement gate, near-zero-safe relative metrics and invalid-input rejection | Actual external solver execution or real-magnet accuracy |
+| Halbach geometry/metrics | test_halbach.py, test_virtual_workflows.py, test_gradient_plot.py, test_design_constraints.py | Ring convention, multi-ring geometry, region quadrature, pointwise gradients, SVG maps, overlap and conservative continuous clearance gates | Optimality or physical performance of a real array |
+| Optimization/robustness | test_optimization.py, test_virtual_workflows.py | Nominal coordinate/DE search, lower-tail robust search, paired seeded Monte Carlo, covariance support, matched baseline comparison and multi-resolution stability | Global optimum or measured tolerance distributions |
+| CLI/reporting | test_cli.py, test_reporting.py, test_virtual_workflows.py | Argument parsing, synthetic workflows, hashes and reports | Reproducibility of external instruments or laboratory procedures |
+| Resource planning and batching | test_resources.py | Heuristic workload estimates, surface-batch invariance and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
+| External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve or physical validation |
+| FEM mesh-refinement evaluator | test_fem_validation.py | Three-level ordering, coordinate registration, per-point mesh-change gate, analytic benchmark gate and invalid-input rejection | Actual external solver execution or real-magnet accuracy |
+| Learning and repository governance | Markdown review and Git history | Presence of acceptance contract, agent rules, learning protocol and knowledge index | Autonomous continuous operation or proof of scientific completion |
 
-The runner removes prior mesh/output/manifest artifacts before each execution, so stale files cannot satisfy a fresh run's output checks.
+The FEM runner removes prior mesh/output/manifest artifacts before each execution so stale files cannot satisfy a fresh run's output checks.
 
 ## CI interpretation
 
-The current CI count is a count of automated software tests on the development branch. Tests include deterministic synthetic cases. They are not independent experiments, and a passing test count must never be used as a proxy for physical validity.
+The CI test count is a count of automated software tests on a particular commit. Tests include deterministic synthetic cases. They are not independent experiments, and a passing test count is not a proxy for physical validity. Always report the exact commit and actual workflow run.
 
 ## Required future evidence
 
 1. Independent sensor and fixture uncertainty budget.
 2. Independently measured magnet A and magnet B data.
-3. Pre-registered thresholds tied to measurement uncertainty.
+3. Preregistered thresholds tied to measurement uncertainty.
 4. Third-party/FEM reference comparison for selected geometries.
 5. Measured isolated/combined multi-magnet comparison.
 6. Independent validation of optimized Halbach geometry.
+7. Actual Gmsh/GetDP mesh convergence and domain sensitivity.
+8. Clean-install, end-to-end reproduction by an independent operator.
+9. Claim-to-evidence ledger linking every final conclusion to raw data and reproducible outputs.
