@@ -28,7 +28,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Conditional Gaussian AIC/AICc/BIC when uncertainty assumptions are satisfied.
 
 4. **Uncertainty and provenance**
-   - First-order propagation of fitted-parameter and optional probe-position covariance.
+   - First-order and seeded Monte Carlo propagation of fitted-parameter and optional probe-position covariance.
    - Strict/shared transfer covariance mapping.
    - Raw/result SHA-256 manifests and reproducibility reports.
 
