@@ -248,7 +248,7 @@ def _sha256_file(path: Path) -> str:
 
 class LocalPlatformHandler(BaseHTTPRequestHandler):
     server: LocalPlatformHTTPServer
-    protocol_version = "HTTP/1.1"
+    protocol_version = "HTTP/1.0"
     server_version = "MITHalbachLocal/0.1"
     sys_version = ""
 
