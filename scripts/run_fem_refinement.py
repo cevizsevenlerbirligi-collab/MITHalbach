@@ -1,4 +1,4 @@
-"""Run three real GetDP mesh levels, an analytic prism comparison and an air-domain test."""
+"""Run four real GetDP P2 mesh levels, an analytic prism comparison and an air-domain sensitivity test."""
 from __future__ import annotations
 
 import argparse
