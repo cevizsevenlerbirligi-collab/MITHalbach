@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from mithalbach.halbach import generate_ring, cylindrical_grid, evaluate_regions
+from mithalbach.halbach import generate_ring, generate_system, cylindrical_grid, evaluate_regions
 
 
 class HalbachGeometryTests(unittest.TestCase):
@@ -30,13 +30,32 @@ class HalbachGeometryTests(unittest.TestCase):
     def test_ideal_dipole_halbach_pattern_uses_phi_relative_angle(self):
         magnets = generate_ring(
             "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
-            pattern="ideal_dipole_halbach",
+            pattern="ideal_dipole_halbach", phase_rad=0.31,
         )
         expected = [m["azimuth_rad"] for m in magnets]
         np.testing.assert_allclose(
             [m["magnetization_angle_from_radial_rad"] for m in magnets],
             expected,
         )
+
+
+    def test_generate_two_coaxial_rings(self):
+        system = generate_system([
+            {
+                "ring_id": "LOW", "count": 8, "radius_m": 0.04,
+                "z_center_m": -0.012, "dimensions_m": [0.01, 0.01, 0.01],
+                "magnetization_magnitude_Am": 8e5,
+                "magnetization_angles_rad": np.zeros(8),
+            },
+            {
+                "ring_id": "HIGH", "count": 8, "radius_m": 0.04,
+                "z_center_m": 0.012, "dimensions_m": [0.01, 0.01, 0.01],
+                "magnetization_magnitude_Am": 8e5,
+                "magnetization_angles_rad": np.zeros(8),
+            },
+        ])
+        self.assertEqual(len(system), 16)
+        self.assertEqual(len({item["magnet_id"] for item in system}), 16)
 
     def test_invalid_angle_count_rejected(self):
         with self.assertRaises(ValueError):
