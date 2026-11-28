@@ -93,6 +93,35 @@ mithalbach halbach-evaluate --config config/halbach.example.json --regions confi
 mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
 ~~~
 
+## Laptop-aware execution
+
+The surface-quadrature solver batches observation points to limit temporary memory. The default memory budget is a heuristic, not an operating-system hard cap. Batching does not reduce quadrature order or scientific resolution.
+
+A workload estimate can be generated from Python:
+
+\`\`\`python
+from mithalbach.resources import host_profile, plan_workload
+
+print(host_profile(total_ram_gib=8, cpu_cores=4))
+plan = plan_workload(
+    "surface_quadrature",
+    point_count=2048,
+    magnet_count=16,
+    order=16,
+    memory_budget_mb=128,
+    monte_carlo_samples=100,
+    optimizer_population=12,
+    optimizer_generations=20,
+)
+print(plan)
+\`\`\`
+
+The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage.
+
+## 3D FEM status
+
+A genuine third-party 3D FEM backend is not yet integrated. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
+
 ## Scientific limitations
 
 - All prism solvers assume uniform magnetization. The three-formulation cross-check tests numerical agreement, not independent physical validation or measured-magnet accuracy.
