@@ -172,29 +172,36 @@ def _tree_rss(process: psutil.Process) -> int:
 
 def _run_measured_case(name: str, timeout_seconds: float) -> dict:
     command = [sys.executable, str(Path(__file__).resolve()), "--worker-case", name]
-    process = subprocess.Popen(
-        command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-    )
-    monitored = psutil.Process(process.pid)
-    peak_rss = 0
-    started = time.perf_counter()
-    timed_out = False
-    while process.poll() is None:
-        try:
-            peak_rss = max(peak_rss, _tree_rss(monitored))
-        except psutil.NoSuchProcess:
-            break
-        if time.perf_counter() - started > timeout_seconds:
-            timed_out = True
+    # Redirect to temporary files instead of PIPEs: a verbose child process must
+    # never block because the parent is sampling memory rather than draining pipes.
+    with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as stdout_file, \
+         tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as stderr_file:
+        process = subprocess.Popen(
+            command, cwd=ROOT, stdout=stdout_file, stderr=stderr_file, text=True,
+        )
+        monitored = psutil.Process(process.pid)
+        peak_rss = 0
+        started = time.perf_counter()
+        timed_out = False
+        while process.poll() is None:
             try:
-                for child in monitored.children(recursive=True):
-                    child.kill()
-                monitored.kill()
-            except psutil.Error:
-                pass
-            break
-        time.sleep(0.05)
-    stdout, stderr = process.communicate()
+                peak_rss = max(peak_rss, _tree_rss(monitored))
+            except psutil.NoSuchProcess:
+                break
+            if time.perf_counter() - started > timeout_seconds:
+                timed_out = True
+                try:
+                    for child in monitored.children(recursive=True):
+                        child.kill()
+                    monitored.kill()
+                except psutil.Error:
+                    pass
+                break
+            time.sleep(0.05)
+        process.wait()
+        stdout_file.seek(0)
+        stderr_file.seek(0)
+        stdout, stderr = stdout_file.read(), stderr_file.read()
     if timed_out:
         return {"case": name, "status": "TIMEOUT", "timeout_seconds": timeout_seconds,
                 "peak_process_tree_rss_bytes": peak_rss, "stderr_tail": stderr[-2000:]}
@@ -219,6 +226,8 @@ def main() -> int:
     parser.add_argument("--timeout-seconds", type=float, default=600.0)
     parser.add_argument("--worker-case", choices=CASES, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.timeout_seconds <= 0:
+        parser.error("--timeout-seconds must be greater than zero")
     if args.worker_case:
         return _worker(args.worker_case)
 
