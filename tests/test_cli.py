@@ -42,6 +42,26 @@ class CliParserTests(unittest.TestCase):
             written = json.loads(output_path.read_text(encoding="utf-8"))
             self.assertEqual(written["overall_gate"], "PASS")
 
+    def test_fem_case_sample_and_run_commands_parse(self):
+        case_args = build_parser().parse_args([
+            "fem-case", "--case-dir", "cases/cubeA",
+            "--dimensions-m", "0.01", "0.01", "0.01",
+            "--remanence-T", "1.45", "0", "0", "--mu-r", "1.0",
+            "--out", "cases/cubeA/model.json",
+        ])
+        self.assertEqual(case_args.command, "fem-case")
+        sample_args = build_parser().parse_args([
+            "fem-sample-deck", "--case-dir", "cases/cubeA",
+            "--source-model-file", "cuboid.pro",
+            "--points-csv", "points.csv", "--out", "sampling.json",
+        ])
+        self.assertEqual(sample_args.command, "fem-sample-deck")
+        run_args = build_parser().parse_args([
+            "fem-run", "--case-dir", "cases/cubeA",
+            "--sampling-manifest", "sampling.json", "--out", "fem.json",
+        ])
+        self.assertEqual(run_args.command, "fem-run")
+
     def test_resource_plan_command(self):
         args = build_parser().parse_args([
             "resource-plan", "--solver", "surface_quadrature",
@@ -157,6 +177,61 @@ class CliParserTests(unittest.TestCase):
         ])
         with self.assertRaises(ValueError):
             _spatial_edges(args)
+
+
+
+class FemCliWorkflowTests(unittest.TestCase):
+    def test_sample_deck_run_and_parse_pipeline_with_mock_solvers(self):
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case = root / "case"
+            case.mkdir()
+            (case / "cuboid.geo").write_text("// fake geo\n", encoding="utf-8")
+            (case / "cuboid.pro").write_text("// fake GetDP model\n", encoding="utf-8")
+            points = root / "points.csv"
+            points.write_text(
+                "measurement_id,x_m,y_m,z_m\n"
+                "P1,0.01,0.02,0.03\n"
+                "P2,-0.01,0.0,0.02\n",
+                encoding="utf-8",
+            )
+            sampling_manifest = case / "sampling.json"
+            result_path = root / "fem-result.json"
+            gmsh_script = root / "fake_gmsh.py"
+            gmsh_script.write_text(
+                "import pathlib,sys\n"
+                "args=sys.argv[1:]\n"
+                "pathlib.Path(args[args.index('-o')+1]).write_text('mesh')\n",
+                encoding="utf-8",
+            )
+            getdp_script = root / "fake_getdp.py"
+            getdp_script.write_text(
+                "import pathlib\n"
+                "out=pathlib.Path('fem_samples')\n"
+                "out.mkdir(exist_ok=True)\n"
+                "(out/'point_00000.txt').write_text('0.01 0.02 0.03 0.1 0.2 0.3\\n')\n"
+                "(out/'point_00001.txt').write_text('-0.01 0.0 0.02 -0.1 0.0 0.4\\n')\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(main([
+                "fem-sample-deck", "--case-dir", str(case),
+                "--source-model-file", "cuboid.pro",
+                "--points-csv", str(points), "--out", str(sampling_manifest),
+            ]), 0)
+            self.assertEqual(main([
+                "fem-run", "--case-dir", str(case),
+                "--sampling-manifest", str(sampling_manifest),
+                "--gmsh-command", f"{sys.executable} {gmsh_script}",
+                "--getdp-command", f"{sys.executable} {getdp_script}",
+                "--out", str(result_path),
+            ]), 0)
+            result = json.loads(result_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                result["field_samples"]["predicted_B_T"],
+                [[0.1, 0.2, 0.3], [-0.1, 0.0, 0.4]],
+            )
+            self.assertEqual(result["evidence_status"], "EXTERNAL_FEM_RUN_AND_SAMPLES_PARSED")
 
 
 if __name__ == "__main__":

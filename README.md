@@ -131,6 +131,21 @@ mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-b
 
 This command evaluates mesh convergence and finest-mesh agreement with the analytic cuboid model. It does not execute FEM.
 
+## 3D FEM workflow (optional external tools)
+
+Install Gmsh and GetDP from their official sites and place the official GetDP file Lib_Magnetostatics_a_phi.pro in the case directory. The generated model uses a linear recoil-line source, constant relative permeability, an axis-aligned cuboid and a finite air box. Supply material values explicitly.
+
+Example only, with nominal/unverified Br=1.45 T along x and idealized mu_r=1:
+
+    mithalbach fem-case --case-dir cases/cubeA --dimensions-m 0.01 0.01 0.01 --center-m 0 0 0 --remanence-T 1.45 0 0 --mu-r 1.0 --out cases/cubeA/model.json
+
+Populate data/templates/fem_points_template.csv with requested coordinates, then run:
+
+    mithalbach fem-sample-deck --case-dir cases/cubeA --source-model-file cuboid.pro --points-csv data/templates/fem_points_template.csv --out cases/cubeA/sampling.json
+    mithalbach fem-run --case-dir cases/cubeA --sampling-manifest cases/cubeA/sampling.json --out results/fem-cubeA.json
+
+Run one solve per mesh resolution. Combine parsed fields from at least three mesh levels with analytic cuboid values and preregistered thresholds in a JSON input, then run mithalbach fem-validate --input mesh-levels.json --out fem-validation.json. Mocked solver tests do not establish that the generated model is accepted by Gmsh/GetDP.
+
 ## 3D FEM status
 
 An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. The generated physical model has not yet been executed by Gmsh/GetDP; real solver execution and mesh-refinement validation are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.

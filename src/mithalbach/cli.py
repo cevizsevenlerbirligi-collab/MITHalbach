@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import json
 import sys
+from pathlib import Path
 
 from .workflow import (calibrate, compare_models, evaluate, transfer, write_json,
                        evaluate_array_config, evaluate_halbach_config,
@@ -14,6 +17,9 @@ from .design_constraints import validate_halbach_design
 from .halbach import generate_system
 from .resources import host_profile, plan_workload
 from .fem_validation import evaluate_mesh_refinement
+from .fem_case import write_cuboid_getdp_case
+from .fem_backend import (run_getdp_case, write_getdp_point_sampling_deck,
+                          parse_getdp_point_samples)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -143,6 +149,47 @@ def build_parser() -> argparse.ArgumentParser:
     fem_validate.add_argument("--input", required=True, help="JSON benchmark input")
     fem_validate.add_argument("--out", required=True, help="JSON validation result")
 
+
+    fem_case = commands.add_parser("fem-case", help="Generate an axis-aligned cuboid GetDP/Gmsh case")
+    fem_case.add_argument("--case-dir", required=True)
+    fem_case.add_argument("--dimensions-m", nargs=3, type=float, required=True)
+    fem_case.add_argument("--center-m", nargs=3, type=float, default=(0.0, 0.0, 0.0))
+    fem_case.add_argument("--remanence-T", nargs=3, type=float, required=True)
+    fem_case.add_argument("--mu-r", type=float, required=True)
+    fem_case.add_argument("--air-padding-m", nargs=3, type=float, default=(0.05, 0.05, 0.05))
+    fem_case.add_argument("--magnet-mesh-size-m", type=float, default=0.001)
+    fem_case.add_argument("--air-mesh-size-m", type=float, default=0.005)
+    fem_case.add_argument("--geometry-file", default="cuboid.geo")
+    fem_case.add_argument("--model-file", default="cuboid.pro")
+    fem_case.add_argument("--library-file", default="Lib_Magnetostatics_a_phi.pro")
+    fem_case.add_argument("--out", required=True)
+
+    fem_sample = commands.add_parser("fem-sample-deck", help="Add exact-point B sampling to a GetDP model")
+    fem_sample.add_argument("--case-dir", required=True)
+    fem_sample.add_argument("--source-model-file", required=True)
+    fem_sample.add_argument("--output-model-file", default="cuboid_samples.pro")
+    fem_sample.add_argument("--points-csv", required=True,
+                            help="CSV columns: measurement_id,x_m,y_m,z_m")
+    fem_sample.add_argument("--post-processing-id", default="Magnetostatics_phi")
+    fem_sample.add_argument("--post-operation-id", default="MITHalbachPointSamples")
+    fem_sample.add_argument("--field-quantity", default="b")
+    fem_sample.add_argument("--post-file", default="mithalbach_point_samples.pro")
+    fem_sample.add_argument("--output-directory", default="fem_samples")
+    fem_sample.add_argument("--out", required=True)
+
+    fem_run = commands.add_parser("fem-run", help="Run Gmsh/GetDP and parse exact-point B vectors")
+    fem_run.add_argument("--case-dir", required=True)
+    fem_run.add_argument("--geometry-file", default="cuboid.geo")
+    fem_run.add_argument("--sampling-manifest", required=True)
+    fem_run.add_argument("--resolution-id", default="Magnetostatics_phi")
+    fem_run.add_argument("--mesh-file", default="case.msh")
+    fem_run.add_argument("--gmsh-command", default="gmsh")
+    fem_run.add_argument("--getdp-command", default="getdp")
+    fem_run.add_argument("--timeout-seconds", type=float, default=300.0)
+    fem_run.add_argument("--max-mesh-size-mb", type=float, default=64.0)
+    fem_run.add_argument("--coordinate-tolerance-m", type=float, default=1e-9)
+    fem_run.add_argument("--out", required=True)
+
     return parser
 
 def _spatial_edges(args):
@@ -157,6 +204,77 @@ def _spatial_edges(args):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "fem-case":
+            case_dir = Path(args.case_dir)
+            case_dir.mkdir(parents=True, exist_ok=True)
+            result = write_cuboid_getdp_case(
+                case_dir,
+                dimensions_m=args.dimensions_m,
+                center_m=args.center_m,
+                remanence_vector_T=args.remanence_T,
+                relative_permeability=args.mu_r,
+                air_padding_m=args.air_padding_m,
+                magnet_mesh_size_m=args.magnet_mesh_size_m,
+                air_mesh_size_m=args.air_mesh_size_m,
+                geometry_file=args.geometry_file,
+                model_file=args.model_file,
+                library_file=args.library_file,
+            )
+            write_json(result, args.out)
+            print("Generated Gmsh/GetDP case in " + str(case_dir))
+            print("Evidence status: " + result["evidence_status"])
+            return 0
+        if args.command == "fem-sample-deck":
+            points = []
+            measurement_ids = []
+            with open(args.points_csv, "r", newline="", encoding="utf-8") as stream:
+                reader = csv.DictReader(stream)
+                required = {"measurement_id", "x_m", "y_m", "z_m"}
+                if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+                    raise ValueError("points CSV must contain measurement_id,x_m,y_m,z_m")
+                for row in reader:
+                    if not row or not any(value for value in row.values() if value is not None):
+                        continue
+                    measurement_ids.append(row["measurement_id"].strip())
+                    points.append([float(row["x_m"]), float(row["y_m"]), float(row["z_m"])])
+            result = write_getdp_point_sampling_deck(
+                args.case_dir, args.source_model_file, args.output_model_file,
+                points, measurement_ids,
+                post_processing_id=args.post_processing_id,
+                post_operation_id=args.post_operation_id,
+                field_quantity=args.field_quantity,
+                post_file=args.post_file,
+                output_directory=args.output_directory,
+            )
+            write_json(result, args.out)
+            print("Generated exact-point GetDP sampling deck")
+            print("Evidence status: " + result["evidence_status"])
+            return 0
+        if args.command == "fem-run":
+            sampling = json.loads(Path(args.sampling_manifest).read_text(encoding="utf-8"))
+            process_result = run_getdp_case(
+                args.case_dir, args.geometry_file, sampling["generated_model"],
+                args.resolution_id, sampling["post_operation_id"],
+                sampling["expected_output_files"],
+                mesh_file=args.mesh_file, gmsh_command=args.gmsh_command,
+                getdp_command=args.getdp_command,
+                timeout_seconds=args.timeout_seconds,
+                max_mesh_size_mb=args.max_mesh_size_mb,
+            )
+            field_result = parse_getdp_point_samples(
+                args.case_dir, sampling["measurement_ids"], sampling["points_m"],
+                output_directory=str(Path(sampling["expected_output_files"][0]).parent),
+                coordinate_tolerance_m=args.coordinate_tolerance_m,
+            )
+            result = {
+                "evidence_status": "EXTERNAL_FEM_RUN_AND_SAMPLES_PARSED",
+                "process_run": process_result,
+                "field_samples": field_result,
+            }
+            write_json(result, args.out)
+            print("Completed external FEM process and parsed B-vector samples")
+            print("Evidence status: " + result["evidence_status"])
+            return 0
         if args.command == "fem-validate":
             import json
             from pathlib import Path
@@ -258,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {args.out}")
         print(f"Evidence status: {result['evidence_status']}")
         return 0
-    except (ValueError, KeyError, OSError) as exc:
+    except (ValueError, KeyError, OSError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
