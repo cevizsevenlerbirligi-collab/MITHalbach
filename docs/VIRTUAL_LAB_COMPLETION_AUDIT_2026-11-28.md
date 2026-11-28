@@ -201,3 +201,16 @@ The ultra-fine GetDP solve took 258.98 s and generated a 35.05 MB mesh on a host
 **Gate update:** the prior 79/100 hard cap is lifted because both the actual FEM and FEM convergence gates now pass. The next cap is 89/100 until the independent numerical-method and uncertainty gates pass. A weighted completion score remains unassigned until all domain checks are scored; 89 is only the current ceiling, not the measured completion percentage.
 
 The earlier static-audit statements in sections 1-9 describe the state at their respective audit times. This section is the later execution-evidence update and supersedes only the FEM statuses it explicitly updates.
+
+
+## 11. Independent volume-integral verification evidence
+
+**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944)  
+**Commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
+**Artifact:** ID `15270817847`; ZIP SHA-256 `f668f5c5885e025fafc836fda76def865c6548ac8dd780d75b615f6d391a8b41`; evidence JSON SHA-256 `a8ba53c91322aea656b45753732e55e297ee83d92a5582a9ae397d7db05c46e6`.
+
+The executed 3D volume integral of the dipole kernel was compared with the closed-form prism solution using quadrature orders 12, 20, 32 and 48. Four cases passed: generic cuboid, high-aspect-ratio cuboid, rotated cuboid and geometrically scaled micro-cuboid. The worst final relative vector error was 4.98e-13; the worst order-32-to-48 relative change was 1.37e-14. Preregistered limits were 1e-4 and 2e-5 respectively. The independent numerical-method gate is **PASSED for this declared matrix**. This is numerical-method agreement under a shared uniform-magnetization assumption, not physical validation.
+
+Python CI [#46164618761](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618761) passed 219 tests on commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`; real FEM smoke [#46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) also passed. The four-level FEM refinement evidence remains the inspected artifact from #46162983215; the repeated refinement workflow on the newer commit is being rerun because a documentation-only commit changed the checkout SHA.
+
+**Remaining hard-gate blocker:** the unified correlated uncertainty system. The current cap remains 89/100 until that gate and all other required gates are completed. No weighted completion score is assigned yet.
