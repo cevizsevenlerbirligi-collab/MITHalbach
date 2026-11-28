@@ -40,6 +40,7 @@ def write_cuboid_getdp_case(
     air_padding_m=0.05,
     magnet_mesh_size_m=0.001,
     air_mesh_size_m=0.005,
+    near_mesh_size_m=None,
     geometry_file="cuboid.geo",
     model_file="cuboid.pro",
     library_file="Lib_Magnetostatics_a_phi.pro",
@@ -86,6 +87,12 @@ def write_cuboid_getdp_case(
         raise ValueError("mesh sizes must be positive and finite")
     if h_magnet > h_air:
         raise ValueError("magnet_mesh_size_m must be <= air_mesh_size_m")
+    h_near = math.sqrt(h_magnet * h_air) if near_mesh_size_m is None else float(near_mesh_size_m)
+    if not math.isfinite(h_near) or h_near < h_magnet or h_near > h_air:
+        raise ValueError("near_mesh_size_m must be finite and between magnet_mesh_size_m and air_mesh_size_m")
+    local_box_half = max(max(dimensions) * 3.0, max(dimensions) / 2.0 + 0.02)
+    near_transition = max(min(dimensions) * 1.5, 4.0 * h_magnet)
+    box_thickness = max(min(dimensions), 0.01)
 
     names = [geometry_file, model_file, library_file]
     if any(not isinstance(name, str) or not name.strip() for name in names):
@@ -166,8 +173,20 @@ def write_cuboid_getdp_case(
         f"Field[2].SizeMin = {_number(h_magnet)};",
         f"Field[2].SizeMax = {_number(h_air)};",
         "Field[2].DistMin = 0.0;",
-        "Field[2].DistMax = 0.04;",
-        "Background Field = 2;",
+        f"Field[2].DistMax = {_number(near_transition)};",
+        "Field[3] = Box;",
+        f"Field[3].VIn = {_number(h_near)};",
+        f"Field[3].VOut = {_number(h_air)};",
+        f"Field[3].XMin = {_number(center[0]-local_box_half)};",
+        f"Field[3].XMax = {_number(center[0]+local_box_half)};",
+        f"Field[3].YMin = {_number(center[1]-local_box_half)};",
+        f"Field[3].YMax = {_number(center[1]+local_box_half)};",
+        f"Field[3].ZMin = {_number(center[2]-local_box_half)};",
+        f"Field[3].ZMax = {_number(center[2]+local_box_half)};",
+        f"Field[3].Thickness = {_number(box_thickness)};",
+        "Field[4] = Min;",
+        "Field[4].FieldsList = {2, 3};",
+        "Background Field = 4;",
         "Mesh.Algorithm3D = 1;",
         "Mesh.MshFileVersion = 4.1;",
         "Mesh.Optimize = 1;",
@@ -218,13 +237,16 @@ def write_cuboid_getdp_case(
         "material_law": "linear recoil line: B = mu0*mu_r*H + Br",
         "outer_boundary": "scalar magnetic potential phi=0 on finite air-box boundary; domain-size sensitivity required",
         "geometry_selection_tolerance_m": tolerance,
-        "mesh_sizes_m": {"magnet": h_magnet, "air": h_air},
+        "mesh_sizes_m": {"magnet": h_magnet, "near_air": h_near, "far_air": h_air},
         "mesh_refinement_strategy": {
             "type": "Gmsh Distance + Threshold background field",
             "distance_source": "six magnet faces",
             "size_min_m": h_magnet,
-            "size_max_m": h_air,
-            "distance_max_m": 0.04,
+            "size_near_air_m": h_near,
+            "size_far_air_m": h_air,
+            "distance_transition_m": near_transition,
+            "local_box_half_extent_m": local_box_half,
+            "box_transition_thickness_m": box_thickness,
         },
         "assumptions": [
             "uniform prescribed remanence vector",
