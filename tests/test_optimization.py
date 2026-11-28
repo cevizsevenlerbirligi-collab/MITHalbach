@@ -4,7 +4,8 @@ import numpy as np
 
 from mithalbach.halbach import generate_ring
 from mithalbach.optimization import (optimize_angles, multi_start_optimize, pareto_front,
-                                     robustness_analysis, optimize_robust_angles)
+                                     robustness_analysis, optimize_robust_angles,
+                                     differential_evolution_optimize)
 
 
 class HalbachOptimizationTests(unittest.TestCase):
@@ -124,6 +125,23 @@ class HalbachOptimizationTests(unittest.TestCase):
                 {"focus": 1.0},
                 {"sample_count": 10, "seed": 1},
             )
+
+
+    def test_differential_evolution_is_seed_reproducible(self):
+        kwargs = dict(
+            ring_specs=self.ring_specs, initial_angles_rad=self.angles,
+            target_region=self.target, leakage_region=self.leakage,
+            objective_weights={"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            population_size=8, generations=1, seed=41,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        first = differential_evolution_optimize(**kwargs)
+        second = differential_evolution_optimize(**kwargs)
+        self.assertEqual(first["evidence_status"], "SIMULATED_DIFFERENTIAL_EVOLUTION_OPTIMIZATION")
+        self.assertEqual(first["best_angles_rad"], second["best_angles_rad"])
+        self.assertEqual(first["best_score"], second["best_score"])
+        self.assertEqual(first["evaluations"], 16)
+        self.assertEqual(len(first["trace"]), 2)
 
     def test_invalid_tolerance_rejected(self):
         with self.assertRaises(ValueError):
