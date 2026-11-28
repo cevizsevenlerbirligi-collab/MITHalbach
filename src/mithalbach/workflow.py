@@ -22,7 +22,7 @@ from .halbach import generate_ring, generate_system, evaluate_regions
 from .design_constraints import validate_halbach_design
 from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
                            optimize_robust_angles, multi_start_robust_optimize,
-                           differential_evolution_optimize, compare_design_metrics)
+                           differential_evolution_optimize, compare_design_metrics, verify_resolution_stability)
 
 
 def _sha256(path: str | Path) -> str:
@@ -598,10 +598,23 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
         leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
     )
+    verification_settings = config.get("verification")
+    resolution_verification = None
+    if verification_settings is not None:
+        if not isinstance(verification_settings, dict) or "resolution_ladder" not in verification_settings:
+            raise ValueError("verification must be a mapping containing resolution_ladder")
+        resolution_verification = verify_resolution_stability(
+            ring_specs, initial_angles, optimized["best_angles_rad"],
+            regions["target_region"], regions["leakage_region"],
+            verification_settings["resolution_ladder"],
+            solver=solver, order=verification_settings.get("order", order),
+            relative_tolerance=verification_settings.get("relative_tolerance", 0.02),
+        )
     return {
         **optimized,
         "design_preflight": design_preflight,
         "baseline_design_comparison": design_comparison,
+        "resolution_verification": resolution_verification,
         "optimized_angles_by_ring": angle_map,
         "robustness_analysis": robustness,
         "solver": solver,
