@@ -22,7 +22,7 @@ MITHalbach investigates whether low-parameter, physically interpretable magnetic
    - Conditional parameter covariance when justified component standard uncertainties are supplied.
 
 3. **Diagnostics and comparison**
-   - Per-measurement vector residuals and standardized residuals.
+   - Per-measurement vector residuals, standardized residuals and dependency-free SVG residual maps.
    - Explicit distance-bin diagnostics.
    - Paired dipole/prism comparison on identical held-out rows.
    - Conditional Gaussian AIC/AICc/BIC when uncertainty assumptions are satisfied.
