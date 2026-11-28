@@ -29,6 +29,8 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             validate_job_payload({"action": "evaluate", "config_path": "../../secret"})
         with self.assertRaises(ValueError):
             validate_job_payload({"action": "shell", "command": "whoami"})
+        with self.assertRaises(ValueError):
+            validate_job_payload({"action": ["preflight"]})
 
     def test_server_rejects_non_loopback_bind_and_privileged_ports(self):
         with self.assertRaises(ValueError):
@@ -85,6 +87,14 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self.request("/api/jobs", method="POST", body={"action": "preflight"})
         self.assertEqual(caught.exception.code, 403)
+        with self.assertRaises(HTTPError) as cross_origin:
+            self.request("/api/jobs", method="POST", body={"action": "preflight"}, origin="http://attacker.example")
+        self.assertEqual(cross_origin.exception.code, 403)
+
+    def test_rejects_oversized_request_body(self):
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/jobs", method="POST", body={"action": "preflight", "padding": "x" * 9000}, origin=self.origin)
+        self.assertEqual(caught.exception.code, 413)
 
     def test_job_endpoint_returns_job_and_hides_filesystem_paths(self):
         with patch("mithalbach.local_platform.execute_platform_job", return_value={"evidence_status": "TEST"}):
