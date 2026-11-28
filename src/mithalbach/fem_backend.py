@@ -285,8 +285,6 @@ def write_getdp_point_sampling_deck(case_directory, source_model_file,
         raise ValueError("measurement_ids must match points_m length")
     if any(not isinstance(value, str) or not value.strip() for value in measurement_ids):
         raise ValueError("measurement_ids must be non-empty strings")
-    if any(not isinstance(value, str) or not value.strip() for value in measurement_ids):
-        raise ValueError("measurement_ids must be non-empty strings")
     if len(set(measurement_ids)) != len(measurement_ids):
         raise ValueError("measurement_ids must be unique")
 
@@ -362,6 +360,8 @@ def parse_getdp_point_samples(case_directory, measurement_ids, points_m,
         raise ValueError("measurement_ids must be a non-empty sequence")
     if not isinstance(points_m, (list, tuple)) or len(points_m) != len(measurement_ids):
         raise ValueError("points_m must match measurement_ids length")
+    if any(not isinstance(value, str) or not value.strip() for value in measurement_ids):
+        raise ValueError("measurement_ids must be non-empty strings")
     if len(set(measurement_ids)) != len(measurement_ids):
         raise ValueError("measurement_ids must be unique")
     tolerance = float(coordinate_tolerance_m)
