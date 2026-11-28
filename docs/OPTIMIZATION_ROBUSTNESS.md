@@ -60,3 +60,41 @@ Set `optimizer.n_starts`, `optimizer.seed` and `optimizer.initial_perturbation_s
 ### Correlated position tolerance input
 
 Supply `position_covariance_m2` in the robustness configuration to sample correlated x/y/z center offsets for each magnet. It must be symmetric positive semidefinite. Do not supply it together with nonzero `position_sigma_m`. Correlations between different magnets and cross-covariance between position, orientation, dimensions and magnetization remain unsupported.
+
+## Robust angle optimization
+
+The optional robust optimizer changes the search objective itself. For every candidate angle vector it runs a seeded tolerance Monte Carlo study and scores the lower-tail focus ratio and upper-tail homogeneity/direction penalties:
+
+```
+S_robust = w_f log(P05(eta))
+           - w_h P95(Hrel)
+           - w_d P95(direction_deviation) / 180
+```
+
+The same Monte Carlo seed and sample count are reused for every candidate (common random numbers), making candidate comparisons paired and less noisy. Candidates below `minimum_valid_fraction` are rejected. Required metric distributions must independently meet the same coverage threshold.
+
+Enable it with `optimizer.robust_objective: true`. This requires a `robustness` block. The normal nominal optimizer remains the default when this flag is false. Robust optimization is computationally more expensive because every candidate requires a complete tolerance simulation.
+
+Example:
+```json
+{
+  "optimizer": {
+    "robust_objective": true,
+    "minimum_valid_fraction": 0.95,
+    "n_starts": 3,
+    "seed": 2026,
+    "max_sweeps": 3
+  },
+  "robustness": {
+    "sample_count": 1000,
+    "seed": 2026,
+    "angle_sigma_rad": 0.01,
+    "position_sigma_m": 0.0001,
+    "dimension_relative_sigma": 0.005,
+    "magnetization_relative_sigma": 0.01,
+    "orientation_sigma_rad": 0.003
+  }
+}
+```
+
+A few dozen samples are useful for software smoke tests only. Use at least hundreds, preferably thousands, for exploratory stability studies and perform a separate higher-sample re-evaluation of shortlisted candidates. The assumed distributions and scales must eventually come from measured manufacturing/assembly data. The lower-tail score is a declared engineering preference, not a universal physical law.
