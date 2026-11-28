@@ -61,6 +61,10 @@ python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 
+## Local browser platform
+
+A loopback-only browser interface is available for bounded example Halbach preflight and analytic evaluation. It does not expose arbitrary paths, shell commands, uploads or remote access. See [docs/LOCAL_PLATFORM.md](docs/LOCAL_PLATFORM.md) for its security model and launch instructions. Start it with `mithalbach serve-local` and open `http://127.0.0.1:8765`.
+
 ## Core CLI
 
 ```powershell
