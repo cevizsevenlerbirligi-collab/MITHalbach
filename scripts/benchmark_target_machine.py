@@ -291,6 +291,7 @@ def main() -> int:
         ),
         "limitations": [
             "A benchmark run on GitHub-hosted CI is not a benchmark of the target Windows laptop.",
+            "No thermal, fan-speed or power telemetry is sampled by this harness.",
             "RSS sampling can miss very short-lived peaks between samples.",
             "FEM smoke is skipped when Gmsh or GetDP is unavailable; skipped is not a pass.",
             "Workload sizes are pilot workloads, not a claim of maximum supported problem size.",
@@ -301,6 +302,7 @@ def main() -> int:
     with output.open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(report, indent=2, allow_nan=False) + "\n")
     print(f"BENCHMARK_REPORT: {output}")
+    print(f"Git: {git_branch}@{git_commit} | worktree_clean_at_start={not bool(git_status.strip())}")
     print(f"Machine: {system['platform']} | RAM: {system['total_ram_bytes'] / 2**30:.2f} GiB | CPUs: {system['logical_cpu_count']}")
     for row in results:
         rss = row.get("peak_process_tree_rss_bytes")

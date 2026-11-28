@@ -23,6 +23,15 @@ jobs:
           python -m pip install -e ".[benchmark]"
       - name: Execute isolated benchmark harness
         run: python scripts/benchmark_target_machine.py --output artifacts/benchmark-harness/hosted-runner.json
+      - name: Verify existing benchmark evidence cannot be overwritten
+        shell: bash
+        run: |
+          set +e
+          output=$(python scripts/benchmark_target_machine.py --output artifacts/benchmark-harness/hosted-runner.json 2>&1)
+          status=$?
+          set -e
+          test "$status" -eq 2
+          echo "$output" | grep -q "refusing to overwrite existing benchmark evidence"
       - name: Upload hosted-runner benchmark evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
