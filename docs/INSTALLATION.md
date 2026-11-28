@@ -107,6 +107,12 @@ Choose and document `strict` or `shared` before examining B test results.
 mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/A-model-comparison.json
 ```
 
+### Render a coordinate-preserving residual map
+
+~~~powershell
+mithalbach plot-residuals --input results/A-validation.json --out results/A-residual-map.svg --plane xy --component norm
+~~~
+
 ### Generate a research report and manifest
 
 ```powershell
