@@ -66,7 +66,7 @@ mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.
 mithalbach report --results results/A-validation.json results/B-transfer.json --out results/report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
 ```
 
-Multi-magnet and Halbach optimization layers are currently available through the Python API. See:
+Multi-magnet and Halbach geometry/optimization are available through both CLI workflows and the Python API. Example commands:
 - [Multi-magnet engine](docs/MULTI_MAGNET_ENGINE.md)
 - [Halbach geometry](docs/HALBACH_GEOMETRY.md)
 - [Optimization and robustness](docs/OPTIMIZATION_ROBUSTNESS.md)
@@ -74,6 +74,16 @@ Multi-magnet and Halbach optimization layers are currently available through the
 - [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
 - [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
+
+### Multi-magnet and Halbach CLI
+
+~~~powershell
+mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
+
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
+
+mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
+~~~
 
 ## Scientific limitations
 
