@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from mithalbach.local_platform import (
     LocalPlatformHTTPServer,
+    serve_local,
     validate_job_payload,
 )
 
@@ -28,6 +29,12 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             validate_job_payload({"action": "evaluate", "config_path": "../../secret"})
         with self.assertRaises(ValueError):
             validate_job_payload({"action": "shell", "command": "whoami"})
+
+    def test_server_rejects_non_loopback_bind_and_privileged_ports(self):
+        with self.assertRaises(ValueError):
+            LocalPlatformHTTPServer(("0.0.0.0", 8765))
+        with self.assertRaises(ValueError):
+            serve_local(80)
 
     def test_rejects_bool_float_and_out_of_range_resolution(self):
         for payload in (
