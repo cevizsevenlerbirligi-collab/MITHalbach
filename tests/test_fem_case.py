@@ -37,9 +37,12 @@ class CuboidFemCaseGenerationTests(unittest.TestCase):
         self.assertIn("BooleanFragments", geo)
         self.assertIn("Field[1] = Distance;", geo)
         self.assertIn("Field[2] = Threshold;", geo)
-        self.assertIn("Background Field = 2;", geo)
+        self.assertIn("Field[3] = Box;", geo)
+        self.assertIn("Field[4] = Min;", geo)
+        self.assertIn("Background Field = 4;", geo)
         self.assertIn("magnetFaces() += magZMax();", geo)
-        self.assertEqual(result["mesh_refinement_strategy"]["type"], "Gmsh Distance + Threshold background field")
+        self.assertEqual(result["mesh_refinement_strategy"]["type"], "Gmsh Distance + Threshold + Box background fields")
+        self.assertLessEqual(result["mesh_sizes_m"]["magnet"], result["mesh_sizes_m"]["near_air"])
         self.assertIn("modelDim = 3;", pro)
         self.assertIn("Vol_Mag = Region[{1, 2}];", pro)
         self.assertIn("Vol_M_Mag = Region[1];", pro)
@@ -81,6 +84,11 @@ class CuboidFemCaseGenerationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             write_cuboid_getdp_case(
                 self.root, magnet_mesh_size_m=0.01, air_mesh_size_m=0.001
+            )
+        with self.assertRaises(ValueError):
+            write_cuboid_getdp_case(
+                self.root, magnet_mesh_size_m=0.001, near_mesh_size_m=0.0005,
+                air_mesh_size_m=0.005
             )
 
     def test_geometry_and_model_filenames_must_be_safe_and_distinct(self):
