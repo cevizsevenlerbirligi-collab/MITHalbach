@@ -459,10 +459,21 @@ def optimize_robust_angles(ring_specs, initial_angles_rad, target_region,
             )
             evaluations += 1
             valid_fraction = result["valid_samples"] / sample_count
-            if valid_fraction < minimum_valid_fraction:
+            distributions = result["metric_distributions"]
+            required_metrics = ["integrated_focus_ratio_eta", "target_relative_magnitude_inhomogeneity_Hrel"]
+            if weights["direction"] > 0:
+                required_metrics.append("target_mean_direction_deviation_deg")
+            metric_coverage = [
+                0.0 if distributions.get(key) is None
+                else distributions[key]["n_valid"] / sample_count
+                for key in required_metrics
+            ]
+            if valid_fraction < minimum_valid_fraction or any(
+                coverage < minimum_valid_fraction for coverage in metric_coverage
+            ):
                 rejected += 1
                 return None, None
-            score = _robust_score(result["metric_distributions"], weights)
+            score = _robust_score(distributions, weights)
             if score is None:
                 rejected += 1
                 return None, None
