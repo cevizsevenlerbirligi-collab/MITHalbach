@@ -180,7 +180,9 @@ These are documented protocols and templates. They do not mean that laboratory m
 - [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
 - [x] Actual Gmsh/GetDP smoke passed; four-level P2 refinement and air-domain sensitivity passed on commit `db590f11ad1454dd5e635c813741647cb52062be`. Evidence: [FEM refinement run #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215), [real FEM smoke #46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207), and [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193). No experimental validation claim is made.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
-- [ ] Clean-install end-to-end reproduction.
+- [x] Clean-install end-to-end reproduction; verified again on the current branch head by run [#46165613472](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165613472).
+- [x] Benchmark harness isolated-worker smoke on GitHub-hosted Ubuntu runner; run [#46165613496](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165613496). This validates harness execution only, not target-laptop performance. Its optional FEM case may be explicitly skipped when Gmsh/GetDP are absent.
+- [ ] Target-laptop runtime, peak-memory and thermal profiling.
 
 This update is a static repository/documentation audit. It does not promote any test, FEM, convergence or experimental evidence status.
 
@@ -226,3 +228,12 @@ Software uncertainty gate: **PASS for the declared synthetic workflow**. Physica
 - [Clean-install end-to-end run #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772) passed on a fresh Python 3.12 virtual environment.
 - Halbach preflight returned `VIRTUAL_DESIGN_PREFLIGHT_PASSED`; the analytic evaluation returned `SIMULATED_HALBACH_METRICS`; report and provenance manifest were generated and inspected.
 - This verifies clean package installation and a deterministic synthetic CLI workflow. It does not establish physical Halbach performance.
+
+
+## Latest branch verification snapshot (2026-11-28)
+
+- Current branch head at snapshot: `8edf7fed7b4a5cd95b1db9537fa017a986aa24f6`; `main` remains unchanged at `5520237f3918415467308470e1338df24cfd990c`.
+- The branch is isolated from `main`; do not merge or modify `main` as part of local testing.
+- Clean-install E2E and isolated benchmark-harness CI runs passed on the current head. The current-head scientific test, FEM smoke, FEM refinement, joint-uncertainty and independent-volume workflows were queued at the time of this snapshot; their outcomes must be checked before claiming current-head full CI success.
+- Target Windows laptop benchmark has not been run. The hosted-runner artifact is not a substitute.
+- Local test instructions: use Python 3.12 as the reference runtime, create a fresh `.venv`, install `.[benchmark]`, run the full unittest suite, then execute `scripts/benchmark_target_machine.py`. Preserve the JSON report and commit/branch identity.
