@@ -53,7 +53,7 @@
 ## v0.7 reproducibility and delivery
 - [x] Markdown research report and machine-readable SHA-256 run manifest CLI.
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
-- [ ] CLI workflows for multi-magnet prediction, Halbach region evaluation and optimization.
+- [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness (110-test CI pass).
 - [ ] Coordinate-preserving spatial residual maps and field-gradient diagnostics.
 
 ## Explicit non-goals
