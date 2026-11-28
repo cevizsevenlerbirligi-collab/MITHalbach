@@ -43,6 +43,22 @@ class VirtualWorkflowTests(unittest.TestCase):
         path.write_text(json.dumps(payload), encoding="utf-8")
         return path
 
+
+    def test_repository_example_array_and_halbach_configs_load(self):
+        repository = Path(__file__).resolve().parents[1]
+        array_result = evaluate_array_config(
+            repository / "config" / "arrays.example.json",
+            repository / "data" / "templates" / "points_template.csv",
+        )
+        self.assertEqual(array_result["magnet_ids"], ["M1", "M2"])
+        halbach_result = evaluate_halbach_config(
+            repository / "config" / "halbach.example.json",
+            repository / "config" / "regions.example.json",
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        self.assertEqual(len(halbach_result["magnet_ids"]), 16)
+        self.assertEqual(halbach_result["configuration_evidence_status"], "PLANNED_PLACEHOLDER")
+
     def test_array_field_workflow(self):
         config = self._write_json("array.json", {
             "magnets": [
