@@ -5,6 +5,7 @@ import argparse
 import sys
 
 from .workflow import calibrate, compare_models, evaluate, transfer, write_json
+from .reporting import generate_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,6 +37,13 @@ def build_parser() -> argparse.ArgumentParser:
     cmp.add_argument("--split", choices=("validation", "test"), required=True)
     cmp.add_argument("--out", required=True)
 
+    report = commands.add_parser("report", help="Build a Markdown report and reproducibility manifest")
+    report.add_argument("--results", nargs="+", required=True)
+    report.add_argument("--out", required=True)
+    report.add_argument("--manifest-out", required=True)
+    report.add_argument("--revision")
+    report.add_argument("--note", action="append", default=[])
+
     tr = commands.add_parser("transfer", help="Evaluate A parameters on B without refitting")
     tr.add_argument("--data", required=True)
     tr.add_argument("--params", required=True)
@@ -52,6 +60,15 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "report":
+            result = generate_report(
+                args.results, args.out, args.manifest_out,
+                code_revision=args.revision, notes=args.note,
+            )
+            print("Wrote " + result["report_path"])
+            print("Wrote " + result["manifest_path"])
+            print("Evidence status: " + result["evidence_status"])
+            return 0
         if args.command == "fit":
             result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
