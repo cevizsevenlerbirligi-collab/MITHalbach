@@ -119,7 +119,7 @@ def validate_job_payload(payload: Any) -> dict[str, Any]:
     if set(payload) - allowed:
         raise ValueError("Request contains unsupported fields")
     action = payload.get("action")
-    if action not in {"preflight", "evaluate"}:
+    if not isinstance(action, str) or action not in {"preflight", "evaluate"}:
         raise ValueError("Unsupported operation")
     normalized: dict[str, Any] = {"action": action}
     for key, (minimum, maximum) in RESOLUTION_LIMITS.items():
@@ -193,7 +193,10 @@ class LocalPlatformHTTPServer(HTTPServer):
                 try:
                     result = execute_platform_job(request)
                     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-                    result_path = RESULTS_DIR / f"{job_id}.json"
+                    results_root = RESULTS_DIR.resolve()
+                    if not results_root.is_relative_to(ROOT.resolve()):
+                        raise ValueError("Platform result directory escaped the repository")
+                    result_path = results_root / f"{job_id}.json"
                     write_json(result, result_path)
                     with self.jobs_lock:
                         self.jobs[job_id].update(
@@ -318,7 +321,11 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
         if not length_header or not length_header.isdecimal():
             self._send_json(411, {"error": "Content-Length required"})
             return
-        length = int(length_header)
+        try:
+            length = int(length_header)
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length"})
+            return
         if length < 1 or length > MAX_BODY_BYTES:
             self._send_json(413, {"error": "Request body too large or empty"})
             return
