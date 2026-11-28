@@ -77,3 +77,28 @@ def select(data: dict, magnet_id: str, split: str) -> dict:
         "sigma_B_T": data["sigma_B_T"][mask] if data["sigma_B_T"] is not None else None,
         "sigma_position_m": data["sigma_position_m"][mask] if data.get("sigma_position_m") is not None else None,
     }
+
+
+def load_points_csv(path: str | Path) -> np.ndarray:
+    """Load global observation points from a CSV with x_m, y_m and z_m columns."""
+    path = Path(path)
+    with path.open("r", newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        required = ("x_m", "y_m", "z_m")
+        if reader.fieldnames is None:
+            raise ValueError("Points CSV has no header")
+        missing = [name for name in required if name not in reader.fieldnames]
+        if missing:
+            raise ValueError(f"Missing point columns: {', '.join(missing)}")
+        rows = list(reader)
+    if not rows:
+        raise ValueError("Points CSV contains no rows")
+    try:
+        points = np.asarray(
+            [[float(row[name]) for name in required] for row in rows], dtype=float
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Point coordinates must be numeric and non-empty") from exc
+    if not np.all(np.isfinite(points)):
+        raise ValueError("Point coordinates must be finite")
+    return points
