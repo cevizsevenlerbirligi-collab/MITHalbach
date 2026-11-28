@@ -13,7 +13,7 @@ from .metrics import calculate
 
 def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
             center_m=None, sigma_B_T=None, distance_bin_edges_m=None,
-            angle_floor_T=0.0) -> dict:
+            angle_floor_T=0.0, spatial_bin_edges_m=None) -> dict:
     """Return auditable per-row residuals and optional distance-bin summaries.
 
     Distance bins are explicitly supplied by the caller. The first and last
@@ -61,6 +61,18 @@ def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
         if (edges.ndim != 1 or len(edges) < 2 or not np.all(np.isfinite(edges))
                 or np.any(edges < 0) or np.any(np.diff(edges) <= 0)):
             raise ValueError("distance_bin_edges_m must be finite, non-negative and strictly increasing")
+
+
+    spatial_edges = None
+    if spatial_bin_edges_m is not None:
+        if not isinstance(spatial_bin_edges_m, (list, tuple)) or len(spatial_bin_edges_m) != 3:
+            raise ValueError("spatial_bin_edges_m must contain x, y and z edge arrays")
+        spatial_edges = [np.asarray(axis, dtype=float) for axis in spatial_bin_edges_m]
+        for axis_name, axis_edges in zip(("x", "y", "z"), spatial_edges):
+            if (axis_edges.ndim != 1 or len(axis_edges) < 2
+                    or not np.all(np.isfinite(axis_edges))
+                    or np.any(np.diff(axis_edges) <= 0)):
+                raise ValueError(f"Spatial {axis_name} edges must be finite and strictly increasing")
 
     residual = measured - predicted
     residual_norm = np.linalg.norm(residual, axis=1)
@@ -118,6 +130,56 @@ def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
             "warning": "Distance association is descriptive; it does not establish the cause of residual trends.",
         }
 
+
+    spatial_analysis = None
+    if spatial_edges is not None:
+        bins = {}
+        inside = np.ones(n, dtype=bool)
+        indices = []
+        for axis_index, axis_edges in enumerate(spatial_edges):
+            coordinate = points[:, axis_index]
+            axis_inside = (coordinate >= axis_edges[0]) & (coordinate <= axis_edges[-1])
+            inside &= axis_inside
+            axis_index_values = np.searchsorted(axis_edges, coordinate, side="right") - 1
+            axis_index_values[coordinate == axis_edges[-1]] = len(axis_edges) - 2
+            indices.append(axis_index_values)
+        for row_index in np.flatnonzero(inside):
+            key = tuple(int(axis[row_index]) for axis in indices)
+            bins.setdefault(key, []).append(int(row_index))
+        cells = []
+        for key in sorted(bins):
+            selected_indices = np.asarray(bins[key], dtype=int)
+            selected_residuals = residual[selected_indices]
+            bounds = {
+                axis_name: [
+                    float(spatial_edges[axis_index][key[axis_index]]),
+                    float(spatial_edges[axis_index][key[axis_index] + 1]),
+                ]
+                for axis_index, axis_name in enumerate(("x", "y", "z"))
+            }
+            cell = {
+                "bin_index_xyz": list(key),
+                "bounds_m": bounds,
+                "n_points": int(len(selected_indices)),
+                "measurement_ids": [ids[index] for index in selected_indices],
+                "mean_residual_measured_minus_predicted_T":
+                    np.mean(selected_residuals, axis=0).tolist(),
+                "mean_residual_norm_T":
+                    float(np.mean(residual_norm[selected_indices])),
+                "vector_rmse_T": float(np.sqrt(np.mean(
+                    np.sum(selected_residuals ** 2, axis=1)
+                ))),
+            }
+            cells.append(cell)
+        spatial_analysis = {
+            "bin_edges_m": [axis.tolist() for axis in spatial_edges],
+            "grid_shape": [len(axis) - 1 for axis in spatial_edges],
+            "n_points_in_grid": int(np.count_nonzero(inside)),
+            "n_points_outside_grid": int(n - np.count_nonzero(inside)),
+            "occupied_cells": cells,
+            "warning": "Cells preserve sample coordinates and IDs; empty cells are omitted and no interpolation is performed.",
+        }
+
     return {
         "schema_version": 1,
         "evidence_status": "RESIDUAL_DIAGNOSTICS",
@@ -126,6 +188,7 @@ def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
         "summary_metrics": summary,
         "records": records,
         "distance_analysis": distance_analysis,
+        "spatial_analysis": spatial_analysis,
         "interpretation_warning": (
             "Residual patterns can indicate model mismatch, coordinate error, "
             "background-field effects, sensor effects or other causes. This "
