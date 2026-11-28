@@ -143,3 +143,114 @@ def propagate(predictor, parameters, points_m, parameter_covariance=None,
             "may require Monte Carlo or a joint covariance model."
         ),
     }
+
+
+def propagate_monte_carlo(predictor, parameters, points_m, parameter_covariance=None,
+                          position_covariance_m2=None, measurement_covariance_T2=None,
+                          sample_count=1000, seed=2026,
+                          minimum_valid_fraction=0.95) -> dict:
+    """Propagate nonlinear prediction uncertainty by seeded Monte Carlo sampling.
+
+    Parameter, per-point position and optional measurement covariance sources
+    are sampled independently. Invalid geometry/solver samples are counted.
+    """
+    params = np.asarray(parameters, dtype=float)
+    points = np.asarray(points_m, dtype=float)
+    if params.ndim != 1 or len(params) == 0 or not np.all(np.isfinite(params)):
+        raise ValueError("parameters must be a non-empty finite 1D vector")
+    if points.ndim != 2 or points.shape[1] != 3 or len(points) == 0 or not np.all(np.isfinite(points)):
+        raise ValueError("points_m must be a non-empty finite (N, 3) array")
+    if not isinstance(sample_count, int) or sample_count < 2:
+        raise ValueError("sample_count must be an integer >= 2")
+    if (not np.isfinite(minimum_valid_fraction) or
+            not 0.0 < minimum_valid_fraction <= 1.0):
+        raise ValueError("minimum_valid_fraction must be in (0, 1]")
+
+    cp = _covariance(parameter_covariance, (len(params), len(params)),
+                     "parameter_covariance")
+    cx = _broadcast_covariance(position_covariance_m2, len(points),
+                               "position_covariance_m2")
+    cm = _broadcast_covariance(measurement_covariance_T2, len(points),
+                               "measurement_covariance_T2")
+    if cp is None and cx is None and cm is None:
+        raise ValueError("At least one covariance source must be supplied")
+
+    rng = np.random.default_rng(seed)
+    samples = []
+    invalid = 0
+    for _ in range(sample_count):
+        sampled_parameters = (
+            params.copy() if cp is None
+            else rng.multivariate_normal(params, cp, check_valid="raise")
+        )
+        sampled_points = points.copy()
+        if cx is not None:
+            for index in range(len(points)):
+                sampled_points[index] = rng.multivariate_normal(
+                    points[index], cx[index], check_valid="raise"
+                )
+        try:
+            prediction = np.asarray(predictor(sampled_points, sampled_parameters), dtype=float)
+            if prediction.shape != (len(points), 3) or not np.all(np.isfinite(prediction)):
+                raise ValueError("predictor returned invalid shape or non-finite values")
+            if cm is not None:
+                for index in range(len(points)):
+                    prediction[index] += rng.multivariate_normal(
+                        np.zeros(3), cm[index], check_valid="raise"
+                    )
+            samples.append(prediction)
+        except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+            invalid += 1
+
+    valid = len(samples)
+    result = {
+        "schema_version": 1,
+        "evidence_status": (
+            "MONTE_CARLO_PREDICTION_UNCERTAINTY"
+            if valid / sample_count >= minimum_valid_fraction
+            else "INSUFFICIENT_VALID_MONTE_CARLO_SAMPLES"
+        ),
+        "method": "seeded_monte_carlo",
+        "seed": int(seed),
+        "requested_samples": sample_count,
+        "valid_samples": valid,
+        "invalid_samples": invalid,
+        "valid_fraction": float(valid / sample_count),
+        "assumed_independent_sources": [
+            name for name, value in (
+                ("parameter_covariance", cp),
+                ("position_covariance_m2", cx),
+                ("measurement_covariance_T2", cm),
+            ) if value is not None
+        ],
+        "warning": (
+            "Monte Carlo uses Gaussian input sampling and assumes covariance sources are independent. "
+            "Invalid samples are counted. Input distributions, correlations and physical model assumptions "
+            "must be justified independently."
+        ),
+    }
+    if valid:
+        array = np.asarray(samples, dtype=float)
+        mean = np.mean(array, axis=0)
+        covariance = np.zeros((len(points), 3, 3), dtype=float)
+        if valid > 1:
+            for index in range(len(points)):
+                covariance[index] = np.cov(array[:, index, :], rowvar=False, ddof=1)
+        sigma = np.sqrt(np.maximum(np.diagonal(covariance, axis1=1, axis2=2), 0.0))
+        lower, median, upper = np.percentile(array, [2.5, 50.0, 97.5], axis=0)
+        result.update({
+            "field_mean_T": mean.tolist(),
+            "field_covariance_T2": covariance.tolist(),
+            "field_sigma_T": sigma.tolist(),
+            "interval_95pct_T": {
+                "lower": lower.tolist(),
+                "median": median.tolist(),
+                "upper": upper.tolist(),
+            },
+        })
+    else:
+        result["field_mean_T"] = None
+        result["field_covariance_T2"] = None
+        result["field_sigma_T"] = None
+        result["interval_95pct_T"] = None
+    return result
