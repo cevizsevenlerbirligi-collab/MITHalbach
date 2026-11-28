@@ -184,7 +184,8 @@ def optimize_angles(ring_specs, initial_angles_rad, target_region, leakage_regio
 
 def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
                         sample_count=100, seed=2026, angle_sigma_rad=0.0,
-                        position_sigma_m=0.0, dimension_relative_sigma=0.0,
+                        position_sigma_m=0.0, position_covariance_m2=None,
+                        dimension_relative_sigma=0.0,
                         magnetization_relative_sigma=0.0, orientation_sigma_rad=0.0,
                         solver="analytic",
                         order=16, target_resolution=(4, 16, 4),
@@ -201,6 +202,20 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
     }
     if any(not np.isfinite(value) or value < 0 for value in sigmas.values()):
         raise ValueError("All tolerance standard deviations must be finite and non-negative")
+    position_covariance = None
+    if position_covariance_m2 is not None:
+        position_covariance = np.asarray(position_covariance_m2, dtype=float)
+        if position_covariance.shape != (3, 3) or not np.all(np.isfinite(position_covariance)):
+            raise ValueError("position_covariance_m2 must be a finite 3x3 matrix")
+        scale = max(float(np.linalg.norm(position_covariance, ord=2)), np.finfo(float).tiny)
+        tolerance = 1e-10 * scale
+        if not np.allclose(position_covariance, position_covariance.T, rtol=1e-10, atol=tolerance):
+            raise ValueError("position_covariance_m2 must be symmetric")
+        position_covariance = 0.5 * (position_covariance + position_covariance.T)
+        if float(np.min(np.linalg.eigvalsh(position_covariance))) < -tolerance:
+            raise ValueError("position_covariance_m2 must be positive semidefinite")
+        if position_sigma_m != 0:
+            raise ValueError("Use position_sigma_m or position_covariance_m2, not both")
     rng = np.random.default_rng(seed)
     base = _build_system(ring_specs, angles_rad)
     values = {
@@ -221,7 +236,12 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             center = np.asarray(item["center_m"], dtype=float)
             dimensions = np.asarray(item["dimensions_m"], dtype=float)
             magnetization = np.asarray(item["magnetization_global_Am"], dtype=float)
-            center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
+            if position_covariance is None:
+                center += rng.normal(0.0, sigmas["position_sigma_m"], size=3)
+            else:
+                center += rng.multivariate_normal(
+                    np.zeros(3), position_covariance, check_valid="raise"
+                )
             dimensions *= 1.0 + rng.normal(0.0, sigmas["dimension_relative_sigma"], size=3)
             orientation_vector = rng.normal(0.0, sigmas["orientation_sigma_rad"], size=3)
             orientation_angle = float(np.linalg.norm(orientation_vector))
@@ -296,6 +316,7 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
         "valid_samples": valid_count,
         "invalid_samples": invalid,
         "tolerance_standard_deviations": sigmas,
+        "position_covariance_m2": None if position_covariance is None else position_covariance.tolist(),
         "metric_distributions": summaries,
         "warning": (
             "Synthetic tolerance propagation only. Perturbations are independent Gaussian draws; "
