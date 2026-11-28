@@ -28,6 +28,7 @@ It preserves non-dominated trade-offs rather than collapsing every design into o
 
 `robustness_analysis` uses a fixed random seed and independent Gaussian perturbations for:
 - magnetization azimuth error;
+- full 3D mechanical orientation error (Rodrigues rotation-vector perturbation applied to body orientation and magnetization);
 - magnet center position;
 - each prism dimension (relative);
 - magnetization magnitude (relative).
@@ -37,7 +38,7 @@ It reports valid/invalid sample counts and distributions (mean, standard deviati
 ## Important limitations
 
 - Perturbation distributions are assumptions until measured manufacturing/assembly distributions are supplied.
-- Current angle error rotates the magnetization vector around global Z; it does not yet represent full 3D mechanical orientation error.
+- The separate angle error rotates magnetization around global Z; the mechanical orientation error rotates the full body and its magnetization using a 3D Rodrigues rotation.
 - Center, dimension and magnetization perturbations are independent Gaussian draws.
 - No mutual demagnetization, nonlinear material response, thermal effects or correlated fixture errors.
 - Coordinate search is a local optimizer. Pareto filtering only evaluates supplied candidates.
