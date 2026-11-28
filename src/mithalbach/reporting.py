@@ -136,7 +136,9 @@ def generate_report(result_paths, report_path, manifest_path,
             f"- Split: {payload.get('split', 'not specified')}",
         ])
         for key in ("metrics", "summary_metrics", "prediction_uncertainty",
-                    "paired_difference", "information_criteria", "best_metrics"):
+                    "target_gradient_metrics", "robustness_analysis",
+                    "paired_difference", "information_criteria", "best_metrics",
+                    "best_angles_rad", "optimized_angles_by_ring", "start_summaries"):
             if key in payload:
                 lines.extend([
                     "", f"**{key.replace('_', ' ').title()}**", "",
