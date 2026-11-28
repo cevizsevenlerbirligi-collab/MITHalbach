@@ -281,3 +281,59 @@ def robustness_analysis(ring_specs, angles_rad, target_region, leakage_region,
             "or correlated fixture errors."
         ),
     }
+
+
+def multi_start_optimize(ring_specs, initial_angles_rad, target_region, leakage_region,
+                         objective_weights, n_starts=5, seed=2026,
+                         initial_perturbation_sigma_rad=0.35, **optimizer_options):
+    """Run deterministic coordinate search from multiple seeded initial angle vectors."""
+    if not isinstance(n_starts, int) or n_starts < 1:
+        raise ValueError("n_starts must be an integer >= 1")
+    perturbation = float(initial_perturbation_sigma_rad)
+    if not np.isfinite(perturbation) or perturbation < 0:
+        raise ValueError("initial_perturbation_sigma_rad must be finite and non-negative")
+    initial = np.asarray(initial_angles_rad, dtype=float)
+    if initial.ndim != 1 or len(initial) == 0 or not np.all(np.isfinite(initial)):
+        raise ValueError("initial_angles_rad must be a non-empty finite vector")
+    rng = np.random.default_rng(seed)
+    starts = [initial.copy()]
+    for _ in range(n_starts - 1):
+        candidate = initial + rng.normal(0.0, perturbation, size=len(initial))
+        starts.append((candidate + np.pi) % (2.0 * np.pi) - np.pi)
+
+    results = []
+    failures = []
+    for index, start in enumerate(starts):
+        try:
+            result = optimize_angles(
+                ring_specs, start, target_region, leakage_region,
+                objective_weights, **optimizer_options,
+            )
+            results.append((index, result))
+        except ValueError as exc:
+            failures.append({"start_index": index, "reason": str(exc)})
+    if not results:
+        raise ValueError("All multi-start optimization attempts failed")
+    best_index, best = max(results, key=lambda item: item[1]["best_score"])
+    return {
+        **best,
+        "method": "seeded_multi_start_coordinate_search",
+        "seed": int(seed),
+        "requested_starts": n_starts,
+        "successful_starts": len(results),
+        "failed_starts": failures,
+        "best_start_index": best_index,
+        "start_summaries": [
+            {
+                "start_index": index,
+                "best_score": result["best_score"],
+                "best_angles_rad": result["best_angles_rad"],
+                "evaluations": result["evaluations"],
+            }
+            for index, result in results
+        ],
+        "warning": (
+            "Seeded multi-start local search reduces dependence on one initial point but "
+            "does not guarantee a global optimum. Search settings and objective weights remain decisive."
+        ),
+    }
