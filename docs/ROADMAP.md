@@ -49,6 +49,12 @@
 - [ ] Multi-start/global optimization, 3D mechanical orientation tolerances, correlated perturbations and robust objectives based on lower-tail performance.
 - [ ] Experimental validation of selected configurations.
 
+## v0.7 reproducibility and delivery
+- [x] Markdown research report and machine-readable SHA-256 run manifest CLI.
+- [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
+- [ ] CLI workflows for multi-magnet prediction, Halbach region evaluation and optimization.
+- [ ] Coordinate-preserving spatial residual maps and field-gradient diagnostics.
+
 ## Explicit non-goals
 No invented measurements, unsupported novelty claims, Halbach optimization before single-/two-magnet gates, or tuning on test data.
 
