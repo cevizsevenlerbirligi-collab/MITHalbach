@@ -41,6 +41,7 @@ def write_cuboid_getdp_case(
     magnet_mesh_size_m=0.001,
     air_mesh_size_m=0.005,
     near_mesh_size_m=None,
+    element_order=1,
     geometry_file="cuboid.geo",
     model_file="cuboid.pro",
     library_file="Lib_Magnetostatics_a_phi.pro",
@@ -90,6 +91,8 @@ def write_cuboid_getdp_case(
     h_near = math.sqrt(h_magnet * h_air) if near_mesh_size_m is None else float(near_mesh_size_m)
     if not math.isfinite(h_near) or h_near < h_magnet or h_near > h_air:
         raise ValueError("near_mesh_size_m must be finite and between magnet_mesh_size_m and air_mesh_size_m")
+    if element_order not in (1, 2):
+        raise ValueError("element_order must be 1 or 2")
     local_box_half = max(max(dimensions) * 2.5, max(dimensions) / 2.0 + 0.015)
     near_transition = max(min(dimensions) * 1.5, 4.0 * h_magnet)
     box_thickness = max(min(dimensions), 0.01)
@@ -187,6 +190,7 @@ def write_cuboid_getdp_case(
         "Field[4] = Min;",
         "Field[4].FieldsList = {2, 3};",
         "Background Field = 4;",
+        f"Mesh.ElementOrder = {element_order};",
         "Mesh.Algorithm3D = 1;",
         "Mesh.MshFileVersion = 4.1;",
         "Mesh.Optimize = 1;",
@@ -238,6 +242,7 @@ def write_cuboid_getdp_case(
         "outer_boundary": "scalar magnetic potential phi=0 on finite air-box boundary; domain-size sensitivity required",
         "geometry_selection_tolerance_m": tolerance,
         "mesh_sizes_m": {"magnet": h_magnet, "near_air": h_near, "far_air": h_air},
+        "element_order": element_order,
         "mesh_refinement_strategy": {
             "type": "Gmsh Distance + Threshold + Box background fields",
             "distance_source": "six magnet faces",
