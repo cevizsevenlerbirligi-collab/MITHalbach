@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "evidence_status": "PLANNED_PLACEHOLDER",
+  "warning": "Illustrative geometry only. Replace all values with independently established specimen properties before scientific use.",
+  "magnets": [
+    {
+      "magnet_id": "M1",
+      "center_m": [-0.012, 0.0, 0.0],
+      "dimensions_m": [0.01, 0.01, 0.01],
+      "magnetization_global_Am": [0.0, 0.0, 800000.0],
+      "rotation_global_from_local": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    },
+    {
+      "magnet_id": "M2",
+      "center_m": [0.012, 0.0, 0.0],
+      "dimensions_m": [0.01, 0.01, 0.01],
+      "magnetization_global_Am": [0.0, 0.0, -800000.0],
+      "rotation_global_from_local": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    }
+  ]
+}
