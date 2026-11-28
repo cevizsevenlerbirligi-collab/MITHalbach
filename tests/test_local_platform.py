@@ -4,12 +4,16 @@ import json
 import threading
 import time
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest.mock import patch
 
 from mithalbach.local_platform import (
     LocalPlatformHTTPServer,
+    _load_fixed_json,
+    _write_result_atomically,
     serve_local,
     validate_job_payload,
 )
@@ -31,6 +35,26 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             validate_job_payload({"action": "shell", "command": "whoami"})
         with self.assertRaises(ValueError):
             validate_job_payload({"action": ["preflight"]})
+
+    def test_fixed_input_loader_rejects_paths_outside_repository(self):
+        with TemporaryDirectory() as directory:
+            outside = Path(directory) / "external.json"
+            outside.write_text('{"rings": []}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                _load_fixed_json(outside)
+
+    def test_result_writer_creates_atomic_json_artifact(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = _write_result_atomically({"status": "ok"}, "a" * 32, root)
+            self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"status": "ok"})
+            self.assertEqual([item.suffix for item in root.iterdir()], [".json"])
+
+    def test_cli_exposes_local_server_command(self):
+        from mithalbach.cli import build_parser
+        parsed = build_parser().parse_args(["serve-local"])
+        self.assertEqual(parsed.command, "serve-local")
+        self.assertEqual(parsed.port, 8765)
 
     def test_server_rejects_non_loopback_bind_and_privileged_ports(self):
         with self.assertRaises(ValueError):
