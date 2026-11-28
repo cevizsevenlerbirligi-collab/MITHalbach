@@ -786,3 +786,95 @@ def compare_design_metrics(ring_specs, baseline_angles_rad, candidate_angles_rad
         "metric_comparisons": comparisons,
         "warning": "Descriptive deterministic simulation comparison only. It is not experimental evidence, uncertainty-adjusted inference or a proof of global optimality.",
     }
+
+
+def verify_resolution_stability(ring_specs, baseline_angles_rad, candidate_angles_rad,
+                                target_region, leakage_region, resolution_ladder,
+                                solver="analytic", order=16, relative_tolerance=0.02):
+    """Re-evaluate baseline/candidate over an increasing region-quadrature ladder.
+
+    This diagnoses numerical integration sensitivity only; it is not a physical
+    validation or an optimizer global-optimality certificate.
+    """
+    if not isinstance(resolution_ladder, (list, tuple)) or len(resolution_ladder) < 2:
+        raise ValueError("resolution_ladder must contain at least two resolution triples")
+    levels = []
+    previous = None
+    for raw in resolution_ladder:
+        if not isinstance(raw, (list, tuple)) or len(raw) != 3:
+            raise ValueError("Each resolution level must be an (n_r, n_phi, n_z) triple")
+        level = tuple(raw)
+        if any(not isinstance(value, int) or value < 2 for value in level):
+            raise ValueError("Each resolution component must be an integer >= 2")
+        if previous is not None and not all(current > old for current, old in zip(level, previous)):
+            raise ValueError("Each resolution level must strictly increase all three components")
+        levels.append(level)
+        previous = level
+    tolerance = float(relative_tolerance)
+    if not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("relative_tolerance must be finite and non-negative")
+
+    baseline_angles = np.asarray(baseline_angles_rad, dtype=float)
+    candidate_angles = np.asarray(candidate_angles_rad, dtype=float)
+    if (baseline_angles.ndim != 1 or candidate_angles.shape != baseline_angles.shape
+            or len(baseline_angles) == 0 or not np.all(np.isfinite(baseline_angles))
+            or not np.all(np.isfinite(candidate_angles))):
+        raise ValueError("Baseline and candidate angles must be finite vectors with identical non-zero shape")
+
+    metric_names = (
+        "integrated_focus_ratio_eta",
+        "target_mean_magnitude_T",
+        "leakage_mean_magnitude_T",
+        "target_relative_magnitude_inhomogeneity_Hrel",
+        "target_mean_direction_deviation_deg",
+    )
+    results = []
+    for level in levels:
+        baseline = _evaluate(
+            ring_specs, baseline_angles, target_region, leakage_region,
+            solver, order, level, level,
+        )
+        candidate = _evaluate(
+            ring_specs, candidate_angles, target_region, leakage_region,
+            solver, order, level, level,
+        )
+        results.append({
+            "resolution": list(level),
+            "baseline_metrics": baseline,
+            "candidate_metrics": candidate,
+        })
+
+    changes = []
+    for previous_result, current_result in zip(results[:-1], results[1:]):
+        row = {"from_resolution": previous_result["resolution"],
+               "to_resolution": current_result["resolution"], "baseline": {}, "candidate": {}}
+        for design in ("baseline", "candidate"):
+            before_metrics = previous_result[f"{design}_metrics"]
+            after_metrics = current_result[f"{design}_metrics"]
+            for metric in metric_names:
+                before, after = before_metrics.get(metric), after_metrics.get(metric)
+                if before is None or after is None:
+                    row[design][metric] = {
+                        "absolute_change": None, "relative_change_percent": None,
+                        "within_relative_tolerance": None,
+                    }
+                    continue
+                before, after = float(before), float(after)
+                delta = after - before
+                relative = None if abs(before) <= np.finfo(float).eps else 100.0 * abs(delta) / abs(before)
+                row[design][metric] = {
+                    "absolute_change": delta,
+                    "relative_change_percent": relative,
+                    "within_relative_tolerance": None if relative is None else relative <= 100.0 * tolerance,
+                }
+        changes.append(row)
+    return {
+        "evidence_status": "SIMULATED_RESOLUTION_STABILITY_CHECK",
+        "solver": solver,
+        "quadrature_order": int(order),
+        "relative_tolerance_fraction": tolerance,
+        "resolution_ladder": [list(level) for level in levels],
+        "results": results,
+        "adjacent_resolution_changes": changes,
+        "warning": "Resolution stability is a numerical quadrature diagnostic only. It does not establish physical model accuracy, measurement agreement or global optimality.",
+    }
