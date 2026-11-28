@@ -5,15 +5,15 @@
 **Development line:** MAE v0.3+ virtual research infrastructure  
 **Evidence status:** software prototype with synthetic verification. No physical validation is claimed.
 
-MITHalbach investigates whether low-parameter physically interpretable magnetic-field models can be calibrated on magnet A, predict held-out A observations and transfer to magnet B without refitting. Multi-magnet and variable-angle Halbach design are downstream applications.
+MITHalbach investigates whether low-parameter, physically interpretable magnetic-field models can be calibrated on magnet A, predict held-out A observations, and transfer to magnet B without refitting. Multi-magnet and variable-angle Halbach design are downstream applications.
 
 ## Virtual laboratory layers
 
 1. **Field models**
-   - Point dipole: analytical far-field baseline.
-   - Rectangular prism, closed form: geometry-aware analytical solution.
+   - Point-dipole: analytical far-field baseline.
+   - Rectangular prism, closed form: exterior geometry-tensor solution.
    - Rectangular prism, surface quadrature: six-face magnetic surface-charge integration.
-   - Rectangular prism, volume integral: separate numerical formulation integrating dipole kernels over magnet volume.
+   - Rectangular prism, volume integral: independent numerical formulation integrating dipole kernels over the magnet volume.
 
 2. **Calibration and inference**
    - Weighted/unweighted dipole and prism calibration.
@@ -22,62 +22,155 @@ MITHalbach investigates whether low-parameter physically interpretable magnetic-
    - Conditional parameter covariance when justified component standard uncertainties are supplied.
 
 3. **Diagnostics and comparison**
-   - Per-measurement vector residuals, standardized residuals and residual maps.
-   - Distance-bin diagnostics and paired held-out model comparison.
-   - Conditional AIC/AICc/BIC when uncertainty assumptions are satisfied.
+   - Per-measurement vector residuals, standardized residuals and dependency-free SVG residual maps.
+   - Explicit distance-bin diagnostics.
+   - Paired dipole/prism comparison on identical held-out rows.
+   - Conditional Gaussian AIC/AICc/BIC when uncertainty assumptions are satisfied.
 
 4. **Uncertainty and provenance**
    - First-order and seeded Monte Carlo propagation of fitted-parameter and optional probe-position covariance.
+   - Strict/shared transfer covariance mapping.
    - Raw/result SHA-256 manifests and reproducibility reports.
 
 5. **Multi-magnet and Halbach**
    - Vector superposition across non-overlapping oriented prisms.
-   - Variable-angle multi-ring geometry and target/leakage metrics.
-   - Coordinate/multi-start and differential-evolution heuristic optimization, Pareto filtering and tolerance studies.
-   - Conservative geometry preflight and resolution checks.
+   - Per-magnet field contributions and solver selection.
+   - Variable-angle radial/tangential ring geometry and multi-ring construction.
+   - Cylindrical target/leakage quadrature, focus ratio, magnitude homogeneity and direction deviation.
+   - Seeded coordinate/multi-start and differential-evolution angle optimization, Pareto filtering, correlated Monte Carlo tolerance studies.
+   - Hard preflight gates for ring/magnet geometry, target/leakage region separation, conservative continuous cylindrical-region clearance and sampled solver-domain clearance.
+   - Matched-resolution baseline-versus-optimized per-metric comparison and optional multi-resolution finalist verification.
 
-## Research governance and cumulative learning
+## Self-improvement and failure learning
 
-The final research completion contract is [docs/FINAL_RESEARCH_ACCEPTANCE.md](docs/FINAL_RESEARCH_ACCEPTANCE.md). Agent permissions and limits are [docs/AGENT_EXECUTION_CONTRACT.md](docs/AGENT_EXECUTION_CONTRACT.md). The cumulative knowledge entry point is [docs/KNOWLEDGE_BASE_INDEX.md](docs/KNOWLEDGE_BASE_INDEX.md).
+The development cycle is evidence-driven rather than commit-driven. Follow [docs/SELF_IMPROVEMENT_LOOP.md](docs/SELF_IMPROVEMENT_LOOP.md): establish a baseline, classify and reproduce failures, test competing explanations, fix the root cause, add regression/adversarial tests, independently verify, and update the evidence state. Record investigations with [docs/LEARNING_LOG_TEMPLATE.md](docs/LEARNING_LOG_TEMPLATE.md).
 
-For every development cycle, follow [docs/SELF_IMPROVEMENT_LOOP.md](docs/SELF_IMPROVEMENT_LOOP.md) and use [docs/LEARNING_LOG_TEMPLATE.md](docs/LEARNING_LOG_TEMPLATE.md) for non-trivial failures. The loop preserves user corrections, test failures, literature findings and verified engineering lessons as Markdown records, tests and provenance.
-
-The agent cannot inspect hidden training examples or private internal experiences of the model-development team, cannot rewrite its model weights during a chat, and cannot operate continuously between sessions. It can use accessible project history and general scientific knowledge, then preserve verified lessons in the repository. Do not claim background progress that did not occur.
+The loop must never tune against final test data, silently weaken tolerances, treat missing uncertainty as zero, or promote synthetic evidence to experimental validation. It is a documented protocol, not a claim that an autonomous agent runs continuously between sessions.
 
 ## Installation
 
-See [docs/INSTALLATION.md](docs/INSTALLATION.md) for platform-specific setup.
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for Windows PowerShell, Windows Command Prompt, macOS and Linux instructions.
 
 Quick start:
 
-~~~powershell
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e .
 python -m unittest discover -s tests -v
-~~~
+```
 
-## Core workflows
+## Core CLI
 
-See the detailed command examples in the installation guide and the specific technical documents:
+```powershell
+mithalbach fit --data data/raw/measurements.csv --magnet-config config/magnets.json --magnet-id A --model uniform_prism_exterior --out results/A-prism.json
+
+mithalbach evaluate --data data/raw/measurements.csv --params results/A-prism.json --magnet-id A --split validation --out results/A-validation.json
+
+mithalbach transfer --data data/raw/measurements.csv --params results/A-prism.json --magnet-config config/magnets.json --target-magnet-id B --mode shared --split test --out results/B-transfer.json
+
+mithalbach compare --data data/raw/measurements.csv --params-a results/A-dipole.json --params-b results/A-prism.json --magnet-id A --split validation --out results/model-comparison.json
+
+mithalbach report --results results/A-validation.json results/B-transfer.json --out results/report.md --manifest-out results/run-manifest.json --revision YOUR_GIT_COMMIT
+```
+
+Multi-magnet and Halbach geometry/optimization are available through both CLI workflows and the Python API. Example commands:
 - [Multi-magnet engine](docs/MULTI_MAGNET_ENGINE.md)
 - [Halbach geometry](docs/HALBACH_GEOMETRY.md)
 - [Optimization and robustness](docs/OPTIMIZATION_ROBUSTNESS.md)
-- [Three-formulation solver cross-check](docs/SOLVER_CROSSCHECK.md)
-- [FEM backend plan](docs/FEM_BACKEND_PLAN.md)
+- [Residual analysis](docs/RESIDUAL_ANALYSIS.md)
+- [Three-formulation prism solver cross-check](docs/SOLVER_CROSSCHECK.md)
+- [FEM mesh-refinement and analytic benchmark gate](docs/FEM_MESH_VALIDATION.md)
 - [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
+- [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
-- [Validation matrix](docs/VALIDATION_MATRIX.md)
-- [Virtual laboratory architecture](docs/VIRTUAL_LAB_ARCHITECTURE.md)
+- [Virtual laboratory architecture and dependency gates](docs/VIRTUAL_LAB_ARCHITECTURE.md)
+- [Model-selection pre-registration template](docs/MODEL_SELECTION_PREREGISTRATION_TEMPLATE.md)
+- [Validation matrix and evidence boundaries](docs/VALIDATION_MATRIX.md)
+
+### Multi-magnet and Halbach CLI
+
+Run `mithalbach halbach-validate` first to check the design geometry and sampled evaluation-domain constraints before launching evaluation or optimization.
+
+~~~powershell
+mithalbach array-field --config config/arrays.example.json --points-csv data/templates/points_template.csv --solver analytic --out results/array-field.json
+
+mithalbach halbach-evaluate --config config/halbach.example.json --regions config/regions.example.json --solver analytic --n-r 4 --n-phi 16 --n-z 4 --gradient-step-m 0.0001 --out results/halbach-metrics.json
+
+mithalbach halbach-optimize --config config/halbach.example.json --regions config/regions.example.json --solver analytic --out results/halbach-optimization.json
+~~~
+
+## Laptop-aware execution
+
+The surface-quadrature solver batches observation points to limit temporary memory. The default memory budget is a heuristic, not an operating-system hard cap. Batching does not reduce quadrature order or scientific resolution.
+
+A workload estimate can be generated from Python:
+
+```python
+from mithalbach.resources import host_profile, plan_workload
+
+print(host_profile(total_ram_gib=8, cpu_cores=8))
+plan = plan_workload(
+    "surface_quadrature",
+    point_count=2048,
+    magnet_count=16,
+    order=16,
+    memory_budget_mb=128,
+    monte_carlo_samples=100,
+    optimizer_population=12,
+    optimizer_generations=20,
+)
+print(plan)
+```
+
+The estimator is advisory. It never silently reduces point counts, mesh resolution, quadrature order, Monte Carlo samples or optimizer coverage. Surface quadrature uses internal memory-bounded batching; volume integration evaluates one observation point at a time; the analytic prism solver currently vectorizes its full point set, so the planner explicitly recommends external chunking for very large point sets.
+
+CLI equivalent: `mithalbach resource-plan --solver surface_quadrature --points 2048 --magnets 16 --order 16 --memory-budget-mb 128 --mc-samples 100 --optimizer-population 12 --optimizer-generations 20 --total-ram-gib 8 --logical-cpus 8 --out results/resource-plan.json`.
+
+## FEM mesh-refinement gate
+
+After collecting parsed GetDP point samples at at least three mesh levels, place the levels, analytic reference vectors, the exact analytic sample coordinates (`analytic_points_m`), `relative_permeability: 1.0` and preregistered thresholds in a JSON input file. The evaluator rejects coordinate mismatches and non-unit relative permeability because the current analytic cuboid reference assumes uniform magnetization. Run:
+
+~~~powershell
+mithalbach fem-validate --input results/fem-mesh-levels.json --out results/fem-benchmark-check.json
+~~~
+
+This command evaluates mesh convergence and finest-mesh agreement with the analytic cuboid model. It does not execute FEM.
+
+## 3D FEM workflow (optional external tools)
+
+Install Gmsh and GetDP from their official sites and place the official GetDP file `Lib_Magnetostatics_a_phi.pro` in the case directory. The generated model uses a linear recoil-line source, constant relative permeability, an axis-aligned cuboid and a finite air box. Supply material values explicitly.
+
+Example only, with nominal/unverified Br=1.45 T along x and idealized mu_r=1:
+
+    mithalbach fem-case --case-dir cases/cubeA --dimensions-m 0.01 0.01 0.01 --center-m 0 0 0 --remanence-T 1.45 0 0 --mu-r 1.0 --out cases/cubeA/model.json
+
+Populate data/templates/fem_points_template.csv with requested coordinates, then run:
+
+    mithalbach fem-sample-deck --case-dir cases/cubeA --source-model-file cuboid.pro --points-csv data/templates/fem_points_template.csv --out cases/cubeA/sampling.json
+    mithalbach fem-run --case-dir cases/cubeA --sampling-manifest cases/cubeA/sampling.json --out results/fem-cubeA.json
+
+Run one solve per mesh resolution. Combine parsed fields from at least three mesh levels with analytic cuboid values and preregistered thresholds in a JSON input, then run mithalbach fem-validate --input mesh-levels.json --out fem-validation.json. Mocked solver tests do not establish that the generated model is accepted by Gmsh/GetDP.
+
+## 3D FEM status
+
+An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner, exact-point sampling-deck generator and SimpleTable B-vector parser are implemented. The generated physical model has not yet been executed by Gmsh/GetDP; real solver execution and mesh-refinement validation are still missing. See [docs/FEM_BACKEND_PLAN.md](docs/FEM_BACKEND_PLAN.md). The existing analytic, surface and volume solvers are not FEM.
 
 ## Scientific limitations
 
-- All prism solvers assume uniform magnetization. Their numerical agreement is not independent physical validation.
-- No actual Gmsh/GetDP solve or real A/B measurement validation is claimed yet.
-- Correlated geometry/sensor covariance and complete Monte Carlo prediction propagation remain future work.
-- The optimizer is heuristic, not a global-optimum solver.
-- Tolerance distributions are assumptions until independently measured.
+- All prism solvers assume uniform magnetization. The three-formulation cross-check tests numerical agreement, not independent physical validation or measured-magnet accuracy.
+- No third-party FEM cross-check or real A/B measurement validation is included yet.
+- Prediction covariance is currently first-order and conditional on supplied assumptions; correlated geometry/sensor covariance and full Monte Carlo prediction propagation remain future work.
+- The optimizer is a local coordinate search, not a global-optimum solver.
+- Tolerance distributions are assumed until independently measured manufacturing/assembly distributions are available.
 - Mutual demagnetization, nonlinear material response, temperature dependence, chamfers and sensor averaging are not automatically modeled.
-- Synthetic tests establish software behavior only, not experimental evidence.
+- Synthetic tests establish software behavior only. They are not experimental evidence.
 
 Never describe a simulated result as an experimental measurement. Preserve calibration, validation and test splits; do not tune parameters on test data.
+
+
+## Final research completion and cumulative knowledge
+
+The final evidence gates and the required proof package are defined in [docs/FINAL_RESEARCH_ACCEPTANCE.md](docs/FINAL_RESEARCH_ACCEPTANCE.md). The agent's operating limits and protected-branch rules are in [docs/AGENT_EXECUTION_CONTRACT.md](docs/AGENT_EXECUTION_CONTRACT.md). The cumulative documentation and learning entry point is [docs/KNOWLEDGE_BASE_INDEX.md](docs/KNOWLEDGE_BASE_INDEX.md).
+
+All research plans, project state, acceptance criteria, learning records and session handoffs are maintained as Markdown documents. The agent must preserve user corrections and verified lessons in the repository, not claim that its underlying model weights change or that it continues running between sessions.
