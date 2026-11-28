@@ -10,7 +10,8 @@
 - Added variable-angle Halbach ring/multi-ring geometry and cylindrical target/leakage metrics.
 - Added deterministic coordinate-search angle optimization, Pareto filtering and seeded tolerance Monte Carlo.
 - Added coordinate-preserving spatial residual bins, dependency-free SVG residual maps, coordinate-resolved target field-gradient samples and SVG gradient maps.
-- Added CLI workflows for multi-magnet field prediction, Halbach region evaluation and angle optimization.
+- Added hard virtual design preflight gates for Halbach geometry, objective-region disjointness and sampled solver-domain clearance.
+- Added CLI workflows for multi-magnet field prediction, Halbach design preflight, region evaluation and angle optimization.
 - Added Markdown research reports and SHA-256 run manifests.
 - Added cross-platform installation and scientific-scope documentation.
 - No physical validation is claimed.
