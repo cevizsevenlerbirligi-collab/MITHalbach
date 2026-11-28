@@ -78,21 +78,22 @@ A test name, printed status string, output hash or successful subprocess is not 
 
 ## 6. Current verified baseline
 
-**Assessed commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
+**Latest software/independent-method assessed commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
 **Branch:** `virtual-lab-development`
 
 - [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193) passed **219 tests** in 22.446 seconds on GitHub Actions, Python 3.12.
-- [Real FEM smoke #46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207) executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
-- [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected.
+- [Real FEM smoke #46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) on the latest assessed commit executed Gmsh 4.14.0 and GetDP 3.5.0, with solver evidence uploaded.
+- [Four-level FEM refinement #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215) executed four P2 mesh levels and a separate larger-air-domain solve. The artifact `mithalbach-fem-refinement` (artifact ID `15271030830`) was downloaded and its `fem_refinement_evidence.json` inspected. A repeated run on the latest documentation-only commit is pending at the time of this update.
 - Mesh levels: coarse 10 mm, medium 5 mm, fine 2.5 mm, ultra-fine 1.5 mm characteristic near-air size. Magnet mesh sizes were respectively 5 mm, 2.5 mm, 1.25 mm and 0.75 mm. All used P2 elements, 30 mm far-air mesh and 300 mm air padding.
 - Finest adjacent-level maximum relative vector change: **1.6513%**, below the preregistered **3%** criterion. The corresponding maximum absolute vector change was **2.1903e-4 T**.
 - Maximum analytic-prism vector error: **0.5828%**, below the preregistered **10%** criterion; vector RMSE was **8.4857e-5 T**.
 - Air-domain sensitivity from 300 mm to 350 mm padding: **1.0546%**, below the preregistered **2%** criterion.
 - Overall FEM refinement gate: **PASS**. The four-level numerical convergence and air-domain subgates are now passed for the stated idealized single axis-aligned cuboid case.
 - The ultra-fine GetDP solve took approximately **259 s** on the hosted runner; its mesh file was approximately **35.05 MB**. This is not a peak-RAM measurement and is not a target-laptop benchmark.
+- [Independent volume-integral verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944) passed on the latest assessed commit. The downloaded artifact (ID `15270817847`) was inspected. A 3D volume integral of the dipole kernel, independent of the six-face surface-charge quadrature, matched the closed-form prism solution across generic, high-aspect-ratio, rotated and geometrically scaled micro-cuboid cases. Quadrature orders 12/20/32/48 were used; worst final relative error was 4.98e-13 and worst final-order change was 1.37e-14 against preregistered limits 1e-4 and 2e-5. The independent numerical-method gate is **PASS for this declared test matrix**.
 - No physical magnet data is present. The FEM case uses uniform prescribed remanence, linear isotropic permeability μr=1, and a finite air box. Rotated cuboids, nonlinear/recoil-material characterization, mutual demagnetization and real-magnet agreement remain outside this evidence.
 
-**Current numeric score: NOT YET ASSIGNED.** The FEM caps are lifted, so the remaining hard-gate ceiling is **89/100** until the independent numerical-method and uncertainty gates pass. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
+**Current numeric score: NOT YET ASSIGNED.** The FEM caps are lifted. The independent numerical-method gate now passes for the declared four-case study; the remaining hard-gate ceiling is **89/100** until the uncertainty gate and remaining reproducibility/resource/learning gates pass. This is a ceiling, not a measured score. Do not convert it into a completion percentage.
 
 ## 7. Update protocol
 
