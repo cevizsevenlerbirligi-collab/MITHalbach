@@ -1,0 +1,66 @@
+import unittest
+
+import numpy as np
+
+from mithalbach.halbach import generate_ring
+from mithalbach.optimization import optimize_angles, pareto_front, robustness_analysis
+
+
+class HalbachOptimizationTests(unittest.TestCase):
+    def setUp(self):
+        self.ring_specs = [{
+            "ring_id": "R", "count": 4, "radius_m": 0.04,
+            "z_center_m": 0.0, "dimensions_m": [0.01, 0.01, 0.01],
+            "magnetization_magnitude_Am": 8e5, "phase_rad": 0.0,
+        }]
+        self.angles = np.linspace(0.0, 2.0 * np.pi, 4, endpoint=False)
+        self.target = {
+            "r_min_m": 0.0, "r_max_m": 0.02,
+            "z_min_m": -0.004, "z_max_m": 0.004,
+        }
+        self.leakage = {
+            "r_min_m": 0.06, "r_max_m": 0.08,
+            "z_min_m": -0.004, "z_max_m": 0.004,
+        }
+
+    def test_pareto_front_filters_dominated_candidate(self):
+        candidates = [
+            {"integrated_focus_ratio_eta": 3.0, "target_relative_magnitude_inhomogeneity_Hrel": 0.1, "target_mean_direction_deviation_deg": 5.0},
+            {"integrated_focus_ratio_eta": 2.0, "target_relative_magnitude_inhomogeneity_Hrel": 0.2, "target_mean_direction_deviation_deg": 8.0},
+            {"integrated_focus_ratio_eta": 4.0, "target_relative_magnitude_inhomogeneity_Hrel": 0.2, "target_mean_direction_deviation_deg": 4.0},
+        ]
+        self.assertEqual(pareto_front(candidates), [0, 2])
+
+    def test_coordinate_search_returns_reproducible_trace(self):
+        result = optimize_angles(
+            self.ring_specs, self.angles, self.target, self.leakage,
+            objective_weights={"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+            max_sweeps=1, initial_step_rad=0.1, minimum_step_rad=0.05,
+        )
+        self.assertEqual(result["evidence_status"], "SIMULATED_ANGLE_OPTIMIZATION")
+        self.assertEqual(len(result["best_angles_rad"]), 4)
+        self.assertGreater(result["evaluations"], 1)
+
+    def test_robustness_analysis_is_seed_reproducible(self):
+        kwargs = dict(
+            ring_specs=self.ring_specs, angles_rad=self.angles,
+            target_region=self.target, leakage_region=self.leakage,
+            sample_count=4, seed=17, angle_sigma_rad=0.01,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        first = robustness_analysis(**kwargs)
+        second = robustness_analysis(**kwargs)
+        self.assertEqual(first["metric_distributions"], second["metric_distributions"])
+        self.assertEqual(first["valid_samples"] + first["invalid_samples"], 4)
+
+    def test_invalid_tolerance_rejected(self):
+        with self.assertRaises(ValueError):
+            robustness_analysis(
+                self.ring_specs, self.angles, self.target, self.leakage,
+                sample_count=2, angle_sigma_rad=-0.1,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
