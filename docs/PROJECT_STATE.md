@@ -8,7 +8,7 @@
 
 MITHalbach studies physically interpretable magnetic-field models for finite permanent magnets, their calibration and transferability, then applies validated single-magnet models to multi-magnet systems and variable-angle Halbach design.
 
-The primary physical object is a finite cuboid magnet, not a sphere. The point-dipole model is retained only as a far-field baseline. The finite rectangular-prism model is the principal lightweight geometry-aware analytical model. Gmsh + GetDP is the planned independent 3D FEM checkpoint.
+The primary physical object is a finite cuboid magnet, not a sphere. The point-dipole model is retained only as a far-field baseline. The finite rectangular-prism model is the principal lightweight geometry-aware analytical model. Gmsh + GetDP now provides an executed and mesh-converged 3D FEM checkpoint for one idealized axis-aligned cuboid.
 
 ## Core research question
 
@@ -23,6 +23,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] Six-face surface-charge quadrature.
 - [x] Separate volume-integral quadrature formulation.
 - [x] Three-formulation numerical cross-check and stress tests.
+- [x] Executed independent volume-integral verification across generic, high-aspect-ratio, rotated and geometrically scaled micro-cuboid cases; orders 12/20/32/48 passed preregistered analytic-error and quadrature-convergence gates.
 - [x] Weighted/unweighted dipole and cuboid parameter fitting.
 - [x] Gmsh geometry / GetDP scalar-potential model-deck generator for one axis-aligned cuboid.
 - [x] External process orchestration, timeout, mesh-size guard, logs and SHA-256 manifest.
@@ -136,12 +137,12 @@ Failure at an upstream gate blocks scientific claims downstream. Software featur
 - [Validation matrix](VALIDATION_MATRIX.md)
 - [Roadmap](ROADMAP.md)
 
-## Latest real-FEM failure record
+## Historical first real-FEM failure record
 
 - [Learning record: zero-field FEM failure](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md)
 - [First actual FEM attempt](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)
 - Corrective work: OCC-safe volume selector, topology-derived exterior boundary, MSH4 physical-group assertions and non-zero field guard.
-- Current status: corrected code awaits a fresh real-solver run. No FEM convergence claim is made.
+- Historical status: the first zero-field failure was resolved through OCC-safe physical-group selection and explicit MSH4 assertions. Subsequent actual Gmsh/GetDP smoke and four-level P2 convergence studies passed for the documented idealized cuboid case. See [FEM refinement learning record](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md) and [completion scorecard](VIRTUAL_LAB_COMPLETION_SCORECARD.md).
 
 ## Evidence vocabulary
 
@@ -194,3 +195,12 @@ This update is a static repository/documentation audit. It does not promote any 
 - Ultra-fine GetDP solve: 258.98 s; mesh 35.05 MB on hosted CI. Peak RAM and target Windows laptop performance remain unmeasured.
 - This is numerical evidence for one idealized axis-aligned cuboid, not a real-magnet validation or a multi-magnet/Halbach validation.
 - Next priorities: independent numerical method, unified correlated uncertainty model, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling.
+
+
+## Independent numerical-method evidence (2026-11-28)
+
+- Workflow [#46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944), commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`, executed the 3D tensor-product Gauss-Legendre volume integral of the dipole kernel at orders 12, 20, 32 and 48.
+- Four geometry families passed: generic cuboid, high-aspect-ratio cuboid, rotated cuboid and geometrically scaled micro-cuboid.
+- Worst final relative vector error against the closed-form prism solution: 4.98e-13; worst order-32-to-48 relative change: 1.37e-14.
+- The independent numerical-method gate passes for this declared matrix. This does not validate real-magnet constitutive assumptions.
+- Unified correlated uncertainty, clean-install reproduction and target-machine benchmarking remain open.
