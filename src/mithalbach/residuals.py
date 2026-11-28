@@ -19,7 +19,10 @@ def analyze(measurement_ids, points_m, measured_B_T, predicted_B_T,
     Distance bins are explicitly supplied by the caller. The first and last
     edges are inclusive; interior bins are left-closed/right-open.
     """
-    ids = [str(value).strip() for value in measurement_ids]
+    raw_ids = list(measurement_ids)
+    if any(value is None for value in raw_ids):
+        raise ValueError("measurement_ids cannot contain null values")
+    ids = [str(value).strip() for value in raw_ids]
     if not ids or any(not value for value in ids) or len(set(ids)) != len(ids):
         raise ValueError("measurement_ids must be non-empty, unique identifiers")
 
