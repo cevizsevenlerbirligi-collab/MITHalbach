@@ -46,13 +46,14 @@
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization angle, position, dimensions and magnitude (118-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization angle, position, dimensions and magnitude (119-test CI pass).
 - [ ] Multi-start/global optimization, 3D mechanical orientation tolerances, correlated perturbations and robust objectives based on lower-tail performance.
 - [ ] Experimental validation of selected configurations.
 
 ## v0.7 reproducibility and delivery
 - [x] Markdown research report and machine-readable SHA-256 run manifest CLI.
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
+- [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
 - [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (118-test CI pass).
 - [ ] Coordinate-preserving spatial residual maps and field-gradient diagnostics.
 
