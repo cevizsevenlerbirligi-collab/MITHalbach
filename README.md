@@ -74,6 +74,8 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Uncertainty engine](docs/UNCERTAINTY_ENGINE.md)
 - [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
+- [Virtual laboratory architecture and dependency gates](docs/VIRTUAL_LAB_ARCHITECTURE.md)
+- [Model-selection pre-registration template](docs/MODEL_SELECTION_PREREGISTRATION_TEMPLATE.md)
 
 ### Multi-magnet and Halbach CLI
 
