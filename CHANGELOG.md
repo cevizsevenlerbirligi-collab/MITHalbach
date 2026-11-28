@@ -9,6 +9,8 @@
 - Added multi-magnet vector superposition, per-magnet contributions and oriented-box overlap checks.
 - Added variable-angle Halbach ring/multi-ring geometry and cylindrical target/leakage metrics.
 - Added deterministic coordinate-search angle optimization, Pareto filtering and seeded tolerance Monte Carlo.
+- Added coordinate-preserving spatial residual bins and target-region field-gradient diagnostics.
+- Added CLI workflows for multi-magnet field prediction, Halbach region evaluation and angle optimization.
 - Added Markdown research reports and SHA-256 run manifests.
 - Added cross-platform installation and scientific-scope documentation.
 - No physical validation is claimed.
