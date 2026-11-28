@@ -3,7 +3,8 @@ import unittest
 import numpy as np
 
 from mithalbach.halbach import generate_ring
-from mithalbach.optimization import optimize_angles, multi_start_optimize, pareto_front, robustness_analysis
+from mithalbach.optimization import (optimize_angles, multi_start_optimize, pareto_front,
+                                     robustness_analysis, optimize_robust_angles)
 
 
 class HalbachOptimizationTests(unittest.TestCase):
@@ -91,6 +92,37 @@ class HalbachOptimizationTests(unittest.TestCase):
                 self.ring_specs, self.angles, self.target, self.leakage,
                 sample_count=2,
                 position_covariance_m2=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -0.1]],
+            )
+
+
+    def test_robust_optimizer_uses_lower_tail_objective_reproducibly(self):
+        options = {
+            "sample_count": 20, "seed": 31, "angle_sigma_rad": 0.01,
+            "position_sigma_m": 1e-5, "target_resolution": [2, 8, 2],
+            "leakage_resolution": [2, 8, 2],
+        }
+        kwargs = dict(
+            ring_specs=self.ring_specs, initial_angles_rad=self.angles,
+            target_region=self.target, leakage_region=self.leakage,
+            objective_weights={"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
+            robustness_options=options, initial_step_rad=0.1,
+            minimum_step_rad=0.1, max_sweeps=1,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        first = optimize_robust_angles(**kwargs)
+        second = optimize_robust_angles(**kwargs)
+        self.assertEqual(first["evidence_status"], "SIMULATED_ROBUST_ANGLE_OPTIMIZATION")
+        self.assertEqual(first["best_angles_rad"], second["best_angles_rad"])
+        self.assertEqual(first["best_score"], second["best_score"])
+        self.assertEqual(first["robustness_analysis"]["requested_samples"], 20)
+        self.assertGreaterEqual(first["robustness_analysis"]["valid_samples"], 19)
+
+    def test_robust_optimizer_requires_minimum_sample_count(self):
+        with self.assertRaises(ValueError):
+            optimize_robust_angles(
+                self.ring_specs, self.angles, self.target, self.leakage,
+                {"focus": 1.0},
+                {"sample_count": 10, "seed": 1},
             )
 
     def test_invalid_tolerance_rejected(self):
