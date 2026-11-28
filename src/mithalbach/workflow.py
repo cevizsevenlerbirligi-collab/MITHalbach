@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .data import load_measurements, select
+from .data import load_measurements, load_points_csv, select
 from .dipole import field as dipole_field, fit_moment
 from .prism_analytic import field as prism_field, _rotation_matrix
 from .prism_fit import fit_magnetization
@@ -16,6 +16,9 @@ from .metrics import calculate
 from .residuals import analyze as analyze_residuals
 from .uncertainty import propagate as propagate_uncertainty
 from .model_comparison import compare as compare_prediction_arrays
+from .multimagnet import field_contributions
+from .halbach import generate_ring, generate_system, evaluate_regions
+from .optimization import optimize_angles, robustness_analysis
 
 
 def _sha256(path: str | Path) -> str:
@@ -412,6 +415,99 @@ def compare_models(data_path: str | Path, params_a_path: str | Path,
         ),
     })
     return result
+
+
+def evaluate_array_config(config_path: str | Path, points_path: str | Path,
+                          solver="analytic", order=16) -> dict:
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or "magnets" not in config:
+        raise ValueError("Array configuration must contain a magnets list")
+    points = load_points_csv(points_path)
+    result = field_contributions(points, config["magnets"], solver=solver, order=order)
+    return {
+        "evidence_status": "SIMULATED_MULTI_MAGNET_FIELD",
+        "solver": solver,
+        "quadrature_order": order if solver != "analytic" else None,
+        "points_m": points.tolist(),
+        "total_B_T": result["total_B_T"].tolist(),
+        "contributions_B_T": {
+            key: value.tolist() for key, value in result["contributions_B_T"].items()
+        },
+        "magnet_ids": result["magnet_ids"],
+        "config_sha256": _sha256(config_path),
+        "points_file_sha256": _sha256(points_path),
+        "physical_assumption": result["physical_assumption"],
+    }
+
+
+def _load_halbach_regions(regions_path):
+    regions = json.loads(Path(regions_path).read_text(encoding="utf-8"))
+    if not isinstance(regions, dict) or "target_region" not in regions or "leakage_region" not in regions:
+        raise ValueError("Region configuration must contain target_region and leakage_region")
+    return regions
+
+
+def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
+                             solver="analytic", order=16,
+                             target_resolution=(8, 32, 8),
+                             leakage_resolution=(8, 32, 8),
+                             gradient_step_m=None) -> dict:
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or "rings" not in config:
+        raise ValueError("Halbach configuration must contain a rings list")
+    regions = _load_halbach_regions(regions_path)
+    magnets = generate_system(config["rings"])
+    result = evaluate_regions(
+        magnets, regions["target_region"], regions["leakage_region"],
+        solver=solver, order=order, target_resolution=target_resolution,
+        leakage_resolution=leakage_resolution, gradient_step_m=gradient_step_m,
+    )
+    result.update({
+        "config_sha256": _sha256(config_path),
+        "regions_sha256": _sha256(regions_path),
+        "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
+    })
+    return result
+
+
+def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
+                            solver="analytic", order=16) -> dict:
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or "rings" not in config or "objective_weights" not in config:
+        raise ValueError("Optimization configuration requires rings and objective_weights")
+    regions = _load_halbach_regions(regions_path)
+    ring_specs = config["rings"]
+    initial_angles = []
+    for specification in ring_specs:
+        generated = generate_ring(**specification)
+        initial_angles.extend(
+            item["magnetization_angle_from_radial_rad"] for item in generated
+        )
+    settings = config.get("optimizer", {})
+    optimized = optimize_angles(
+        ring_specs, initial_angles, regions["target_region"], regions["leakage_region"],
+        objective_weights=config["objective_weights"], solver=solver, order=order,
+        target_resolution=tuple(settings.get("target_resolution", (4, 16, 4))),
+        leakage_resolution=tuple(settings.get("leakage_resolution", (4, 16, 4))),
+        initial_step_rad=settings.get("initial_step_rad", 0.2),
+        minimum_step_rad=settings.get("minimum_step_rad", 0.0125),
+        max_sweeps=settings.get("max_sweeps", 6),
+    )
+    robustness = None
+    robustness_settings = config.get("robustness")
+    if robustness_settings is not None:
+        robustness = robustness_analysis(
+            ring_specs, optimized["best_angles_rad"],
+            regions["target_region"], regions["leakage_region"],
+            solver=solver, order=order, **robustness_settings,
+        )
+    return {
+        **optimized,
+        "robustness_analysis": robustness,
+        "config_sha256": _sha256(config_path),
+        "regions_sha256": _sha256(regions_path),
+        "configuration_evidence_status": config.get("evidence_status", "UNSPECIFIED"),
+    }
 
 def write_json(payload: dict, path: str | Path) -> None:
     target = Path(path)
