@@ -67,6 +67,10 @@ def _obb_overlap(a, b):
             return False
     for i in range(3):
         for j in range(3):
+            # A_i x B_j vanishes for parallel axes; that degenerate axis
+            # cannot separate the boxes and must be skipped.
+            if abs(relative_rotation[i, j]) >= 1.0 - 1e-12:
+                continue
             radius_a = (
                 half_a[(i + 1) % 3] * absolute_rotation[(i + 2) % 3, j]
                 + half_a[(i + 2) % 3] * absolute_rotation[(i + 1) % 3, j]
