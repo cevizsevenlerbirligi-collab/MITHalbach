@@ -7,6 +7,16 @@ from mithalbach.cli import build_parser, _spatial_edges
 
 class CliParserTests(unittest.TestCase):
 
+
+    def test_plot_gradients_command(self):
+        args = build_parser().parse_args([
+            "plot-gradients", "--input", "h.json", "--out", "gradient.svg",
+            "--plane", "yz", "--component", "dBz_dz",
+        ])
+        self.assertEqual(args.command, "plot-gradients")
+        self.assertEqual(args.plane, "yz")
+        self.assertEqual(args.component, "dBz_dz")
+
     def test_plot_residuals_command(self):
         args = build_parser().parse_args([
             "plot-residuals", "--input", "e.json", "--out", "map.svg",
