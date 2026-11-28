@@ -28,7 +28,7 @@
 - [x] Synthetic end-to-end workflow tests and full CI pass (33 tests).
 - [x] Per-measurement residual vectors, norms, standardized residuals and explicit distance-bin diagnostics integrated into frozen A evaluation and B transfer.
 - [x] Coordinate-preserving 3D spatial residual bins with original IDs and cell bounds integrated into evaluation/transfer CLI (104-test CI pass).
-- [ ] Spatial residual plots/heatmaps with coordinate-preserving visualization.
+- [x] Dependency-free SVG residual maps (xy/xz/yz, residual norm or components) from coordinate-preserving residual records.
 - [x] Paired comparison of frozen dipole/prism predictions on identical held-out rows, with residual metrics and conditional Gaussian AIC/AICc/BIC when justified component uncertainties exist (72-test CI pass).
 - [ ] Pre-register decision thresholds and model-selection policy tied to measurement uncertainty before examining final test results.
 
@@ -47,7 +47,7 @@
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (126-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (132-test CI pass).
 - [ ] Global optimization, cross-magnet/cross-variable correlated perturbations and robust objectives based on lower-tail performance.
 - [ ] Experimental validation of selected configurations.
 
@@ -56,7 +56,8 @@
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
 - [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (126-test CI pass).
-- [ ] Spatial residual plots/heatmaps and field-gradient visualization; numerical diagnostics are already implemented.
+- [x] Coordinate-preserving SVG residual maps and plotting CLI (132-test CI pass).
+- [ ] Field-gradient visualization; numerical gradient diagnostics are implemented.
 
 ## Explicit non-goals
 No invented measurements, unsupported novelty claims, physical Halbach design recommendations before single-/two-magnet validation gates, or tuning on test data.
