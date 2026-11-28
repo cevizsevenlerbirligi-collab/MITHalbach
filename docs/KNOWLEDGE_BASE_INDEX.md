@@ -24,7 +24,8 @@ This index is the entry point for accumulated, reviewable project knowledge. It 
 - [FEM_BACKEND_PLAN.md](FEM_BACKEND_PLAN.md): Gmsh/GetDP design, execution boundary and required real-solver checks.
 - [UNCERTAINTY_ENGINE.md](UNCERTAINTY_ENGINE.md): implemented uncertainty propagation and known covariance limitations.
 - [NUMERICAL_STRESS_TESTS.md](NUMERICAL_STRESS_TESTS.md): numerical stress-test families and evidence limits.
-- [SOLVER_CROSSCHECK.md](SOLVER_CROSSCHECK.md): comparisons between analytical and numerical cuboid formulations.
+- [SOLVER_CROSSCHECK.md](SOLVER_CROSSCHECK.md): comparisons between analytical and numerical cuboid formulations, including the executed volume-integral evidence.
+- [LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md): four-level P2 FEM convergence result and independent volume-integral verification record.
 - [MULTI_MAGNET_ENGINE.md](MULTI_MAGNET_ENGINE.md): multi-magnet field superposition and assumptions.
 - [HALBACH_GEOMETRY.md](HALBACH_GEOMETRY.md): angle convention, geometry and field metrics.
 - [OPTIMIZATION_ROBUSTNESS.md](OPTIMIZATION_ROBUSTNESS.md): optimization and tolerance robustness.
@@ -64,3 +65,5 @@ At the beginning of each development session, read this index, project state, ro
 
 - [Real FEM zero-field failure learning record](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md): confirmed Gmsh physical-group selection defect, artifact evidence and regression fix.
 - [FEM refinement and quadratic-element learning record](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md): failed mesh/analytic gates, P1 field limitations, Tetrahedron2 integration gap and case-local repair.
+
+- [Independent volume-integral verification runner](../scripts/run_independent_volume_verification.py): reproducible numerical-method study.
