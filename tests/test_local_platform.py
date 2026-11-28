@@ -65,6 +65,20 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             self.assertEqual(len(generated), 1)
             self.assertTrue(unrelated.exists())
 
+    def test_server_startup_prunes_old_generated_artifacts(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            results = root / "results" / "platform-jobs"
+            results.mkdir(parents=True)
+            for index in range(3):
+                (results / (f"{index:032x}.json")).write_text("{}", encoding="utf-8")
+            with patch("mithalbach.local_platform.ROOT", root), patch(
+                "mithalbach.local_platform.RESULTS_DIR", results
+            ), patch("mithalbach.local_platform.MAX_RETAINED_ARTIFACTS", 2):
+                server = LocalPlatformHTTPServer(("127.0.0.1", 0))
+                server.server_close()
+            self.assertEqual(len(list(results.glob("*.json")), 2)
+
     def test_result_writer_creates_atomic_json_artifact(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
