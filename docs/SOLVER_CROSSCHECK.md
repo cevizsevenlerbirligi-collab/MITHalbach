@@ -74,3 +74,12 @@ A passed gate means only that a selected numerical integration implementation ag
 - agreement with real measured field data.
 
 Preserve the input geometry, sample coordinates, orders, tolerance and complete report with each study.
+
+
+## Executed independent volume-integral study
+
+The separate executable study `scripts/run_independent_volume_verification.py` compares the 3D volume integral of the dipole kernel with the closed-form prism solution. It is run by [independent-volume-integral-verification](../.github/workflows/independent-volume-verification.yml).
+
+Run [#46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944), commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`, passed on four geometry families (generic, high-aspect-ratio, rotated and geometrically scaled micro-cuboid) at Gauss-Legendre orders 12, 20, 32 and 48. The worst final relative vector error was 4.98e-13 and the worst order-32-to-48 relative change was 1.37e-14. The machine-readable evidence artifact is retained by the workflow.
+
+This is numerical-method agreement under the shared uniform-magnetization assumption. It is not a physical validation of a real magnet.
