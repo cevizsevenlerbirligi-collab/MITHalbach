@@ -22,7 +22,7 @@ from .halbach import generate_ring, generate_system, evaluate_regions
 from .design_constraints import validate_halbach_design
 from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
                            optimize_robust_angles, multi_start_robust_optimize,
-                           differential_evolution_optimize)
+                           differential_evolution_optimize, compare_design_metrics)
 
 
 def _sha256(path: str | Path) -> str:
