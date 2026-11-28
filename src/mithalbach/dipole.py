@@ -71,7 +71,7 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
         raise ValueError("Calibration geometry is rank-deficient; all moment components are not identifiable")
     condition = float(singular_values[0] / singular_values[-1])
     predicted = field(points_m, center_m, moment)
-    return {
+    result = {
         "moment_Am2": moment.tolist(),
         "rank": int(rank),
         "condition_number": condition,
@@ -79,3 +79,15 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
         "predicted_B_T": predicted,
         "weighted": sigma_B_T is not None,
     }
+    if sigma_B_T is not None:
+        result["moment_covariance_Am4"] = np.linalg.inv(aw.T @ aw).tolist()
+        result["covariance_interpretation"] = (
+            "Conditional linear covariance assuming supplied component standard "
+            "uncertainties are known, valid and mutually independent."
+        )
+    else:
+        result["moment_covariance_Am4"] = None
+        result["covariance_interpretation"] = (
+            "Not estimated: no measurement standard uncertainties were supplied."
+        )
+    return result
