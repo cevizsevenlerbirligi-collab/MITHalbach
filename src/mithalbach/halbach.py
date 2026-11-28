@@ -191,6 +191,16 @@ def evaluate_regions(magnets, target_region, leakage_region,
             "max_abs_dBz_dz_T_per_m": float(np.max(np.abs(gradient[:, 2, 2]))),
             "n_points": int(len(target_points)),
         }
+        gradient_samples = [
+            {
+                "point_m": point.tolist(),
+                "frobenius_norm_T_per_m": float(norm),
+                "dBz_dz_T_per_m": float(gradient_tensor[2, 2]),
+            }
+            for point, norm, gradient_tensor in zip(target_points, gradient_norm, gradient)
+        ]
+    else:
+        gradient_samples = None
     return {
         "evidence_status": "SIMULATED_HALBACH_METRICS",
         "solver": solver,
@@ -205,6 +215,7 @@ def evaluate_regions(magnets, target_region, leakage_region,
         },
         "metrics": metrics,
         "target_gradient_metrics": gradient_metrics,
+        "target_gradient_samples": gradient_samples,
         "warning": (
             "Simulation only. Results assume prescribed uniform magnetization and "
             "do not include mutual demagnetization, material nonlinearity or measured uncertainty."
