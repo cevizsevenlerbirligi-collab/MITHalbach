@@ -12,6 +12,8 @@ This index is the entry point for accumulated, reviewable project knowledge. It 
 | [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | What tests establish and do not establish |
 | [VIRTUAL_LAB_ARCHITECTURE.md](VIRTUAL_LAB_ARCHITECTURE.md) | Dependencies and scientific gates |
 | [FINAL_RESEARCH_ACCEPTANCE.md](FINAL_RESEARCH_ACCEPTANCE.md) | Mandatory completion and final-proof criteria |
+| [EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](EXPERIMENTAL_MEASUREMENT_PROTOCOL.md) | Single-magnet, transfer, multi-magnet and Halbach measurement protocol |
+| [CLAIM_EVIDENCE_LEDGER_TEMPLATE.md](CLAIM_EVIDENCE_LEDGER_TEMPLATE.md) | Claim-to-evidence traceability template |
 | [AGENT_EXECUTION_CONTRACT.md](AGENT_EXECUTION_CONTRACT.md) | Rules for bounded agent-led development |
 | [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) | Reproduce, diagnose, repair, test and learn cycle |
 | [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md) | Reusable failure and learning record |
