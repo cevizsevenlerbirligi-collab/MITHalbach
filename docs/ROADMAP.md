@@ -47,7 +47,7 @@
 - [x] Variable-angle radial/tangential ring geometry, multi-ring builder, ideal dipole-order starting pattern, cylindrical target/leakage quadrature and volume-weighted focus/homogeneity metrics (94-test CI pass).
 - [ ] Baseline angle pattern comparison and complete physical constraints.
 - [x] Target-region finite-difference field-gradient tensor summaries (mean/p95/max Frobenius norm and axial gradient).
-- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization angle, position, dimensions and magnitude (126-test CI pass).
+- [x] Deterministic coordinate-search angle optimizer with explicit objective weights and Pareto-front filtering; seeded multi-start coordinate search, Pareto filtering and Monte Carlo tolerance distributions for magnetization azimuth, 3D mechanical orientation, position, dimensions and magnitude, including within-magnet correlated position covariance (126-test CI pass).
 - [ ] Global optimization, cross-magnet/cross-variable correlated perturbations and robust objectives based on lower-tail performance.
 - [ ] Experimental validation of selected configurations.
 
@@ -55,11 +55,11 @@
 - [x] Markdown research report and machine-readable SHA-256 run manifest CLI.
 - [x] Windows PowerShell, Windows Command Prompt, macOS and Linux installation guide; README and development changelog refreshed (101-test CI pass).
 - [x] Virtual-lab dependency architecture, failure-propagation gates and model-selection pre-registration template.
-- [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (118-test CI pass).
-- [ ] Coordinate-preserving spatial residual maps and field-gradient diagnostics.
+- [x] CLI workflows for multi-magnet field prediction, Halbach region evaluation, field-gradient diagnostics and angle optimization/robustness; CLI parser smoke tests (126-test CI pass).
+- [ ] Spatial residual plots/heatmaps and field-gradient visualization; numerical diagnostics are already implemented.
 
 ## Explicit non-goals
-No invented measurements, unsupported novelty claims, Halbach optimization before single-/two-magnet gates, or tuning on test data.
+No invented measurements, unsupported novelty claims, physical Halbach design recommendations before single-/two-magnet validation gates, or tuning on test data.
 
 ## Evidence boundary
 The v0.3 implementation and synthetic tests establish software functionality only. They do not validate the uniform-magnetization assumption for any physical specimen.
