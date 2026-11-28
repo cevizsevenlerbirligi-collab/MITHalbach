@@ -141,3 +141,21 @@ Until these exist, the corresponding scientific claims remain BLOCKED, not faile
 The virtual laboratory is **software-feature rich but evidence-incomplete**. The immediate critical path is actual external FEM execution, followed by reproducible numerical convergence and target-machine profiling. Further optimizer complexity should not take priority over proving that the independent solver pipeline works.
 
 This audit is a static inspection record. It does not claim that tests passed, FEM ran, numerical convergence was demonstrated, or experiments were performed.
+
+## 8. Post-audit CI evidence update
+
+**CI assessed commit:** `5186e31d22153b2d86a6cc0f4cd3c5b5911a138e0`  
+**Workflow run:** [scientific-engine-tests #46159920245](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46159920245)  
+**Result:** 219 tests passed in 29.031 seconds on GitHub Actions, Python 3.12.
+
+This updates the execution status for the Python software test suite only. It does not retroactively mean that tests were executed during the original static audit.
+
+### FEM test evidence clarification
+
+`tests/test_fem_backend.py` constructs temporary Python scripts and passes them as the Gmsh and GetDP commands. Those scripts create synthetic mesh/output files. This is a valid test of the process runner's orchestration, cleanup, timeout and artifact checks, but it is not a Gmsh mesh or a GetDP finite-element solve.
+
+`tests/test_fem_validation.py` supplies synthetic magnetic-field arrays to the mesh-refinement evaluator. Its PASS results verify evaluator logic only; they do not establish physical mesh convergence.
+
+Therefore, the CI log's successful FEM-related test messages must be interpreted as **SYNTHETICALLY_WORKFLOW_TESTED**. The repository remains without confirmed actual Gmsh/GetDP execution, actual three-level mesh convergence, air-domain sensitivity, or target-laptop benchmarking.
+
+The weighted acceptance rules are now defined in [VIRTUAL_LAB_COMPLETION_SCORECARD.md](VIRTUAL_LAB_COMPLETION_SCORECARD.md). No numeric completion score is assigned until its checks are assessed against evidence.
