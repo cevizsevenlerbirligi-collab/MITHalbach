@@ -5,7 +5,7 @@ import numpy as np
 from mithalbach.halbach import generate_ring
 from mithalbach.optimization import (optimize_angles, multi_start_optimize, pareto_front,
                                      robustness_analysis, optimize_robust_angles,
-                                     differential_evolution_optimize)
+                                     differential_evolution_optimize, compare_design_metrics)
 
 
 class HalbachOptimizationTests(unittest.TestCase):
@@ -24,6 +24,27 @@ class HalbachOptimizationTests(unittest.TestCase):
             "r_min_m": 0.06, "r_max_m": 0.08,
             "z_min_m": -0.004, "z_max_m": 0.004,
         }
+
+
+    def test_matched_baseline_comparison_is_neutral_for_identical_angles(self):
+        result = compare_design_metrics(
+            self.ring_specs, self.angles, self.angles,
+            self.target, self.leakage,
+            target_resolution=(2, 8, 2), leakage_resolution=(2, 8, 2),
+        )
+        self.assertEqual(result["evidence_status"], "SIMULATED_DESIGN_COMPARISON")
+        self.assertEqual(result["comparison_basis"].split(", ")[0], "same magnet geometry")
+        for metric in result["metric_comparisons"].values():
+            if metric["improved"] is not None:
+                self.assertFalse(metric["improved"])
+                self.assertAlmostEqual(metric["absolute_change"], 0.0, places=12)
+
+    def test_baseline_comparison_rejects_mismatched_angle_vectors(self):
+        with self.assertRaises(ValueError):
+            compare_design_metrics(
+                self.ring_specs, self.angles, self.angles[:-1],
+                self.target, self.leakage,
+            )
 
     def test_pareto_front_filters_dominated_candidate(self):
         candidates = [
