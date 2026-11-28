@@ -98,3 +98,9 @@ Example:
 ```
 
 A few dozen samples are useful for software smoke tests only. Use at least hundreds, preferably thousands, for exploratory stability studies and perform a separate higher-sample re-evaluation of shortlisted candidates. The assumed distributions and scales must eventually come from measured manufacturing/assembly data. The lower-tail score is a declared engineering preference, not a universal physical law.
+
+## Population-based angle search
+
+Set `optimizer.method` to `differential_evolution` to use a seeded differential-evolution population search instead of coordinate descent. The implementation uses periodic angle wrapping and the DE/rand/1/bin mutation/crossover scheme. Configure `population_size`, `generations`, `mutation_factor`, `crossover_probability` and `seed`.
+
+This is a broad global-search heuristic, not a proof of global optimality. Repeat with independent seeds and compare finalists. Use coarse region quadrature during broad search, then re-evaluate the finalists at higher spatial and solver resolution. Differential evolution currently supports the nominal objective; lower-tail robust-objective optimization uses the coordinate-search implementation. A conventional post-search robustness study can still be enabled through the `robustness` block.
