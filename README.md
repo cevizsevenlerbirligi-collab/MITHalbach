@@ -174,3 +174,7 @@ Never describe a simulated result as an experimental measurement. Preserve calib
 The final evidence gates and the required proof package are defined in [docs/FINAL_RESEARCH_ACCEPTANCE.md](docs/FINAL_RESEARCH_ACCEPTANCE.md). The agent's operating limits and protected-branch rules are in [docs/AGENT_EXECUTION_CONTRACT.md](docs/AGENT_EXECUTION_CONTRACT.md). The cumulative documentation and learning entry point is [docs/KNOWLEDGE_BASE_INDEX.md](docs/KNOWLEDGE_BASE_INDEX.md).
 
 All research plans, project state, acceptance criteria, learning records and session handoffs are maintained as Markdown documents. The agent must preserve user corrections and verified lessons in the repository, not claim that its underlying model weights change or that it continues running between sessions.
+
+## Experimental protocol and final evidence traceability
+
+Use [docs/EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](docs/EXPERIMENTAL_MEASUREMENT_PROTOCOL.md) for specimen characterization, sensor setup, coordinate registration, background controls, repeated measurements, uncertainty budgets, A/B split discipline, multi-magnet measurements and physical Halbach validation. Use [docs/CLAIM_EVIDENCE_LEDGER_TEMPLATE.md](docs/CLAIM_EVIDENCE_LEDGER_TEMPLATE.md) to link each scientific claim to exact data hashes, code revisions, tests, solver outputs and experiment records.
