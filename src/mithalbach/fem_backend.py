@@ -143,6 +143,18 @@ def run_getdp_case(case_directory, geometry_file, model_file,
 
     gmsh = _command_prefix(gmsh_command, "Gmsh")
     getdp = _command_prefix(getdp_command, "GetDP")
+
+    # Previous successful artifacts must never make an incomplete rerun look
+    # successful. Invalidate generated files before invoking either tool.
+    manifest_path = root / "fem_run_manifest.json"
+    generated_paths = [mesh, *output_paths, manifest_path]
+    for path in generated_paths:
+        if path.exists() and path.is_dir():
+            raise ValueError(f"generated output path must be a file, not a directory: {path}")
+    for path in generated_paths:
+        if path.exists():
+            path.unlink()
+
     mesh.parent.mkdir(parents=True, exist_ok=True)
     for output_path in output_paths:
         output_path.parent.mkdir(parents=True, exist_ok=True)

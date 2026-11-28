@@ -12,6 +12,7 @@
 - [x] Stress tests: scale covariance, rotation, inversion, far-field limit, high aspect ratio and near-surface points.
 - [x] Three-formulation numerical cross-check.
 - [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 run manifest (process orchestration tested with mocked executables).
+- [x] FEM runner invalidates stale mesh, field outputs and prior manifests before each run; regression tests prevent false success from leftover artifacts.
 - [x] Axis-aligned cuboid/air Gmsh + GetDP scalar-potential model-deck generator (generated deck remains unexecuted).
 - [x] GetDP exact-point sampling post-operation generator and strict SimpleTable B-vector parser (synthetic outputs only).
 - [ ] Actual Gmsh/GetDP execution, rotated-cuboid geometry, real field parsing and mesh-refinement validation.

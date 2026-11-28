@@ -21,6 +21,8 @@ This matrix distinguishes software checks from scientific evidence.
 | Resource planning and batching | test_resources.py | Heuristic workload estimates, surface-batch invariance, solver-specific batching policy and input guards | Actual peak RAM, wall-clock speed or laptop thermal behavior |
 | External FEM orchestration and sampling | test_fem_backend.py | Mock-process ordering, timeout/error handling, path safety, mesh-size guard, axis-aligned cuboid deck generation, exact-point deck generation, strict SimpleTable parsing and artifact hashes | A real GetDP solve, mesh convergence, FEM field correctness or physical validation |
 
+The runner removes prior mesh/output/manifest artifacts before each execution, so stale files cannot satisfy a fresh run's output checks.
+
 ## CI interpretation
 
 The current CI count is a count of automated software tests on the development branch. Tests include deterministic synthetic cases. They are not independent experiments, and a passing test count must never be used as a proxy for physical validity.
