@@ -1,0 +1,59 @@
+import unittest
+
+from mithalbach.cli import build_parser, _spatial_edges
+
+
+class CliParserTests(unittest.TestCase):
+    def test_array_field_command(self):
+        args = build_parser().parse_args([
+            "array-field", "--config", "a.json", "--points-csv", "p.csv",
+            "--solver", "volume_integral", "--order", "12", "--out", "o.json",
+        ])
+        self.assertEqual(args.command, "array-field")
+        self.assertEqual(args.order, 12)
+
+    def test_halbach_evaluate_command(self):
+        args = build_parser().parse_args([
+            "halbach-evaluate", "--config", "h.json", "--regions", "r.json",
+            "--n-r", "4", "--n-phi", "16", "--n-z", "4", "--out", "o.json",
+        ])
+        self.assertEqual(args.command, "halbach-evaluate")
+        self.assertEqual((args.n_r, args.n_phi, args.n_z), (4, 16, 4))
+
+    def test_halbach_optimize_command(self):
+        args = build_parser().parse_args([
+            "halbach-optimize", "--config", "h.json", "--regions", "r.json",
+            "--out", "o.json",
+        ])
+        self.assertEqual(args.command, "halbach-optimize")
+
+    def test_report_command(self):
+        args = build_parser().parse_args([
+            "report", "--results", "a.json", "b.json", "--out", "r.md",
+            "--manifest-out", "m.json", "--revision", "abc",
+        ])
+        self.assertEqual(args.command, "report")
+        self.assertEqual(args.revision, "abc")
+
+    def test_spatial_edges_accept_all_three_axes(self):
+        args = build_parser().parse_args([
+            "evaluate", "--data", "d.csv", "--params", "p.json",
+            "--magnet-id", "A", "--split", "validation", "--out", "o.json",
+            "--spatial-bin-edges-x-m", "-1", "0", "1",
+            "--spatial-bin-edges-y-m", "-1", "1",
+            "--spatial-bin-edges-z-m", "-1", "1",
+        ])
+        self.assertEqual(_spatial_edges(args), [[-1.0, 0.0, 1.0], [-1.0, 1.0], [-1.0, 1.0]])
+
+    def test_partial_spatial_edges_rejected(self):
+        args = build_parser().parse_args([
+            "evaluate", "--data", "d.csv", "--params", "p.json",
+            "--magnet-id", "A", "--split", "validation", "--out", "o.json",
+            "--spatial-bin-edges-x-m", "-1", "1",
+        ])
+        with self.assertRaises(ValueError):
+            _spatial_edges(args)
+
+
+if __name__ == "__main__":
+    unittest.main()
