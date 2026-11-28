@@ -43,3 +43,15 @@ A spatial residual trend is a diagnostic clue, not a causal diagnosis. Similar p
 Standardized residual coverage is meaningful only when the supplied component uncertainties are justified and the dependence structure is understood. The current implementation treats component standard uncertainties as marginal scales; it does not yet model a full correlated covariance matrix.
 
 No residual plot or spatial interpolation is claimed by this module. Those belong to a later visualization layer and must preserve the original sample locations.
+
+## Spatial bins
+
+Spatial residual bins can be requested independently of distance bins by supplying increasing x, y and z edge arrays. Each occupied cell preserves its bounds, original measurement IDs, count, mean residual vector, mean residual norm and vector RMSE. Points outside the grid are counted separately. Empty cells are omitted and no interpolation is performed.
+
+CLI example:
+
+~~~powershell
+mithalbach evaluate --data data/raw/measurements.csv --params results/A_fit.json --magnet-id A --split validation --out results/A_validation.json --spatial-bin-edges-x-m -0.02 0 0.02 --spatial-bin-edges-y-m -0.02 0 0.02 --spatial-bin-edges-z-m -0.01 0 0.01
+~~~
+
+These are spatially registered summaries, not rendered plots. Plotting is a separate visualization layer.
