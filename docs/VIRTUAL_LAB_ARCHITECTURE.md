@@ -4,6 +4,8 @@
 
 Build a virtual research environment in which every downstream result depends on explicitly checked upstream structures. The system must make it difficult to turn an unverified assumption into a confident-looking conclusion.
 
+The development process itself is also a controlled feedback loop: inspect evidence, reproduce failures, identify causes, repair, add regression tests, independently verify, and update the project state. See [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md).
+
 ## Dependency chain
 
 ~~~text
@@ -49,6 +51,12 @@ Residual diagnostics                Uncertainty propagation
                              |
                              v
               Report + machine-readable manifest
+
+Development feedback loop:
+baseline -> failure classification -> competing hypotheses
+         -> minimal reproducer -> root-cause correction
+         -> regression/adversarial tests -> independent check
+         -> learning record -> updated evidence and next task
 ~~~
 
 ## Hard dependency gates
@@ -132,6 +140,8 @@ Failure consequence: keep FEM marked unavailable/inconclusive; do not substitute
 - A hash establishes file identity, not measurement truth.
 - A successful CI run establishes tested software behavior only.
 - A mocked Gmsh/GetDP process test establishes runner behavior only, not that either external solver produced a physical solution.
+- A development agent must not weaken scientific gates to make a test pass.
+- Unresolved causes remain explicitly inconclusive; downstream claims stay blocked.
 
 ## Evidence vocabulary
 
@@ -145,3 +155,11 @@ Use one of these labels in reports:
 - EXPERIMENTALLY_VALIDATED
 
 Do not promote a result to a stronger label without the corresponding evidence.
+
+## Learning and audit records
+
+- Follow [SELF_IMPROVEMENT_LOOP.md](SELF_IMPROVEMENT_LOOP.md) for every development cycle.
+- Record investigated failures with [LEARNING_LOG_TEMPLATE.md](LEARNING_LOG_TEMPLATE.md).
+- Preserve the failing input and add a regression test before closing a software defect.
+- Keep test data and final transfer/test splits sealed from fitting and threshold selection.
+- Human approval is required for scientific threshold changes and protected-branch operations.
