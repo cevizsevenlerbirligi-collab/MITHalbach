@@ -25,6 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--magnet-id", required=True)
     ev.add_argument("--split", choices=("validation", "test"), required=True)
     ev.add_argument("--out", required=True)
+    ev.add_argument("--distance-bin-edges-m", nargs="+", type=float,
+                    help="Optional increasing distance-bin edges from magnet center, in metres")
 
     tr = commands.add_parser("transfer", help="Evaluate A parameters on B without refitting")
     tr.add_argument("--data", required=True)
@@ -34,6 +36,8 @@ def build_parser() -> argparse.ArgumentParser:
     tr.add_argument("--mode", choices=("strict", "shared"), required=True)
     tr.add_argument("--split", choices=("validation", "test"), default="test")
     tr.add_argument("--out", required=True)
+    tr.add_argument("--distance-bin-edges-m", nargs="+", type=float,
+                    help="Optional increasing distance-bin edges from target magnet center, in metres")
     return parser
 
 
@@ -43,10 +47,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fit":
             result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
         elif args.command == "evaluate":
-            result = evaluate(args.data, args.params, args.magnet_id, args.split)
+            result = evaluate(args.data, args.params, args.magnet_id, args.split,
+                              args.distance_bin_edges_m)
         else:
             result = transfer(args.data, args.params, args.magnet_config,
-                              args.target_magnet_id, args.mode, args.split)
+                              args.target_magnet_id, args.mode, args.split,
+                              args.distance_bin_edges_m)
         write_json(result, args.out)
         print(f"Wrote {args.out}")
         print(f"Evidence status: {result['evidence_status']}")
