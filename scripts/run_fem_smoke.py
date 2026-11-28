@@ -78,11 +78,17 @@ def validate_msh_physical_groups(mesh_path: Path) -> dict:
     magnet_volumes = [tag for tag, groups in volume_records if 1 in groups]
     air_volumes = [tag for tag, groups in volume_records if 2 in groups]
     outer_surfaces = [tag for tag, groups in surface_records if 3 in groups]
-    if not magnet_volumes or not air_volumes or not outer_surfaces:
+    negative_outer_surfaces = [tag for tag, groups in surface_records if -3 in groups]
+    if (
+        not magnet_volumes
+        or not air_volumes
+        or len(outer_surfaces) != 6
+        or negative_outer_surfaces
+    ):
         raise RuntimeError(
-            "Gmsh physical groups are empty or incomplete: "
+            "Gmsh physical groups are empty, incomplete or incorrectly oriented: "
             f"magnet volumes={magnet_volumes}, air volumes={air_volumes}, "
-            f"outer surfaces={outer_surfaces}"
+            f"outer surfaces={outer_surfaces}, negative outer surfaces={negative_outer_surfaces}"
         )
     return {
         "status": "PASS",
@@ -92,6 +98,8 @@ def validate_msh_physical_groups(mesh_path: Path) -> dict:
         "air_volume_entities": air_volumes,
         "outer_boundary_physical_group_tag": 3,
         "outer_boundary_surface_entities": outer_surfaces,
+        "outer_boundary_surface_count": len(outer_surfaces),
+        "negative_outer_boundary_surface_entities": negative_outer_surfaces,
     }
 
 
