@@ -165,7 +165,7 @@ An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner,
 
 - All prism solvers assume uniform magnetization. The three-formulation cross-check and executed independent volume-integral study test numerical agreement, not independent physical validation or measured-magnet accuracy.
 - No third-party FEM cross-check or real A/B measurement validation is included yet.
-- The generic joint uncertainty engine supports full correlated covariance, seeded Monte Carlo and cross-point output covariance. Its current end-to-end evidence uses synthetic source values; actual sensor/probe/specimen uncertainty distributions and integration with the calibration/evaluation data pipeline remain open.
+- The generic joint uncertainty engine supports full correlated covariance, seeded Monte Carlo and cross-point output covariance; frozen same-specimen held-out evaluation can consume a bound joint-covariance specification. An optional fixed-geometry GLS fit accepts a bound full B-field covariance. These workflow tests use synthetic source values; real covariance, transfer uncertainty and experimental validation remain open.
 - The optimizer is a local coordinate search, not a global-optimum solver.
 - Tolerance distributions are assumed until independently measured manufacturing/assembly distributions are available.
 - Mutual demagnetization, nonlinear material response, temperature dependence, chamfers and sensor averaging are not automatically modeled.

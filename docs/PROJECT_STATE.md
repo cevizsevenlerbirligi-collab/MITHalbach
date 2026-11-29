@@ -1,6 +1,6 @@
 # MITHalbach project state snapshot
 
-**Snapshot date:** 2026-11-28  
+**Snapshot date:** 2026-11-29
 **Development branch:** virtual-lab-development  
 **Evidence status:** substantial virtual research software prototype; no physical validation is claimed.
 
@@ -40,6 +40,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 
 - [x] SI-based CSV schema and calibration/validation/test splits.
 - [x] Calibration-only parameter estimation with rank, singular-value and conditioning diagnostics.
+- [x] Optional generalized least-squares calibration for a full, correlated B-field covariance bound to exact calibration data/order.
 - [x] Frozen parameter artifacts and SHA-256 source/config provenance.
 - [x] Held-out A evaluation workflow.
 - [x] Strict and shared no-refit A-to-B transfer workflows.
@@ -57,9 +58,12 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] First-order parameter/position covariance propagation.
 - [x] Seeded Monte Carlo propagation and invalid-sample accounting.
 - [x] Generic full joint covariance schema, correlated propagation, cross-point covariance and seeded Monte Carlo; synthetic end-to-end workflow passed.
-- [ ] Integrate joint uncertainty schema with calibration/evaluation workflows and replace synthetic sources with traceable measured sensor/specimen covariance.
+- [x] Optional joint covariance propagation in same-specimen held-out evaluation; exact parameter/row binding, marginal checks, source provenance and bounded point/spec sizes are regression-tested.
+- [ ] Integrate joint covariance into calibration fitting and replace synthetic sources with traceable measured sensor/specimen covariance.
 - [ ] Sensor averaging, probe alignment and magnet-dimension uncertainty models.
 - [ ] Data-derived uncertainty distributions and preregistered pass/fail thresholds.
+
+Held-out evaluation propagates the fitted parameter covariance from the frozen artifact. The optional calibration GLS path accepts a full positive-definite B-field covariance for fixed geometry, bound to exact calibration data and component order. Both paths are software-tested with synthetic fixtures; no real measurement covariance has been supplied, and joint propagation remains unavailable for A-to-B transfer.
 
 ### 4. Multi-magnet and Halbach
 
@@ -197,7 +201,7 @@ This update is a static repository/documentation audit. It does not promote any 
 - FEM refinement gate: PASS. The evidence artifact was downloaded and inspected, not inferred from workflow status alone.
 - Ultra-fine GetDP solve: 258.98 s; mesh 35.05 MB on hosted CI. Peak RAM and target Windows laptop performance remain unmeasured.
 - This is numerical evidence for one idealized axis-aligned cuboid, not a real-magnet validation or a multi-magnet/Halbach validation.
-- Next priorities: integrate joint uncertainty into calibration/evaluation, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling and automated repository auditing.
+- Next priorities: integrate joint uncertainty into calibration fitting using justified measured covariance; rotated-cuboid and multi-magnet FEM; automated repository auditing and claim-to-evidence population.
 
 
 ## Independent numerical-method evidence (2026-11-28)

@@ -32,6 +32,10 @@ def build_parser() -> argparse.ArgumentParser:
     fit.add_argument("--magnet-id", required=True)
     fit.add_argument("--model", choices=("point_dipole", "uniform_prism_exterior"),
                      default="point_dipole")
+    fit.add_argument(
+        "--measurement-covariance",
+        help="JSON full covariance for calibration B-field samples",
+    )
     fit.add_argument("--out", required=True)
 
     ev = commands.add_parser("evaluate", help="Evaluate frozen parameters on validation/test rows")
@@ -40,6 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--magnet-id", required=True)
     ev.add_argument("--split", choices=("validation", "test"), required=True)
     ev.add_argument("--out", required=True)
+    ev.add_argument(
+        "--joint-uncertainty",
+        help="JSON joint-covariance specification bound to the fitted parameters and selected rows",
+    )
     ev.add_argument("--distance-bin-edges-m", nargs="+", type=float,
                     help="Optional increasing distance-bin edges from magnet center, in metres")
 
@@ -367,11 +375,15 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "halbach-optimize":
             result = optimize_halbach_config(args.config, args.regions, args.solver, args.order)
         elif args.command == "fit":
-            result = calibrate(args.data, args.magnet_config, args.magnet_id, args.model)
+            result = calibrate(
+                args.data, args.magnet_config, args.magnet_id, args.model,
+                measurement_covariance_path=args.measurement_covariance,
+            )
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,
                               args.distance_bin_edges_m, _spatial_edges(args), args.uncertainty_method,
-                              args.uncertainty_samples, args.uncertainty_seed)
+                              args.uncertainty_samples, args.uncertainty_seed,
+                              joint_uncertainty_path=args.joint_uncertainty)
         elif args.command == "compare":
             result = compare_models(args.data, args.params_a, args.params_b,
                                     args.magnet_id, args.split)

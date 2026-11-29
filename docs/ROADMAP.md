@@ -29,7 +29,9 @@
 - [x] Paired model comparison on identical held-out rows; conditional AIC/AICc/BIC.
 - [x] First-order and seeded Monte Carlo uncertainty propagation.
 - [x] Full joint covariance schema and correlated propagation across geometry/sensor/parameter state, including cross-point covariance; synthetic end-to-end validation passed.
-- [ ] Integrate joint covariance into covariance-aware calibration/fitting and real measurement workflows.
+- [x] Integrate the joint covariance engine into same-specimen held-out evaluation with exact parameter/measurement binding, fitted/position marginal checks, provenance and bounded execution.
+- [x] Add optional fixed-geometry GLS calibration from a full positive-definite B-field covariance bound to exact CSV hash, selected rows, values and component order.
+- [ ] Replace synthetic covariance fixtures with traceable measured data; extend justified correlated fitting to position/geometry uncertainty and transfer.
 - [ ] Preregistered acceptance thresholds based on actual sensor uncertainty.
 
 ## v0.4 multi-magnet physics

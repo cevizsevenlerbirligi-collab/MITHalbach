@@ -18,6 +18,9 @@ See [Halbach geometry](HALBACH_GEOMETRY.md), [multi-magnet engine](MULTI_MAGNET_
 - Cylindrical region quadrature uses the volume element `r dr dphi dz`; region volumes are explicit.
 - The Halbach integrated focus ratio remains `eta = (mean |B|_target * V_target) / (mean |B|_leakage * V_leakage)`. It depends on both declared region volumes.
 - FEM evidence in the repository is limited to the documented idealized axis-aligned cuboid case and does not establish real-magnet accuracy.
+- Joint held-out evaluation combines the frozen three-component global parameter vector with global validation/test coordinates. Its parameter covariance must match the fitted artifact; when CSV position sigmas exist, each point's covariance diagonal must match those sigmas squared. Cross-source terms are only as trustworthy as their documented source records. This propagation does not alter calibration fitting.
+- Optional calibration GLS assumes the selected field model is linear in its three fitted parameters with geometry fixed, and that the supplied full B-field covariance is known, valid and positive definite. The covariance is stacked in calibration-row order and Bx/By/Bz component order; uncertain observation positions and geometry are not incorporated into the fit. Without this optional file, fitting retains the existing diagonal component-error assumption.
+- Neither path includes sensor-axis calibration, magnet dimensions/orientation uncertainty or model discrepancy; correlated calibration GLS does not propagate measurement covariance into held-out prediction uncertainty as measurement noise.
 
 See [metrics](METRICS.md), [Halbach geometry](HALBACH_GEOMETRY.md), and [FEM backend plan](FEM_BACKEND_PLAN.md).
 

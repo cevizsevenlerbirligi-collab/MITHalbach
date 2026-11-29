@@ -8,6 +8,22 @@
 
 **Revisit when:** The typed API and bounded spatial sampling contract are implemented, and the UI complexity demonstrates a concrete maintainability or interaction need that justifies a bundled frontend toolchain. Any frontend remains a visualization client; Python stays the scientific source of truth.
 
+## 2026-11-29 — Integrate joint covariance at frozen held-out evaluation first
+
+**Decision:** Expose the generic joint-covariance engine only through same-specimen `evaluate` for now. Bind the input state exactly to the frozen model-parameter artifact and selected validation/test coordinates, require the fitted parameter marginal to match the artifact, and require any supplied CSV position-sigma marginal to match the data. Keep calibration fitting and A-to-B transfer on their existing paths.
+
+**Rationale:** This adds correlated parameter/position prediction uncertainty without changing the estimator, split boundaries, or no-refit transfer semantics. A hard 64-point cap and 16 MiB specification-file cap bound the covariance computation and persisted output. The schema can accept cross-source terms only with caller-provided source/provenance records; synthetic software tests do not establish measurement validity.
+
+**Revisit when:** Real sensor/specimen covariance can verify the software-only paths, and transfer inputs can include independently supported target-geometry and registration uncertainty.
+
+## 2026-11-29 — Use explicit GLS for supplied correlated calibration-field covariance
+
+**Decision:** Add optional generalized least squares to the dipole and uniform-prism calibrators when given a full positive-definite covariance matrix for stacked calibration B components. Bind the input to the exact source CSV hash, selected calibration row IDs/order, measured values and Bx/By/Bz order. Preserve existing independent-component behavior when the optional input is absent.
+
+**Rationale:** Both fitted models are linear in their three field parameters for fixed geometry, so Cholesky whitening provides the appropriate GLS solution and conditional parameter covariance without adding a solver dependency. Reject singular covariance instead of silently regularizing it. Keep componentwise residual metrics distinct from the correlated GLS chi-square.
+
+**Revisit when:** Real covariance budgets are available, or when position/geometry uncertainty must be incorporated jointly in the estimator. This implementation neither authenticates caller-supplied evidence nor establishes physical validity.
+
 ## 2026-11-29 — Treat target-laptop timings as descriptive pilot evidence
 
 **Decision:** Record measured workload time and sampled process-tree RSS, but assign no performance PASS/FAIL threshold from this single pilot.
