@@ -57,7 +57,7 @@
 - [x] Validation matrix, evidence vocabulary, dependency gates and model-selection preregistration template.
 - [x] Evidence-driven self-improvement protocol and learning record template.
 - [ ] Complete run provenance for every optimizer/FEM execution, including resource profile and environment.
-- [x] Limited loopback-only browser interface for fixed-example preflight and analytic evaluation; not a complete interactive research workbench.
+- [x] Loopback-only browser interface with fixed-example metric jobs, validated editable Halbach ring geometry, backend-generated projected 3D assembly, bounded analytic spatial field samples and virtual probe; not a complete research workbench.
 - [x] End-to-end clean-install reproducibility workflow from fresh environment to CLI evaluation, report and SHA-256 manifest.
 
 ## v0.7 laptop-aware execution
@@ -162,3 +162,17 @@ The exact evidence, limitations and residual risks are recorded in the security 
 - [ ] Verify on the target Windows laptop after safely updating the local checkout.
 
 The last fully verified code/workflow baseline is `7466b17`. Do not promote commit `6da2780` to PASS until its regression tests execute successfully.
+
+
+## 2026-11-29 interactive virtual-lab foundation
+
+- [x] Capability audit of the HTML dashboard, local HTTP API, Halbach configuration/generator and rectangular-prism superposition engine recorded in `docs/AGENT_STATE.md`.
+- [x] Add validated inline ring configuration using the existing Python Halbach generator and oriented-box overlap checks.
+- [x] Render backend-generated prism geometry and global magnetization vectors in an offline native Canvas2D projected 3D view; orbit and magnet selection/inspection are interactive.
+- [x] Add bounded XY/XZ/YZ analytic field sampling, |B| heatmap and central-row Bx/By/Bz/|B| profile from backend values.
+- [x] Add virtual XYZ probe backed by the same authoritative field engine.
+- [ ] Persist/reload workspaces and immutable configuration/run provenance.
+- [ ] Add arbitrary per-magnet translate/rotate controls and connect edited geometry to aggregate metrics/optimization jobs.
+- [ ] Add scientific analysis, FEM/measurement comparison and research-history/export workflows in later increments.
+
+Evidence remains computational only. Geometry defaults are illustrative, and no experimental measurements were used.

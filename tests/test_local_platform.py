@@ -15,7 +15,11 @@ from mithalbach.local_platform import (
     _load_fixed_json,
     _prune_result_artifacts,
     _write_result_atomically,
+    calculate_field_samples,
+    calculate_probe_reading,
+    default_geometry,
     serve_local,
+    validate_geometry_payload,
     validate_job_payload,
 )
 
@@ -36,6 +40,77 @@ class LocalPlatformPayloadTests(unittest.TestCase):
             validate_job_payload({"action": "shell", "command": "whoami"})
         with self.assertRaises(ValueError):
             validate_job_payload({"action": ["preflight"]})
+
+    @staticmethod
+    def geometry_payload():
+        return {"rings": [{
+            "ring_id": "TEST",
+            "count": 4,
+            "radius_m": 0.04,
+            "z_center_m": 0.0,
+            "dimensions_m": [0.01, 0.01, 0.01],
+            "magnetization_magnitude_Am": 800000,
+            "pattern": "ideal_dipole_halbach",
+            "phase_rad": 0.0,
+        }]}
+
+    def test_default_geometry_is_loaded_from_repository_configuration(self):
+        geometry = default_geometry()
+        self.assertEqual(len(geometry["rings"]), 2)
+        self.assertEqual(len(geometry["magnets"]), 16)
+
+    def test_geometry_validation_enforces_limits_and_overlap_checks(self):
+        payload = self.geometry_payload()
+        self.assertEqual(len(validate_geometry_payload(payload)["magnets"]), 4)
+        for update in (
+            {"count": True},
+            {"magnetization_magnitude_Am": float("inf")},
+            {"config_path": "outside.json"},
+        ):
+            invalid = self.geometry_payload()
+            if "config_path" in update:
+                invalid.update(update)
+            else:
+                invalid["rings"][0].update(update)
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                validate_geometry_payload(invalid)
+        overlapping = self.geometry_payload()
+        overlapping["rings"][0].update(radius_m=0.005, dimensions_m=[0.02] * 3)
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            validate_geometry_payload(overlapping)
+
+    def test_field_samples_and_virtual_probe_use_the_same_engine(self):
+        payload = {
+            **self.geometry_payload(),
+            "plane": "xy", "coordinate_m": 0.0,
+            "u_min_m": -0.01, "u_max_m": 0.01,
+            "v_min_m": -0.01, "v_max_m": 0.01,
+            "n_u": 3, "n_v": 3,
+        }
+        sampled = calculate_field_samples(payload)
+        probe = calculate_probe_reading({
+            **self.geometry_payload(), "position_m": [0.0, 0.0, 0.0],
+        })
+        center = next(item for item in sampled["samples"] if item["position_m"] == [0.0, 0.0, 0.0])
+        self.assertEqual(sampled["evidence_status"], "SIMULATED_FIELD_SAMPLES")
+        self.assertGreater(center["magnitude_T"], 0.0)
+        self.assertAlmostEqual(center["Bx_T"], probe["Bx_T"])
+        self.assertAlmostEqual(center["By_T"], probe["By_T"])
+        self.assertAlmostEqual(center["Bz_T"], probe["Bz_T"])
+
+    def test_field_sampling_rejects_excessive_resolution_and_unknown_fields(self):
+        base = {
+            **self.geometry_payload(),
+            "plane": "xy", "coordinate_m": 0.0,
+            "u_min_m": -0.01, "u_max_m": 0.01,
+            "v_min_m": -0.01, "v_max_m": 0.01,
+            "n_u": 40, "n_v": 40,
+        }
+        with self.assertRaisesRegex(ValueError, "limited"):
+            calculate_field_samples(base)
+        base["unsupported"] = True
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            calculate_field_samples(base)
 
     def test_fixed_input_loader_rejects_paths_outside_repository(self):
         with TemporaryDirectory() as directory:
@@ -223,6 +298,47 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as caught:
             self.request("/api/jobs", method="POST", body={"action": "preflight", "padding": "x" * 9000}, origin=self.origin)
         self.assertEqual(caught.exception.code, 413)
+
+    def test_geometry_and_field_endpoints_return_backend_data(self):
+        rings = LocalPlatformPayloadTests.geometry_payload()["rings"]
+        geometry_response = self.request(
+            "/api/geometry", method="POST", body={"rings": rings}, origin=self.origin,
+        )
+        geometry = json.loads(geometry_response.read())
+        self.assertEqual(geometry_response.status, 200)
+        self.assertEqual(len(geometry["magnets"]), 4)
+        self.assertEqual(geometry["coordinate_frame"].split(";")[0], "global, right-handed XYZ")
+
+        field_response = self.request(
+            "/api/field", method="POST", body={
+                "rings": rings, "plane": "xy", "coordinate_m": 0.0,
+                "u_min_m": -0.01, "u_max_m": 0.01,
+                "v_min_m": -0.01, "v_max_m": 0.01,
+                "n_u": 3, "n_v": 3,
+            }, origin=self.origin,
+        )
+        field_data = json.loads(field_response.read())
+        self.assertEqual(field_data["evidence_status"], "SIMULATED_FIELD_SAMPLES")
+        self.assertEqual(len(field_data["samples"]), 9)
+        self.assertGreater(field_data["samples"][4]["magnitude_T"], 0.0)
+
+        probe_response = self.request(
+            "/api/probe", method="POST", body={
+                "rings": rings, "position_m": [0.0, 0.0, 0.0],
+            }, origin=self.origin,
+        )
+        probe = json.loads(probe_response.read())
+        self.assertEqual(probe["evidence_status"], "SIMULATED_PROBE_READING")
+        for component in ("Bx_T", "By_T", "Bz_T"):
+            self.assertAlmostEqual(field_data["samples"][4][component], probe[component])
+
+    def test_geometry_endpoint_rejects_invalid_physics_configuration(self):
+        rings = LocalPlatformPayloadTests.geometry_payload()["rings"]
+        rings[0]["radius_m"] = 0.005
+        rings[0]["dimensions_m"] = [0.02, 0.02, 0.02]
+        with self.assertRaises(HTTPError) as caught:
+            self.request("/api/geometry", method="POST", body={"rings": rings}, origin=self.origin)
+        self.assertEqual(caught.exception.code, 400)
 
     def test_job_endpoint_returns_job_and_hides_filesystem_paths(self):
         with patch("mithalbach.local_platform.execute_platform_job", return_value={"evidence_status": "TEST"}):
