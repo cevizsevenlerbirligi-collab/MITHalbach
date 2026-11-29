@@ -260,6 +260,35 @@ The new hardening is CODED but must not be labelled CI_PASSED until the exact-he
 The current development branch remains separate from `main`. The last verified `main` SHA is `5520237f3918415467308470e1338df24cfd990c`; do not modify or merge it during this work.
 
 
+## Target Windows verification (2026-11-29)
+
+**Assessed code commit:** `3d0f491bb9766ef52792fb04b77337401ac76914`
+**Branch:** `virtual-lab-development`
+**Environment:** Windows 11 build 10.0.26300, Python 3.12.10, NumPy 2.5.5, psutil 7.2.2, 7.70 GiB RAM, 8 logical CPUs; 0.64 GiB RAM available when the benchmark started.
+
+The target-machine pilot report is [target-machine-benchmark-2026-11-29.json](evidence/target-machine-benchmark-2026-11-29.json) (SHA-256 `886af3eb4ad79f6cc15202271602af12f3df9dc6840a4db87cf8a23a03f6b6ba`). It records:
+
+| Workload | Wall time | Sampled peak process-tree RSS | Status |
+|---|---:|---:|---|
+| Analytic prism, 2,048 points | 1.277 s | 38.8 MiB | Completed |
+| Surface quadrature, 128 points, order 12 | 0.126 s | 39.1 MiB | Completed |
+| Volume integral, 64 points, order 12 | 0.085 s | 40.0 MiB | Completed |
+| Analytic Halbach, 16 magnets × 512 points | 2.882 s | 40.1 MiB | Completed |
+| Halbach target/leakage metrics | 1.274 s | 39.9 MiB | Completed |
+| Joint uncertainty Monte Carlo, 1,000 samples | 1.514 s | 51.9 MiB | Completed |
+| FEM smoke | — | — | Skipped: Gmsh/GetDP unavailable |
+
+These are pilot measurements without preregistered hardware thresholds. RSS is sampled every 50 ms and can miss short-lived peaks; thermal and power telemetry are not collected. They do not establish maximum supported workloads or FEM performance.
+
+The Windows full suite passed **254 tests** in 74.326 s using the repository virtual environment. A loopback smoke test returned healthy status and completed a bounded analytic Halbach evaluation with `SIMULATED_HALBACH_METRICS`, 32 target and 32 leakage samples, and a valid result hash. This is local software evidence, not physical validation.
+
+### Remaining laptop and research gates
+
+- [ ] Install or otherwise provide the required Gmsh/GetDP toolchain before attempting local FEM; do not treat the skipped case as a pass.
+- [ ] Benchmark-derived limits, thermal/power telemetry and broader resource profiles remain open.
+- [ ] Measured covariance integration, real A/B measurements, experimental transfer, and physical multi-magnet/Halbach validation remain open.
+
+
 ## Latest code-integrity and CI snapshot (2026-11-28)
 
 **Latest assessed code/workflow commit:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d`  

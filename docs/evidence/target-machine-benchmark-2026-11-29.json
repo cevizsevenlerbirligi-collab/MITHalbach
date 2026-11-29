@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "evidence_status": "MEASURED_MACHINE_BENCHMARK",
+  "generated_at_utc": "2026-11-29T11:06:35.082180+00:00",
+  "git_commit": "3d0f491bb9766ef52792fb04b77337401ac76914",
+  "git_branch": "virtual-lab-development",
+  "git_worktree_clean_at_start": true,
+  "system": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "logical_cpu_count": 8,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "numpy": "2.5.5",
+    "psutil": "7.2.2",
+    "total_ram_bytes": 8269426688,
+    "available_ram_bytes_at_start": 687706112
+  },
+  "method": {
+    "timing": "wall-clock perf_counter measured inside each isolated worker",
+    "memory": "psutil process-tree RSS sampled by parent every 50 ms",
+    "limits": "No hardware-specific pass/fail thresholds are assigned by this measurement harness."
+  },
+  "cases": [
+    {
+      "case": "analytic_single_2048",
+      "output_digest": "3e50e14cae396eafbb563a78b93f402ad80ec17456806fba03c563e29b94c8b2",
+      "output_shape": [
+        2048,
+        3
+      ],
+      "status": "COMPLETED",
+      "wall_seconds": 1.27749810000023,
+      "workload": {
+        "points": 2048,
+        "solver": "closed_form_prism"
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 40706048,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "surface_single_128",
+      "output_digest": "fdb1274d10a06a91bd0eef3cedd77b186aeb435acd1a60be3036536e4e5245a9",
+      "output_shape": [
+        128,
+        3
+      ],
+      "status": "COMPLETED",
+      "wall_seconds": 0.12586899999996604,
+      "workload": {
+        "order": 12,
+        "points": 128,
+        "solver": "surface_quadrature"
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 40968192,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "volume_single_64",
+      "output_digest": "aa5e6dbf8205f3bb069761f7b5766b80295098b98c57c93c4a0f3bb3cb57f618",
+      "output_shape": [
+        64,
+        3
+      ],
+      "status": "COMPLETED",
+      "wall_seconds": 0.08490600000004633,
+      "workload": {
+        "order": 12,
+        "points": 64,
+        "solver": "volume_integral"
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 41967616,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "halbach_16mag_512",
+      "output_digest": "7e300112d46d0bdf128ab4bd0f33dd406bb92f2a1624743a93a22809c0cd4ea5",
+      "output_shape": [
+        512,
+        3
+      ],
+      "status": "COMPLETED",
+      "wall_seconds": 2.8820458999998664,
+      "workload": {
+        "magnets": 16,
+        "points": 512,
+        "solver": "analytic_multi_magnet"
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 42000384,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "halbach_region_metrics",
+      "output_digest": "61d6e5447d51c219794e4e0bdccba7449ee16520aeeddebb9d983b5c6d415cc8",
+      "status": "COMPLETED",
+      "wall_seconds": 1.2735881000003246,
+      "workload": {
+        "leakage_resolution": [
+          3,
+          12,
+          3
+        ],
+        "magnets": 16,
+        "solver": "analytic_halbach_regions",
+        "target_resolution": [
+          3,
+          12,
+          3
+        ]
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 41852928,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "joint_uncertainty_mc_1000",
+      "output_digest": "371cc7c8af44634bf3b70907f793f23ac407ec0c2b9360660c844b1297f13a42",
+      "status": "COMPLETED",
+      "valid_fraction": 1.0,
+      "wall_seconds": 1.5143645999996806,
+      "workload": {
+        "samples": 1000,
+        "solver": "joint_correlated_monte_carlo",
+        "variables": 12
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 54468608,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    },
+    {
+      "case": "fem_smoke",
+      "status": "SKIPPED_TOOLCHAIN_MISSING",
+      "wall_seconds": 0.08245320000014544,
+      "workload": {
+        "required_tools": [
+          "gmsh",
+          "getdp"
+        ]
+      },
+      "exit_code": 0,
+      "peak_process_tree_rss_bytes": 39632896,
+      "memory_measurement": "psutil sampled sum of worker and descendant RSS every 50 ms"
+    }
+  ],
+  "all_completed_or_explicitly_skipped": true,
+  "limitations": [
+    "A benchmark run on GitHub-hosted CI is not a benchmark of the target Windows laptop.",
+    "No thermal, fan-speed or power telemetry is sampled by this harness.",
+    "RSS sampling can miss very short-lived peaks between samples.",
+    "FEM smoke is skipped when Gmsh or GetDP is unavailable; skipped is not a pass.",
+    "Workload sizes are pilot workloads, not a claim of maximum supported problem size."
+  ]
+}

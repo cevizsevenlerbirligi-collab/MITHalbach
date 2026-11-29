@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.0.dev0
+- Recorded a target Windows laptop pilot benchmark and local loopback API evaluation with commit-specific evidence; FEM was explicitly skipped because Gmsh/GetDP were unavailable.
 - Added scale-aware numerical stress tests for the finite-prism solvers.
 - Added per-measurement residual analysis and explicit distance-bin diagnostics.
 - Added first-order and seeded Monte Carlo parameter/position uncertainty propagation, with invalid-sample accounting and strict/shared transfer covariance mapping.

@@ -63,7 +63,8 @@
 ## v0.7 laptop-aware execution
 - [x] Memory-bounded surface quadrature batching without silently changing quadrature resolution.
 - [x] Heuristic workload estimator for analytic, surface and volume solvers.
-- [ ] Benchmark-derived performance profiles on target 8 GB laptop.
+- [ ] Complete benchmark-derived performance envelope and acceptance limits on target 8 GB laptop.
+- [x] Actual Windows laptop pilot profile recorded on 2026-11-29; full performance envelopes, thermal/power telemetry and hardware-specific acceptance limits remain open. See [target-machine evidence](evidence/target-machine-benchmark-2026-11-29.json).
 - [ ] Cancellation/checkpoint/resume for long Monte Carlo and optimization jobs.
 - [ ] Resource-aware batching for every solver and optimizer path.
 
@@ -130,6 +131,15 @@ See [local-platform security review](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.m
 6. Populate the claim-to-evidence ledger and obtain independent review.
 
 The 95/100 virtual-lab target remains unawarded until all seven scorecard hard gates pass. Physical validation remains a separate requirement for the full scientific objective.
+
+
+## 2026-11-29 target Windows verification
+
+- [x] Ran the isolated pilot benchmark on `virtual-lab-development` at `3d0f491bb9766ef52792fb04b77337401ac76914`; six software workloads completed and FEM was explicitly skipped because Gmsh/GetDP were unavailable. Results are in [target-machine-benchmark-2026-11-29.json](evidence/target-machine-benchmark-2026-11-29.json).
+- [x] Ran the complete Windows unittest suite: 254 tests passed in 74.326 s.
+- [x] Started the local platform on loopback, checked `/api/health`, submitted the bounded analytic evaluation, and verified completed status, simulation evidence label, sample counts and result SHA-256.
+- [ ] FEM on the target laptop remains blocked on the missing Gmsh/GetDP toolchain; no FEM result is inferred from the skipped benchmark case.
+- [ ] Pilot timings have no hardware-specific pass/fail thresholds and do not measure thermal or power behavior.
 
 
 ## 2026-11-28 verification and integrity update (code/workflow commit 7466b17)
