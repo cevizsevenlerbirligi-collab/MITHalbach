@@ -32,9 +32,14 @@ def build_parser() -> argparse.ArgumentParser:
     fit.add_argument("--magnet-id", required=True)
     fit.add_argument("--model", choices=("point_dipole", "uniform_prism_exterior"),
                      default="point_dipole")
-    fit.add_argument(
+    covariance_group = fit.add_mutually_exclusive_group()
+    covariance_group.add_argument(
         "--measurement-covariance",
         help="JSON full covariance for calibration B-field samples",
+    )
+    covariance_group.add_argument(
+        "--eiv-covariance",
+        help="JSON full joint XYZ-position/B-field covariance for latent-position calibration",
     )
     fit.add_argument("--out", required=True)
 
@@ -378,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
             result = calibrate(
                 args.data, args.magnet_config, args.magnet_id, args.model,
                 measurement_covariance_path=args.measurement_covariance,
+                eiv_covariance_path=args.eiv_covariance,
             )
         elif args.command == "evaluate":
             result = evaluate(args.data, args.params, args.magnet_id, args.split,

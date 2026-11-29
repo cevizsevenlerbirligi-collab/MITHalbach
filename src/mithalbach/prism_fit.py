@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .dipole import MU0
-from .linear_fit import whiten_linear_system
+from .linear_fit import covariance_from_whitened_design, whiten_linear_system
 from .prism_analytic import geometry_tensor, _rotation_matrix
 
 
@@ -46,6 +46,7 @@ def fit_magnetization(points_global_m, measured_B_T, center_global_m,
     if matrix.shape[0] != measured.size:
         raise ValueError("Point and measured-field row counts differ")
     y = measured.reshape(-1)
+    covariance_condition_number = None
     if measurement_covariance_T2 is not None:
         sigma = None
         if sigma_B_T is not None:
@@ -53,7 +54,7 @@ def fit_magnetization(points_global_m, measured_B_T, center_global_m,
             if sigma.shape != measured.shape or not np.all(np.isfinite(sigma)) or np.any(sigma <= 0):
                 raise ValueError("sigma_B_T must be positive, finite and match measured_B_T")
             sigma = sigma.reshape(-1)
-        weighted_matrix, weighted_y = whiten_linear_system(
+        weighted_matrix, weighted_y, covariance_condition_number = whiten_linear_system(
             matrix, y, measurement_covariance_T2, sigma=sigma,
         )
     elif sigma_B_T is None:
@@ -89,9 +90,10 @@ def fit_magnetization(points_global_m, measured_B_T, center_global_m,
     if measurement_covariance_T2 is not None:
         residual_whitened = weighted_matrix @ magnetization - weighted_y
         degrees_of_freedom = max(measured.size - 3, 1)
-        result["magnetization_covariance_A2m2"] = np.linalg.inv(
-            weighted_matrix.T @ weighted_matrix
+        result["magnetization_covariance_A2m2"] = covariance_from_whitened_design(
+            weighted_matrix
         ).tolist()
+        result["measurement_covariance_condition_number"] = covariance_condition_number
         result["measurement_covariance_chi_square"] = float(
             residual_whitened @ residual_whitened
         )
@@ -105,8 +107,9 @@ def fit_magnetization(points_global_m, measured_B_T, center_global_m,
             "full field covariance is known and valid."
         )
     elif sigma_B_T is not None:
-        normal = weighted_matrix.T @ weighted_matrix
-        result["magnetization_covariance_A2m2"] = np.linalg.inv(normal).tolist()
+        result["magnetization_covariance_A2m2"] = covariance_from_whitened_design(
+            weighted_matrix
+        ).tolist()
         result["covariance_interpretation"] = (
             "Conditional linear covariance assuming supplied component standard "
             "uncertainties are known, valid and mutually independent."

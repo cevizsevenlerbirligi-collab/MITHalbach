@@ -37,11 +37,19 @@ The schema is version 1 and binds `source_data_sha256`, the exact selected calib
 
 The fit artifact retains the covariance-spec SHA-256, source, provenance, ordered fit IDs and correlated chi-square/degrees of freedom. Existing `calibration_fit_metrics` remain component-wise diagnostics under the independent-error interpretation; use the separate covariance-aware GLS diagnostics for the correlated fit objective. This optional path does not model uncertain positions, geometry, sensor calibration or model discrepancy. Only synthetic software fixtures exercise it; no real correlated measurement covariance is available in this repository.
 
+## Latent-position errors-in-variables calibration
+
+The `fit` workflow also accepts `--eiv-covariance <json>` for a full joint covariance of observed XYZ positions and Bx/By/Bz values, ordered row-major as `x_m,y_m,z_m,bx_T,by_T,bz_T`. It is mutually exclusive with `--measurement-covariance`. For latent true positions `x_i`, model parameters `theta`, nominal fixed geometry `g_0`, observations `z_i=(x_i_obs,B_i_obs)`, and fixed joint covariance `C_z`, the fit minimizes `r(theta,x)^T C_z^-1 r(theta,x)`, where `r_i=(x_i_obs-x_i, B_i_obs-f(x_i,theta;g_0))`. The Gaussian log determinant is constant because `C_z` is fixed. Full position/field, cross-axis and cross-row correlations are retained.
+
+The implementation uses covariance-standardized Cholesky whitening and line-searched, scaled Gauss-Newton; parameter derivatives use the existing exact design matrix and position derivatives use centered finite differences. It verifies full-state Jacobian rank, reports covariance/Jacobian conditioning, and fails explicitly for singular covariance, unidentifiability, failed line search or non-convergence. The reported parameter covariance is the parameter block of the inverse local whitened information matrix, recovered by QR. This is conditional/local, not a global uncertainty result.
+
+The versioned covariance specification binds the exact CSV SHA-256, calibration IDs/order, observed positions/fields, row component order, source/provenance and covariance marginals. If CSV position/field sigmas are present, their squared values must match the corresponding covariance diagonal. Geometry dimensions/orientation, center/fixture registration, sensor-to-magnet transform, sensor-axis calibration and their correlations remain fixed/unmodeled: current metadata does not supply characterized priors or covariance, and unconstrained fitting risks confounding with magnetization. Effective-covariance GLS was considered but not selected because the parameter-dependent covariance requires its log-determinant term. The EIV test fixtures are synthetic and do not establish covariance authenticity or experimental accuracy.
+
 ## Limitations and next upgrades
 
 - Central finite-difference Jacobians are local approximations and require step-size sensitivity checks for strongly nonlinear or near-boundary cases.
 - Non-Gaussian and nonlinear uncertainty may require Monte Carlo propagation.
-- Correlated sensor/position/geometry uncertainties require a joint covariance representation.
+- Correlated position/field uncertainty in calibration is supported only through the EIV joint covariance. Geometry, registration, sensor-frame and their correlations require characterized uncertainty data and an identifiable nuisance model.
 - The current fit covariance is conditional on fixed model geometry and the supplied field covariance; it does not include model discrepancy or uncertainty in magnet dimensions.
 - A small propagated covariance does not prove that the physical model is correct.
 

@@ -24,6 +24,14 @@
 
 **Revisit when:** Real covariance budgets are available, or when position/geometry uncertainty must be incorporated jointly in the estimator. This implementation neither authenticates caller-supplied evidence nor establishes physical validity.
 
+## 2026-11-29 — Use latent positions for the first EIV calibration path
+
+**Decision:** Add an optional EIV fit for dipole and uniform-prism calibration that treats each true sensor position as latent and uses a full, fixed covariance over observed XYZ and Bx/By/Bz. Keep magnet geometry fixed; do not infer dimensions, orientation, registration or sensor-axis uncertainty without characterized covariance/priors. Require positive-definite covariance and fail on unidentifiability/non-convergence; report ill-conditioning without automatic regularization.
+
+**Rationale:** These models are linear in their three fitted field parameters but nonlinear in probe positions. The latent-position Mahalanobis objective handles correlated position/field observations and avoids approximating them as independent effective residual errors. Geometry nuisance terms are not identifiable or supported by current measurement metadata. Independent linear-manifold, covariance, objective and correlation tests provide software evidence only.
+
+**Revisit when:** Traceable sensor and geometry uncertainty budgets are available; test identifiability and the joint likelihood, including required nuisance priors and cross-covariance, before adding those quantities. No experimental validation is claimed.
+
 ## 2026-11-29 — Treat target-laptop timings as descriptive pilot evidence
 
 **Decision:** Record measured workload time and sampled process-tree RSS, but assign no performance PASS/FAIL threshold from this single pilot.

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .linear_fit import whiten_linear_system
+from .linear_fit import covariance_from_whitened_design, whiten_linear_system
 
 MU0 = 4.0e-7 * np.pi
 
@@ -66,8 +66,9 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
         sigma = np.asarray(sigma_B_T, dtype=float)
         if sigma.shape != b.shape or np.any(~np.isfinite(sigma)) or np.any(sigma <= 0):
             raise ValueError("sigma_B_T must be positive, finite and have shape (N, 3)")
+    covariance_condition_number = None
     if measurement_covariance_T2 is not None:
-        aw, yw = whiten_linear_system(
+        aw, yw, covariance_condition_number = whiten_linear_system(
             a, y, measurement_covariance_T2,
             sigma=None if sigma is None else sigma.reshape(-1),
         )
@@ -92,7 +93,8 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
     if measurement_covariance_T2 is not None:
         residual_whitened = aw @ moment - yw
         degrees_of_freedom = max(len(y) - 3, 1)
-        result["moment_covariance_Am4"] = np.linalg.inv(aw.T @ aw).tolist()
+        result["moment_covariance_Am4"] = covariance_from_whitened_design(aw).tolist()
+        result["measurement_covariance_condition_number"] = covariance_condition_number
         result["measurement_covariance_chi_square"] = float(
             residual_whitened @ residual_whitened
         )
@@ -106,7 +108,7 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
             "covariance is known and valid."
         )
     elif sigma_B_T is not None:
-        result["moment_covariance_Am4"] = np.linalg.inv(aw.T @ aw).tolist()
+        result["moment_covariance_Am4"] = covariance_from_whitened_design(aw).tolist()
         result["covariance_interpretation"] = (
             "Conditional linear covariance assuming supplied component standard "
             "uncertainties are known, valid and mutually independent."

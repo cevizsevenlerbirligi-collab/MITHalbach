@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import json
 import numpy as np
+import csv
 
 from mithalbach.dipole import field, fit_moment
 from mithalbach.metrics import calculate
@@ -197,6 +198,44 @@ class WorkflowTests(unittest.TestCase):
         path.write_text(json.dumps(specification), encoding="utf-8")
         return path, specification, covariance
 
+    def _eiv_covariance_path(self, data_path, path_name="eiv-covariance.json"):
+        from mithalbach.data import load_measurements, select
+
+        selected = select(load_measurements(data_path), "A", "calibration")
+        count = len(selected["measurement_id"])
+        standard = np.column_stack((
+            selected["sigma_position_m"], selected["sigma_B_T"],
+        )).reshape(-1)
+        covariance = np.diag(standard ** 2)
+        covariance[0, 3] = covariance[3, 0] = (
+            0.6 * standard[0] * standard[3]
+        )
+        covariance[2, 11] = covariance[11, 2] = (
+            -0.55 * standard[2] * standard[11]
+        )
+        specification = {
+            "schema_version": 1,
+            "source_data_sha256": hashlib.sha256(data_path.read_bytes()).hexdigest(),
+            "measurement_ids": selected["measurement_id"],
+            "row_component_order": ["x_m", "y_m", "z_m", "bx_T", "by_T", "bz_T"],
+            "observed_positions_m": selected["points_m"].tolist(),
+            "observed_B_T": selected["measured_B_T"].tolist(),
+            "covariance": covariance.tolist(),
+            "source": {
+                "id": "joint_observations",
+                "kind": "position_and_field_observation_covariance",
+                "evidence_status": "SYNTHETIC_TEST_FIXTURE",
+                "record_ref": "test_engine EIV covariance fixture",
+            },
+            "provenance": {
+                "record_id": "test-engine-eiv-covariance",
+                "code_revision": "synthetic-fixture",
+            },
+        }
+        path = self.root / path_name
+        path.write_text(json.dumps(specification), encoding="utf-8")
+        return path, specification, covariance
+
     def test_calibration_validation_and_transfer_are_separate(self):
         fitted = calibrate(self.data_path, self.config_path, "A")
         write_json(fitted, self.params_path)
@@ -294,6 +333,25 @@ class WorkflowTests(unittest.TestCase):
             "full_correlated_generalized_least_squares",
         )
         self.assertIn("generalized least-squares", fitted["identifiability"]["covariance_interpretation"])
+        from mithalbach.data import load_measurements, select
+        from mithalbach.prism_fit import design_matrix
+        covariance_path, _, full_covariance = self._measurement_covariance_path()
+        fitted = calibrate(
+            self.data_path, self.config_path, "A", "uniform_prism_exterior",
+            measurement_covariance_path=covariance_path,
+        )
+        selected = select(load_measurements(self.data_path), "A", "calibration")
+        design = design_matrix(
+            selected["points_m"], np.zeros(3), np.array([0.01, 0.01, 0.01]),
+        )
+        expected = np.linalg.solve(
+            design.T @ np.linalg.solve(full_covariance, design),
+            np.eye(3),
+        )
+        np.testing.assert_allclose(
+            fitted["identifiability"]["parameter_covariance"],
+            expected, rtol=1e-10, atol=0.0,
+        )
 
     def test_calibration_covariance_rejects_mismatched_component_marginal(self):
         covariance_path, specification, _ = self._measurement_covariance_path()
@@ -337,6 +395,125 @@ class WorkflowTests(unittest.TestCase):
                 self.data_path, self.config_path, "A",
                 measurement_covariance_path=covariance_path,
             )
+
+    def test_eiv_calibration_recovers_field_after_position_perturbations(self):
+        perturbed_data = self.root / "perturbed-positions.csv"
+        with self.data_path.open("r", newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        calibration_index = 0
+        for row in rows:
+            if row["magnet_id"] != "A" or row["split"] != "calibration":
+                continue
+            row["x_m"] = str(float(row["x_m"]) + 7e-6 * np.sin(calibration_index + 0.3))
+            row["y_m"] = str(float(row["y_m"]) + 6e-6 * np.cos(calibration_index + 0.7))
+            row["z_m"] = str(float(row["z_m"]) + 5e-6 * np.sin(0.5 * calibration_index))
+            calibration_index += 1
+        with perturbed_data.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        covariance_path, specification, _ = self._eiv_covariance_path(
+            perturbed_data,
+        )
+
+        nominal_fit = calibrate(perturbed_data, self.config_path, "A")
+        eiv_fit = calibrate(
+            perturbed_data, self.config_path, "A",
+            eiv_covariance_path=covariance_path,
+        )
+        true_moment = np.array([0.15, -0.08, 0.72])
+        nominal_error = np.linalg.norm(np.asarray(nominal_fit["moment_Am2"]) - true_moment)
+        eiv_error = np.linalg.norm(np.asarray(eiv_fit["moment_Am2"]) - true_moment)
+        self.assertLess(eiv_error, nominal_error * 0.1)
+        self.assertEqual(
+            eiv_fit["errors_in_variables"]["measurement_ids"],
+            specification["measurement_ids"],
+        )
+        self.assertGreater(
+            np.linalg.norm(eiv_fit["errors_in_variables"]["position_adjustments_m"]),
+            0.0,
+        )
+        self.assertEqual(
+            eiv_fit["calibration_fit_metrics"]["uncertainty_diagnostics"]["status"],
+            "NOT_COMPUTED",
+        )
+        self.assertAlmostEqual(
+            eiv_fit["errors_in_variables"]["objective"],
+            eiv_fit["errors_in_variables"]["reduced_chi_square"]
+            * eiv_fit["errors_in_variables"]["degrees_of_freedom"],
+        )
+
+    def test_eiv_calibration_rejects_data_or_sigma_marginal_mismatch(self):
+        covariance_path, specification, _ = self._eiv_covariance_path(self.data_path)
+        specification["covariance"][0][0] *= 2.0
+        covariance_path.write_text(json.dumps(specification), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "position covariance diagonal must match"):
+            calibrate(
+                self.data_path, self.config_path, "A",
+                eiv_covariance_path=covariance_path,
+            )
+
+    def test_eiv_calibration_binds_covariance_to_exact_data_and_order(self):
+        cases = (
+            ("source_data_sha256", "0" * 64, "does not match the CSV"),
+            ("measurement_ids", ["reordered"], "exactly match calibration row order"),
+            ("row_component_order", ["bx_T"], "row_component_order"),
+            ("observed_positions_m", None, "do not match calibration CSV"),
+            ("observed_B_T", None, "does not match calibration CSV"),
+        )
+        for index, (key, value, message) in enumerate(cases):
+            with self.subTest(key=key):
+                covariance_path, specification, _ = self._eiv_covariance_path(
+                    self.data_path, f"eiv-binding-{index}.json",
+                )
+                if key in {"observed_positions_m", "observed_B_T"}:
+                    specification[key][0][0] += 1e-8
+                else:
+                    specification[key] = value
+                covariance_path.write_text(json.dumps(specification), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, message):
+                    calibrate(
+                        self.data_path, self.config_path, "A",
+                        eiv_covariance_path=covariance_path,
+                    )
+
+    def test_prism_eiv_calibration_uses_latent_position_fit(self):
+        from mithalbach.data import load_measurements, select
+        from mithalbach.prism_analytic import field as prism_field
+
+        prism_data = self.root / "prism-eiv.csv"
+        with self.data_path.open("r", newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        prism_magnetization = np.array([1.5e5, -0.7e5, 6.8e5])
+        for row in rows:
+            if row["magnet_id"] != "A":
+                continue
+            point = np.array([[float(row["x_m"]), float(row["y_m"]), float(row["z_m"])]])
+            value = prism_field(
+                point, np.zeros(3), np.array([0.01, 0.01, 0.01]),
+                prism_magnetization,
+            )[0]
+            row["bx_T"], row["by_T"], row["bz_T"] = map(str, value)
+        with prism_data.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        covariance_path, _, _ = self._eiv_covariance_path(
+            prism_data, "prism-eiv-covariance.json",
+        )
+
+        fitted = calibrate(
+            prism_data, self.config_path, "A", "uniform_prism_exterior",
+            eiv_covariance_path=covariance_path,
+        )
+        np.testing.assert_allclose(
+            fitted["magnetization_Am"], prism_magnetization,
+            rtol=1e-9, atol=1e-4,
+        )
+        self.assertEqual(
+            fitted["errors_in_variables"]["method"],
+            "latent_position_generalized_least_squares",
+        )
 
     def test_joint_uncertainty_evaluation_preserves_correlated_covariance(self):
         fitted = calibrate(self.data_path, self.config_path, "A")

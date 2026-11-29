@@ -31,7 +31,8 @@
 - [x] Full joint covariance schema and correlated propagation across geometry/sensor/parameter state, including cross-point covariance; synthetic end-to-end validation passed.
 - [x] Integrate the joint covariance engine into same-specimen held-out evaluation with exact parameter/measurement binding, fitted/position marginal checks, provenance and bounded execution.
 - [x] Add optional fixed-geometry GLS calibration from a full positive-definite B-field covariance bound to exact CSV hash, selected rows, values and component order.
-- [ ] Replace synthetic covariance fixtures with traceable measured data; extend justified correlated fitting to position/geometry uncertainty and transfer.
+- [x] Audit GLS and joint-covariance mathematics; standardize covariance whitening, use QR parameter-covariance recovery, and independently test a latent-position EIV fit with full joint position/field covariance.
+- [ ] Replace synthetic covariance fixtures with traceable measured data; add geometry, registration and sensor-frame nuisance uncertainty only when characterized covariance/priors and identifiability support it; extend to transfer.
 - [ ] Preregistered acceptance thresholds based on actual sensor uncertainty.
 
 ## v0.4 multi-magnet physics

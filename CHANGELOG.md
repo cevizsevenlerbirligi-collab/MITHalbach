@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.0.dev0
+- Audited GLS and joint-covariance propagation; improved scale-aware whitening and QR-based parameter covariance, and added optional latent-position EIV calibration with full joint XYZ/field covariance and independent mathematical reference tests.
 - Recorded a target Windows laptop pilot benchmark and local loopback API evaluation with commit-specific evidence; FEM was explicitly skipped because Gmsh/GetDP were unavailable.
 - Added optional full joint-covariance propagation to frozen held-out evaluation, bound to the exact fitted parameters and selected measurement coordinates, with marginal consistency checks and bounded input/point counts.
 - Added optional fixed-geometry generalized least-squares fitting for full correlated B-field covariance, with exact CSV/row/value binding, positive-definite validation and source provenance.

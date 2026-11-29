@@ -68,6 +68,16 @@ class JointUncertaintyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unique"):
             validate_joint_spec(spec)
 
+    def test_rejects_non_numeric_variable_and_covariance_as_value_errors(self):
+        spec = make_spec()
+        spec["variables"][0]["value"] = None
+        with self.assertRaisesRegex(ValueError, "must be numeric"):
+            validate_joint_spec(spec)
+        spec = make_spec()
+        spec["covariance"] = [["invalid", 0.0], [0.0, 1.0]]
+        with self.assertRaisesRegex(ValueError, "numeric matrix"):
+            validate_joint_spec(spec)
+
     def test_linearized_propagation_preserves_cross_covariance(self):
         spec = make_spec()
         predictor = lambda state: np.array([[state[0] + state[1], state[0] - state[1], 2 * state[0]]])
@@ -79,6 +89,35 @@ class JointUncertaintyTests(unittest.TestCase):
         ])
         np.testing.assert_allclose(result["field_covariance_T2"][0], expected, rtol=1e-8, atol=1e-10)
         self.assertEqual(result["evidence_status"], "JOINT_CORRELATED_LINEARIZED_UNCERTAINTY")
+
+    def test_nonlinear_jacobian_propagation_matches_independent_reference(self):
+        spec = make_spec()
+
+        def predictor(state):
+            x, y = state
+            return np.array([
+                [x * x, x * y, y * y],
+                [x + 2.0 * y, x * x - y, 3.0 * x * y],
+            ])
+
+        jacobian = np.array([
+            [2.0, 0.0],
+            [2.0, 1.0],
+            [0.0, 4.0],
+            [1.0, 2.0],
+            [2.0, -1.0],
+            [6.0, 3.0],
+        ])
+        input_covariance = np.asarray(spec["covariance"])
+        expected_full = jacobian @ input_covariance @ jacobian.T
+        result = propagate_joint(predictor, spec)
+        np.testing.assert_allclose(
+            result["full_output_covariance_T2"], expected_full,
+            rtol=2e-8, atol=2e-9,
+        )
+        self.assertNotEqual(
+            result["full_output_covariance_T2"][0][3], 0.0,
+        )
 
     def test_monte_carlo_is_seed_reproducible_and_keeps_cross_point_covariance(self):
         spec = make_spec()
