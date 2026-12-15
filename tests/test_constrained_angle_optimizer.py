@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from mithalbach.constrained_angle_optimizer import optimize_magnetization_angles
+from mithalbach.constrained_angle_optimizer import _evaluate, optimize_magnetization_angles
 
 
 class ConstrainedAngleOptimizerTests(unittest.TestCase):
@@ -79,6 +79,47 @@ class ConstrainedAngleOptimizerTests(unittest.TestCase):
         )
         self.assertEqual(len(result["torque_by_position_Nm"]), 2)
         self.assertEqual(len(result["force_by_position_N"]), 2)
+
+    def test_penalized_ripple_and_force_gradient_matches_finite_difference(self):
+        rng = np.random.default_rng(8128)
+        forms = []
+        for scale in (1.0, 0.92):
+            q_t = np.diag([2.0, 0.6, 1.8, 0.5]) * scale
+            q_t += 0.02 * (lambda a: a + a.T)(rng.normal(size=(4, 4)))
+            qx = 0.03 * rng.normal(size=(4, 4))
+            qx = 0.5 * (qx + qx.T)
+            qy = 0.03 * rng.normal(size=(4, 4))
+            qy = 0.5 * (qy + qy.T)
+            forms.append({
+                "torque_matrix": q_t,
+                "force_x_matrix": qx,
+                "force_y_matrix": qy,
+            })
+        angles = np.array([0.43, -0.61])
+        remanence = np.array([1.1, 0.85])
+        kwargs = dict(
+            ripple_limit=0.001,
+            force_limit=0.001,
+            torque_scale=2.0,
+            ripple_penalty=3.0,
+            force_penalty=4.0,
+        )
+        current = _evaluate(angles, remanence, forms, **kwargs)
+        self.assertGreater(current["torque_ripple_coefficient"], kwargs["ripple_limit"])
+        self.assertGreater(current["maximum_radial_force_N"], kwargs["force_limit"])
+        numerical = np.zeros_like(angles)
+        step = 1e-6
+        for index in range(len(angles)):
+            plus = angles.copy()
+            minus = angles.copy()
+            plus[index] += step
+            minus[index] -= step
+            fp = _evaluate(plus, remanence, forms, **kwargs)["objective"]
+            fm = _evaluate(minus, remanence, forms, **kwargs)["objective"]
+            numerical[index] = (fp - fm) / (2 * step)
+        np.testing.assert_allclose(
+            current["gradient"], numerical, rtol=2e-4, atol=2e-4
+        )
 
     def test_invalid_form_dimension_is_rejected(self):
         bad = [{
