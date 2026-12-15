@@ -12,6 +12,7 @@ from typing import Iterable
 import numpy as np
 
 from .polar_field_2d import build_polar_material_map, solve_polar_vector_potential
+from .linear_response_quadratic import build_maxwell_stress_quadratic_forms
 
 
 _LINEAR_FIELDS = (
@@ -152,6 +153,53 @@ def compose_response_fields(
     result["remanence_t"] = br.copy()
     result["composition_method"] = "linear_unit_response_superposition"
     return result
+
+
+def build_airgap_quadratic_forms(
+    response_basis: dict,
+    airgap_radius_m: float,
+    axial_length_m: float,
+) -> dict:
+    """Extract unit-response fields on an air-gap circle and build stress forms."""
+    radius = _finite_positive("airgap_radius_m", airgap_radius_m)
+    length = _finite_positive("axial_length_m", axial_length_m)
+    basis = response_basis["basis"]
+    if not basis:
+        raise ValueError("response basis cannot be empty")
+    first = basis[0]["solution"]
+    r = np.asarray(first["r_centers_m"], dtype=float)
+    theta = np.asarray(first["theta_centers_rad"], dtype=float)
+    if radius < r[0] or radius > r[-1]:
+        raise ValueError("air-gap radius must lie between radial cell centres")
+    br_rows = []
+    bt_rows = []
+    for item in basis:
+        solution = item["solution"]
+        mu = np.asarray(solution["mu_r"], dtype=float)
+        brm = np.asarray(solution["remanence_radial_t"], dtype=float)
+        btm = np.asarray(solution["remanence_tangential_t"], dtype=float)
+        upper = min(int(np.searchsorted(r, radius, side="right")), len(r) - 1)
+        lower = max(0, upper - 1)
+        for index in {lower, upper}:
+            if not np.allclose(mu[index], 1.0, rtol=0, atol=1e-10):
+                raise ValueError("quadratic stress contour must lie in air")
+            if np.any(np.abs(brm[index]) > 1e-12) or np.any(np.abs(btm[index]) > 1e-12):
+                raise ValueError("quadratic stress contour must be outside PM remanence")
+        br_rows.append([
+            np.interp(radius, r, solution["B_r_T"][:, j])
+            for j in range(len(theta))
+        ])
+        bt_rows.append([
+            np.interp(radius, r, solution["B_theta_T"][:, j])
+            for j in range(len(theta))
+        ])
+    forms = build_maxwell_stress_quadratic_forms(
+        np.asarray(br_rows), np.asarray(bt_rows), theta, radius, length
+    )
+    forms["response_basis_count"] = len(basis)
+    forms["magnet_count"] = int(response_basis["magnet_count"])
+    forms["method"] = "physical_unit_response_airgap_quadratic_maxwell_stress"
+    return forms
 
 
 def verify_response_superposition(
