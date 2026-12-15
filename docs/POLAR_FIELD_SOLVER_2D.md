@@ -60,6 +60,20 @@ T_z=\frac{Lr^2}{\mu_0}\int_0^{2\pi}B_rB_\theta\,d\theta.
 
 The API rejects a contour whose adjacent cells are not air or contain remanence. This is a Maxwell-stress contour calculation, not a complete torque-versus-rotor-position or pull-out-torque model.
 
+The same air-gap field can provide the net radial force resultant:
+
+\[
+F_x=\frac{Lr}{\mu_0}\int_0^{2\pi}
+\left[\frac{1}{2}\cos\theta(B_r^2-B_\theta^2)-\sin\theta B_rB_\theta\right]d\theta
+\]
+
+\[
+F_y=\frac{Lr}{\mu_0}\int_0^{2\pi}
+\left[\frac{1}{2}\sin\theta(B_r^2-B_\theta^2)+\cos\theta B_rB_\theta\right]d\theta.
+\]
+
+The implementation is `maxwell_stress_force`. A rotational-covariance test checks that the integrated force vector rotates with the source pattern. This is a 2D radial resultant; axial force, bearing reactions, structural stress and rotor deformation remain outside the model.
+
 ## Tests
 
 1. Exact manufactured solution for a uniformly azimuthally magnetized annulus.
