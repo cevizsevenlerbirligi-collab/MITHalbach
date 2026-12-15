@@ -45,7 +45,7 @@ This follows from the 2D magnetostatic vector-potential formulation and the line
 - Periodic angular boundary.
 - Regularity at the origin.
 - \(A_z=0\) at the outer radius; the outermost radial cell must be remanence-free.
-- Harmonic face averaging of \(1/\mu_r\) to preserve normal-flux continuity across material interfaces.
+- Harmonic face averaging of reluctivity \(\nu=1/\mu_r\) across equal-width cells. At a material jump, \(\nu_f=2/(\mu_{r,L}+\mu_{r,R})\), preserving the correct series reluctance in the face-normal direction.
 - Jacobi-preconditioned conjugate gradients for the symmetric positive-definite finite-volume system.
 - Explicit relative-residual convergence gate.
 - Independent per-sector magnetization angle. For a global Cartesian direction \(\alpha_j\), the local components are \(B_{{\rm rem},r}=B_r\cos(\alpha_j-\theta)\) and \(B_{{\rm rem},\theta}=B_r\sin(\alpha_j-\theta)\).
@@ -81,7 +81,8 @@ The implementation is `maxwell_stress_force`. A rotational-covariance test check
 3. Individual-magnet angle rotation covariance.
 4. Sector overlap and outer-boundary checks.
 5. Maxwell-stress contour material checks.
-6. Invalid material/tolerance inputs.
+6. Harmonic reluctivity face averaging across high-contrast material interfaces.
+7. Invalid material/tolerance inputs.
 
 The annular test is a mathematical manufactured solution, not a physical magnetic-gear benchmark. CI success proves software/test execution only.
 
