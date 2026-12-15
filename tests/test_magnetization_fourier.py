@@ -5,6 +5,7 @@ from mithalbach.magnetization_fourier import (
     MagnetizationSegment,
     compute_magnetization_fourier_coefficients,
     ring_magnets_to_segments,
+    rotate_magnetization_segments,
 )
 
 
@@ -72,6 +73,27 @@ class MagnetizationFourierTests(unittest.TestCase):
         self.assertAlmostEqual(total_coverage, expected)
         result = compute_magnetization_fourier_coefficients(segments, [1, 3, 5])
         self.assertEqual(result["segment_count"], 5)
+
+    def test_rotor_rotation_updates_global_vector_and_wraps(self):
+        segment = MagnetizationSegment(5.5, 6.0, 1.2, 100.0, "M0")
+        rotated = rotate_magnetization_segments([segment], 0.5, "global_vector_fixed")
+        self.assertEqual(len(rotated), 2)
+        self.assertAlmostEqual(rotated[0].start_angle_rad, 0.0)
+        self.assertAlmostEqual(rotated[0].end_angle_rad, 0.21681469282041377)
+        self.assertAlmostEqual(rotated[1].start_angle_rad, 6.0)
+        self.assertAlmostEqual(rotated[1].end_angle_rad, 2 * math.pi)
+        for item in rotated:
+            self.assertAlmostEqual(item.orientation_angle_rad, 1.7)
+            self.assertEqual(item.segment_id, "M0")
+
+    def test_rotor_local_magnetization_angle_stays_local(self):
+        segment = MagnetizationSegment(0.2, 0.8, math.pi / 3, 100.0, "M1")
+        rotated = rotate_magnetization_segments(
+            [segment], math.pi / 4, "local_components_constant"
+        )
+        self.assertEqual(len(rotated), 1)
+        self.assertAlmostEqual(rotated[0].start_angle_rad, 0.2 + math.pi / 4)
+        self.assertAlmostEqual(rotated[0].orientation_angle_rad, math.pi / 3)
 
     def test_overlapping_segments_and_axial_magnetization_are_rejected(self):
         overlap = [
