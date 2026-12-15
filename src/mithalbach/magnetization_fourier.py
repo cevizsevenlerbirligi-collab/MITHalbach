@@ -37,12 +37,17 @@ class MagnetizationSegment:
     def __post_init__(self):
         start = _finite("start_angle_rad", self.start_angle_rad)
         end = _finite("end_angle_rad", self.end_angle_rad)
-        _finite("orientation_angle_rad", self.orientation_angle_rad)
+        orientation = _finite("orientation_angle_rad", self.orientation_angle_rad)
         magnitude = _finite("magnetization_magnitude_Am", self.magnetization_magnitude_Am)
         if start < 0 or end > TAU or end <= start:
             raise ValueError("segment angles must satisfy 0 <= start < end <= 2*pi")
         if magnitude < 0:
             raise ValueError("magnetization magnitude must be non-negative")
+        object.__setattr__(self, "start_angle_rad", start)
+        object.__setattr__(self, "end_angle_rad", end)
+        object.__setattr__(self, "orientation_angle_rad", orientation)
+        object.__setattr__(self, "magnetization_magnitude_Am", magnitude)
+        object.__setattr__(self, "segment_id", str(self.segment_id))
 
 
 def _integral_cos(order, start, end):
@@ -190,6 +195,8 @@ def compute_magnetization_fourier_coefficients(
         raise ValueError("segments must be a non-empty list or tuple")
     if frame not in ("global_vector_fixed", "local_components_constant"):
         raise ValueError("unsupported frame convention")
+    if any(not isinstance(item, MagnetizationSegment) for item in segments):
+        raise TypeError("segments must contain MagnetizationSegment instances")
     if any(not isinstance(item, MagnetizationSegment) for item in segments):
         raise TypeError("segments must contain MagnetizationSegment instances")
     ordered = sorted(segments, key=lambda item: item.start_angle_rad)
