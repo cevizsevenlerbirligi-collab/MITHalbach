@@ -3,7 +3,9 @@ import unittest
 
 import numpy as np
 
+from mithalbach.linear_response_quadratic import MU0, angles_to_coefficients
 from mithalbach.linear_response_basis import (
+    build_airgap_quadratic_forms,
     compose_response_fields,
     generate_magnet_response_basis,
     verify_response_superposition,
@@ -76,6 +78,50 @@ class LinearResponseBasisTests(unittest.TestCase):
         )
         self.assertFalse(np.allclose(first["A_z_Wb_per_m"], second["A_z_Wb_per_m"]))
         self.assertTrue(np.all(np.isfinite(first["B_magnitude_T"])))
+
+    def test_physical_basis_quadratic_torque_and_forces_match_direct_stress(self):
+        basis = generate_magnet_response_basis(
+            self.r_max, self.nr, self.nt, self.magnets
+        )
+        radius = 0.05
+        length = 0.02
+        forms = build_airgap_quadratic_forms(basis, radius, length)
+        remanence = np.array([1.21, 1.21])
+        angles = np.array([0.73, -1.14])
+        coefficients = angles_to_coefficients(angles, remanence)
+        composed = compose_response_fields(basis, remanence, angles)
+        r = np.asarray(basis["basis"][0]["solution"]["r_centers_m"])
+        theta = np.asarray(basis["basis"][0]["solution"]["theta_centers_rad"])
+        br = np.array([
+            np.interp(radius, r, composed["B_r_T"][:, j])
+            for j in range(len(theta))
+        ])
+        bt = np.array([
+            np.interp(radius, r, composed["B_theta_T"][:, j])
+            for j in range(len(theta))
+        ])
+        dtheta = 2 * math.pi / len(theta)
+        direct_torque = length * radius**2 / MU0 * np.sum(br * bt) * dtheta
+        direct_fx = length * radius / MU0 * np.sum(
+            0.5 * np.cos(theta) * (br**2 - bt**2)
+            - np.sin(theta) * br * bt
+        ) * dtheta
+        direct_fy = length * radius / MU0 * np.sum(
+            0.5 * np.sin(theta) * (br**2 - bt**2)
+            + np.cos(theta) * br * bt
+        ) * dtheta
+        self.assertAlmostEqual(
+            coefficients @ forms["torque_matrix"] @ coefficients,
+            direct_torque, places=8,
+        )
+        self.assertAlmostEqual(
+            coefficients @ forms["force_x_matrix"] @ coefficients,
+            direct_fx, places=8,
+        )
+        self.assertAlmostEqual(
+            coefficients @ forms["force_y_matrix"] @ coefficients,
+            direct_fy, places=8,
+        )
 
     def test_invalid_angle_vector_is_rejected(self):
         basis = generate_magnet_response_basis(
