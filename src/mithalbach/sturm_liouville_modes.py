@@ -53,6 +53,7 @@ def solve_periodic_sturm_liouville_modes(
     if float(np.min(eigenvalues_squared)) < -1e-10 * scale:
         raise ArithmeticError("periodic Sturm-Liouville operator has negative eigenvalues")
     eigenvalues_squared = np.maximum(eigenvalues_squared, 0.0)
+    eigenvalues_squared[eigenvalues_squared < 1e-12 * scale] = 0.0
     eigenfunctions = inv_sqrt_weight[:, None] * orthonormal_vectors
 
     if number_of_modes is not None:
