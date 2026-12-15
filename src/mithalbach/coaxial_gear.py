@@ -5,10 +5,11 @@ Those coefficients must come from a field model or a validated FEM result.
 """
 from dataclasses import dataclass
 from math import copysign, isfinite, pi, sin
-from typing import Sequence
 
 
 def _finite(name, value):
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not boolean")
     try:
         result = float(value)
     except (TypeError, ValueError):
