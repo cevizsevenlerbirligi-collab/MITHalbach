@@ -50,6 +50,16 @@ class CoaxialGearKinematicsTests(unittest.TestCase):
         self.assertAlmostEqual(result.power_balance_residual_w, 0.0, places=12)
         self.assertLess(result.output_torque_signed_nm, 0.0)
 
+    def test_2024_fundamental_torque_ratio_matches_ideal_topology(self):
+        topology = CoaxialGearTopology(4, 10)
+        inner_fundamental_nm = 381.89
+        outer_fundamental_nm = 952.95
+        source_ratio = inner_fundamental_nm / outer_fundamental_nm
+        self.assertLess(
+            abs(source_ratio - topology.ideal_inner_over_outer_torque_ratio),
+            0.001,
+        )
+
     def test_invalid_operating_points_are_rejected(self):
         topology = CoaxialGearTopology(3, 14)
         with self.assertRaises(ValueError):
