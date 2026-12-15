@@ -1,0 +1,136 @@
+import math
+import unittest
+
+import numpy as np
+
+from mithalbach.polar_field_2d import (
+    build_polar_material_map,
+    maxwell_stress_torque,
+    solve_polar_vector_potential,
+)
+
+
+class PolarVectorPotentialTests(unittest.TestCase):
+    def test_exact_axisymmetric_tangential_remanence_ring(self):
+        # Manufactured exact solution: a uniformly azimuthally magnetized
+        # annulus has Btheta=Br0 inside the annulus and zero field outside.
+        nr, nt = 128, 32
+        rmax = 0.128
+        dr = rmax / nr
+        r = (np.arange(nr) + 0.5) * dr
+        a, b, br0 = 0.032, 0.064, 0.2
+        mu = np.ones((nr, nt))
+        brm = np.zeros_like(mu)
+        btm = np.zeros_like(mu)
+        btm[(r >= a) & (r < b), :] = br0
+
+        result = solve_polar_vector_potential(mu, brm, btm, rmax)
+        exact_az = br0 * (b - np.clip(r, a, b))
+        np.testing.assert_allclose(
+            result["A_z_Wb_per_m"][:, 0], exact_az, rtol=2e-8, atol=2e-10
+        )
+        np.testing.assert_allclose(
+            result["A_z_Wb_per_m"], np.repeat(exact_az[:, None], nt, axis=1),
+            rtol=2e-8, atol=2e-10
+        )
+        self.assertLess(result["relative_residual"], 1e-9)
+        self.assertTrue(result["converged"])
+
+    def test_zero_remanence_gives_zero_potential_and_field(self):
+        shape = (24, 32)
+        result = solve_polar_vector_potential(
+            np.ones(shape), np.zeros(shape), np.zeros(shape), 0.12
+        )
+        self.assertEqual(result["iterations"], 0)
+        self.assertEqual(float(np.max(np.abs(result["A_z_Wb_per_m"]))), 0.0)
+        self.assertEqual(float(np.max(result["B_magnitude_T"])), 0.0)
+
+    def test_individual_magnet_angle_and_rotation_covariance(self):
+        nr, nt, rmax = 64, 128, 0.08
+        delta = 2 * math.pi * 8 / nt
+        sector = {
+            "r_inner_m": 0.02,
+            "r_outer_m": 0.04,
+            "theta_center_rad": 0.0,
+            "angular_width_rad": math.pi / 3,
+            "mu_r": 1.05,
+            "remanence_t": 0.8,
+            "magnetization_angle_rad": 0.37,
+        }
+        base = build_polar_material_map(rmax, nr, nt, [sector])
+        rotated_sector = dict(sector)
+        rotated_sector["theta_center_rad"] += delta
+        rotated_sector["magnetization_angle_rad"] += delta
+        rotated = build_polar_material_map(rmax, nr, nt, [rotated_sector])
+
+        base_solution = solve_polar_vector_potential(
+            base["mu_r"], base["remanence_radial_t"],
+            base["remanence_tangential_t"], rmax,
+        )
+        rotated_solution = solve_polar_vector_potential(
+            rotated["mu_r"], rotated["remanence_radial_t"],
+            rotated["remanence_tangential_t"], rmax,
+        )
+        np.testing.assert_allclose(
+            rotated_solution["A_z_Wb_per_m"],
+            np.roll(base_solution["A_z_Wb_per_m"], 8, axis=1),
+            rtol=2e-7, atol=2e-10,
+        )
+        np.testing.assert_allclose(
+            rotated_solution["B_r_T"],
+            np.roll(base_solution["B_r_T"], 8, axis=1),
+            rtol=2e-6, atol=2e-8,
+        )
+        np.testing.assert_allclose(
+            rotated_solution["B_theta_T"],
+            np.roll(base_solution["B_theta_T"], 8, axis=1),
+            rtol=2e-6, atol=2e-8,
+        )
+
+    def test_sector_builder_rejects_overlap_and_bad_outer_boundary(self):
+        base = {
+            "r_inner_m": 0.02, "r_outer_m": 0.04,
+            "theta_center_rad": 0.0, "angular_width_rad": math.pi,
+            "mu_r": 1.0, "remanence_t": 0.5,
+            "magnetization_angle_rad": 0.0,
+        }
+        with self.assertRaises(ValueError):
+            build_polar_material_map(0.08, 32, 64, [base, dict(base)])
+        invalid = dict(base)
+        invalid["r_outer_m"] = 0.08
+        with self.assertRaises(ValueError):
+            build_polar_material_map(0.08, 32, 64, [invalid])
+
+    def test_maxwell_stress_torque_requires_airgap_contour(self):
+        nr, nt, rmax = 64, 64, 0.08
+        sector = {
+            "r_inner_m": 0.02, "r_outer_m": 0.04,
+            "theta_center_rad": 0.0, "angular_width_rad": math.pi / 2,
+            "mu_r": 1.05, "remanence_t": 0.8,
+            "magnetization_angle_rad": 0.0,
+        }
+        material = build_polar_material_map(rmax, nr, nt, [sector])
+        solution = solve_polar_vector_potential(
+            material["mu_r"], material["remanence_radial_t"],
+            material["remanence_tangential_t"], rmax,
+        )
+        result = maxwell_stress_torque(solution, 0.05, 0.02)
+        self.assertTrue(math.isfinite(result["torque_z_Nm"]))
+        with self.assertRaises(ValueError):
+            maxwell_stress_torque(solution, 0.03, 0.02)
+
+    def test_invalid_material_inputs_are_rejected(self):
+        shape = (16, 16)
+        with self.assertRaises(ValueError):
+            solve_polar_vector_potential(
+                np.zeros(shape), np.zeros(shape), np.zeros(shape), 0.1
+            )
+        with self.assertRaises(ValueError):
+            solve_polar_vector_potential(
+                np.ones(shape), np.zeros(shape), np.zeros(shape), 0.1,
+                relative_tolerance=1.0,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
