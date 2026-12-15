@@ -45,8 +45,14 @@ class RadialModeSolutionTests(unittest.TestCase):
                     ypp = np.zeros_like(r) if key == "homogeneous_regular" else -1/r**2
                 else:
                     ypp = lam * (lam - 1) * y / r**2 if key == "homogeneous_regular" else lam * (lam + 1) * y / r**2
-                residual = ypp + yp/r - lam**2*y/r**2
-                self.assertLess(float(np.max(np.abs(residual))), 1e-8)
+                term_a = ypp
+                term_b = yp / r
+                term_c = lam**2 * y / r**2
+                residual = term_a + term_b - term_c
+                scale = np.maximum(
+                    1.0, np.abs(term_a) + np.abs(term_b) + np.abs(term_c)
+                )
+                self.assertLess(float(np.max(np.abs(residual) / scale)), 1e-13)
 
     def test_invalid_inputs_are_rejected(self):
         with self.assertRaises(ValueError):
