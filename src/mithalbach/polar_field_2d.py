@@ -131,6 +131,58 @@ def _harmonic_face_reluctivity(mu_left: np.ndarray, mu_right: np.ndarray) -> np.
     return 2.0 / (mu_left + mu_right)
 
 
+def prepare_polar_operator(mu_r: np.ndarray, r_max_m: float) -> dict:
+    """Precompute the fixed linear material operator for repeated remanence RHS solves."""
+    mu = np.asarray(mu_r, dtype=float)
+    if mu.ndim != 2 or min(mu.shape) < 1:
+        raise ValueError("mu_r must be a non-empty 2D array")
+    if not np.all(np.isfinite(mu)) or np.any(mu <= 0):
+        raise ValueError("mu_r must contain positive finite values")
+    nr, nt = mu.shape
+    if nr < 8 or nt < 16 or nt % 2:
+        raise ValueError("grid requires radial_cells >= 8 and even angular_cells >= 16")
+    r_max = _finite_scalar("r_max_m", r_max_m)
+    if r_max <= 0:
+        raise ValueError("r_max_m must be positive")
+
+    dr = r_max / nr
+    dtheta = TAU / nt
+    r_faces = np.arange(nr + 1, dtype=float) * dr
+    r = (np.arange(nr, dtype=float) + 0.5) * dr
+    theta = (np.arange(nt, dtype=float) + 0.5) * dtheta
+    reluctivity_radial_faces = np.empty((nr + 1, nt), dtype=float)
+    reluctivity_radial_faces[0] = 1.0 / mu[0]
+    reluctivity_radial_faces[-1] = 1.0 / mu[-1]
+    reluctivity_radial_faces[1:-1] = _harmonic_face_reluctivity(mu[:-1], mu[1:])
+    a_radial = r_faces[:, None] * reluctivity_radial_faces
+    reluctivity_angular_faces = _harmonic_face_reluctivity(
+        mu, np.roll(mu, -1, axis=1)
+    )
+    a_angular = reluctivity_angular_faces / r[:, None]
+    c_radial = a_radial[1:-1] / (dr * dr)
+    c_outer = 2.0 * a_radial[-1] / (dr * dr)
+    c_angular = a_angular / (dtheta * dtheta)
+    diagonal = np.zeros((nr, nt), dtype=float)
+    diagonal[:-1] += c_radial
+    diagonal[1:] += c_radial
+    diagonal[-1] += c_outer
+    diagonal += c_angular + np.roll(c_angular, 1, axis=1)
+    if not np.all(np.isfinite(diagonal)) or np.any(diagonal <= 0):
+        raise ArithmeticError("invalid finite-volume diagonal; inspect grid/material inputs")
+
+    result = {
+        "mu_r": mu.copy(), "r_max_m": r_max, "dr_m": dr,
+        "dtheta_rad": dtheta, "r_faces_m": r_faces,
+        "r_centers_m": r, "theta_centers_rad": theta,
+        "c_radial": c_radial, "c_outer": c_outer,
+        "c_angular": c_angular, "diagonal": diagonal,
+    }
+    for value in result.values():
+        if isinstance(value, np.ndarray):
+            value.setflags(write=False)
+    return result
+
+
 def solve_polar_vector_potential(
     mu_r: np.ndarray,
     remanence_radial_t: np.ndarray,
@@ -139,6 +191,7 @@ def solve_polar_vector_potential(
     *,
     relative_tolerance: float = 1e-9,
     max_iterations: int = 10000,
+    prepared_operator: dict | None = None,
 ) -> dict:
     """Solve Az on a polar cell-centred grid using Jacobi-preconditioned CG.
 
@@ -171,27 +224,18 @@ def solve_polar_vector_potential(
     if np.any(np.abs(brm[-1]) > 1e-14) or np.any(np.abs(btm[-1]) > 1e-14):
         raise ValueError("outermost radial cell must be remanence-free")
 
-    dr = r_max / nr
-    dtheta = TAU / nt
-    r_faces = np.arange(nr + 1, dtype=float) * dr
-    r = (np.arange(nr, dtype=float) + 0.5) * dr
-    theta = (np.arange(nt, dtype=float) + 0.5) * dtheta
-
-    # The PDE coefficient is reluctivity nu=1/mu_r. Harmonic averaging
-    # of nu across equal-width cells is equivalent to arithmetic averaging
-    # of mu_r at the face: nu_face = 2/(mu_left + mu_right).
-    reluctivity_radial_faces = np.empty((nr + 1, nt), dtype=float)
-    reluctivity_radial_faces[0] = 1.0 / mu[0]
-    reluctivity_radial_faces[-1] = 1.0 / mu[-1]
-    reluctivity_radial_faces[1:-1] = _harmonic_face_reluctivity(
-        mu[:-1], mu[1:]
-    )
-    a_radial = r_faces[:, None] * reluctivity_radial_faces
-
-    reluctivity_angular_faces = _harmonic_face_reluctivity(
-        mu, np.roll(mu, -1, axis=1)
-    )
-    a_angular = reluctivity_angular_faces / r[:, None]
+    operator = prepare_polar_operator(mu, r_max) if prepared_operator is None else prepared_operator
+    if (
+        operator.get("r_max_m") != r_max
+        or operator.get("mu_r") is None
+        or not np.array_equal(operator["mu_r"], mu)
+    ):
+        raise ValueError("prepared_operator must match this permeability map and r_max_m")
+    dr = float(operator["dr_m"])
+    dtheta = float(operator["dtheta_rad"])
+    r_faces = operator["r_faces_m"]
+    r = operator["r_centers_m"]
+    theta = operator["theta_centers_rad"]
 
     # q is the remanence source flux in the conservative PDE div(a grad A)=div(q).
     q_radial_faces = np.zeros((nr + 1, nt), dtype=float)
@@ -208,17 +252,10 @@ def solve_polar_vector_potential(
     )
     rhs = -divergence_q
 
-    c_radial = a_radial[1:-1] / (dr * dr)
-    c_outer = 2.0 * a_radial[-1] / (dr * dr)
-    c_angular = a_angular / (dtheta * dtheta)
-
-    diagonal = np.zeros((nr, nt), dtype=float)
-    diagonal[:-1] += c_radial
-    diagonal[1:] += c_radial
-    diagonal[-1] += c_outer
-    diagonal += c_angular + np.roll(c_angular, 1, axis=1)
-    if not np.all(np.isfinite(diagonal)) or np.any(diagonal <= 0):
-        raise ArithmeticError("invalid finite-volume diagonal; inspect grid/material inputs")
+    c_radial = operator["c_radial"]
+    c_outer = operator["c_outer"]
+    c_angular = operator["c_angular"]
+    diagonal = operator["diagonal"]
 
     def apply_operator(value: np.ndarray) -> np.ndarray:
         result = np.zeros_like(value)
