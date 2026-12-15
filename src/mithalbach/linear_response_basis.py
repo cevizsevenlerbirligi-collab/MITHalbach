@@ -76,8 +76,12 @@ def generate_magnet_response_basis(
     sectors = _validate_magnets(magnets)
     if isinstance(max_basis_memory_bytes, bool) or not isinstance(max_basis_memory_bytes, int) or max_basis_memory_bytes < 1:
         raise ValueError("max_basis_memory_bytes must be a positive integer")
-    if radial_cells < 8 or angular_cells < 16 or angular_cells % 2:
-        raise ValueError("grid requires radial_cells >= 8 and even angular_cells >= 16")
+    if (
+        isinstance(radial_cells, bool) or not isinstance(radial_cells, int) or radial_cells < 8
+        or isinstance(angular_cells, bool) or not isinstance(angular_cells, int)
+        or angular_cells < 16 or angular_cells % 2
+    ):
+        raise ValueError("grid requires integer radial_cells >= 8 and even integer angular_cells >= 16")
     estimated_bytes = 2 * len(sectors) * len(_LINEAR_FIELDS) * radial_cells * angular_cells * 8
     if estimated_bytes > max_basis_memory_bytes:
         raise MemoryError(
@@ -157,6 +161,39 @@ def generate_magnet_response_basis(
     }
 
 
+def _validate_response_basis(response_basis: dict) -> tuple[int, tuple[int, int]]:
+    if not isinstance(response_basis, dict):
+        raise ValueError("response_basis must be a dictionary")
+    count = response_basis.get("magnet_count")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 1:
+        raise ValueError("response_basis magnet_count must be a positive integer")
+    basis = response_basis.get("basis")
+    if not isinstance(basis, list) or len(basis) != 2 * count:
+        raise ValueError("response basis must contain exactly two fields per magnet")
+    expected = [(i, axis) for i in range(count) for axis in ("x", "y")]
+    if any(not isinstance(item, dict) for item in basis):
+        raise ValueError("response basis entries must be dictionaries")
+    actual = [(item.get("magnet_index"), item.get("axis")) for item in basis]
+    if actual != expected:
+        raise ValueError("response basis entries must be ordered x/y for each magnet")
+    shape = None
+    for item in basis:
+        fields = item.get("fields")
+        if not isinstance(fields, dict) or any(key not in fields for key in _LINEAR_FIELDS):
+            raise ValueError("each response entry must contain every linear field")
+        for key in _LINEAR_FIELDS:
+            values = np.asarray(fields[key], dtype=float)
+            if values.ndim != 2 or not np.all(np.isfinite(values)):
+                raise ValueError(f"response field {key} must be a finite 2D array")
+            if shape is None:
+                shape = values.shape
+            elif values.shape != shape:
+                raise ValueError("all response fields must share one grid shape")
+    if shape is None:
+        raise ValueError("response basis contains no fields")
+    return count, shape
+
+
 def compose_response_fields(
     response_basis: dict,
     remanence_t: Iterable[float],
@@ -165,7 +202,7 @@ def compose_response_fields(
     """Compose A, B and H fields for arbitrary independent PM angles."""
     br = np.asarray(list(remanence_t), dtype=float)
     angles = np.asarray(list(magnetization_angles_rad), dtype=float)
-    count = int(response_basis["magnet_count"])
+    count, _ = _validate_response_basis(response_basis)
     if br.shape != (count,) or angles.shape != (count,):
         raise ValueError("remanence and angle vectors must match the basis magnet count")
     if not np.all(np.isfinite(br)) or np.any(br < 0):
@@ -174,8 +211,6 @@ def compose_response_fields(
         raise ValueError("magnetization angles must be finite")
 
     basis = response_basis["basis"]
-    if len(basis) != 2 * count:
-        raise ValueError("response basis must contain x/y fields for every magnet")
     result: dict[str, np.ndarray] = {}
     for field in _LINEAR_FIELDS:
         first = np.asarray(basis[0]["fields"][field], dtype=float)
@@ -256,6 +291,14 @@ def verify_response_superposition(
 ) -> dict:
     """Compare composed basis fields with an independently assembled direct solve."""
     sectors = _validate_magnets(magnets)
+    _validate_response_basis(response_basis)
+    grid = response_basis.get("grid", {})
+    if (
+        grid.get("r_max_m") != float(r_max_m)
+        or grid.get("radial_cells") != radial_cells
+        or grid.get("angular_cells") != angular_cells
+    ):
+        raise ValueError("response basis grid must match the direct-solve verification grid")
     br = np.asarray(list(remanence_t), dtype=float)
     angles = np.asarray(list(magnetization_angles_rad), dtype=float)
     if br.shape != (len(sectors),) or angles.shape != (len(sectors),):
