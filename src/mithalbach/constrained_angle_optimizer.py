@@ -199,11 +199,14 @@ def optimize_magnetization_angles(
 
     for iterations in range(1, max_iterations + 1):
         gradient = current["gradient"]
-        norm = float(np.linalg.norm(gradient))
+        projected_gradient = (
+            np.clip(angles + gradient, bounds[:, 0], bounds[:, 1]) - angles
+        )
+        norm = float(np.linalg.norm(projected_gradient))
         if norm <= values["gradient_tolerance"]:
             converged = True
             break
-        direction = gradient / norm
+        direction = projected_gradient / norm
         accepted = False
         trial_step = step
         for _ in range(30):
