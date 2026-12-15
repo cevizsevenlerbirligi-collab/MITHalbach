@@ -1,15 +1,15 @@
 """Fourier coefficients for piecewise magnetized 2D PM-ring segments.
 
 Two frame conventions are supported:
-- local_components_constant: M_r and M_theta are constant within each segment;
-  this matches the piecewise local-component assumption used by analytical
-  Halbach-array CMG formulations.
-- global_vector_fixed: each segment has one fixed global magnetization vector;
-  local radial/tangential projections vary across its angular span. This is the
-  closer 2D projection of the current 3D prism magnetization representation.
+- local_components_constant: orientation_angle_rad is measured from the local
+  radial direction; M_r and M_theta are constant within each segment. This
+  matches the piecewise local-component assumption used by analytical CMG models.
+- global_vector_fixed: orientation_angle_rad is the fixed global vector angle;
+  local radial/tangential projections vary across the segment. Convert a prism's
+  local angle to global angle by adding its center azimuth before calling.
 """
 from dataclasses import dataclass
-from math import cos, isfinite, pi, sin
+from math import atan, atan2, cos, hypot, isfinite, pi, sin, sqrt
 from typing import Sequence
 
 
@@ -61,8 +61,7 @@ def _global_fixed_segment_coefficients(segment, harmonic_order):
     """Integrate projections of one fixed global vector over one segment."""
     start = segment.start_angle_rad
     end = segment.end_angle_rad
-    center = 0.5 * (start + end)
-    global_angle = center + segment.orientation_angle_rad
+    global_angle = segment.orientation_angle_rad
     magnitude = segment.magnetization_magnitude_Am
     n = harmonic_order
 
@@ -114,6 +113,68 @@ def _local_component_segment_coefficients(segment, harmonic_order):
     }
 
 
+def ring_magnets_to_segments(magnets):
+    """Approximate generated 3D ring prisms as 2D angular PM segments.
+
+    The angular footprint is taken at each prism centre radius using the
+    tangent-plane width: half_span = atan(tangential_width/(2*radius)).
+    This is a centre-radius 2D projection, not an exact projection of all
+    rectangular-prism corners. The global magnetization vector is preserved.
+    """
+    if not isinstance(magnets, (list, tuple)) or not magnets:
+        raise ValueError("magnets must be a non-empty list or tuple")
+    segments = []
+    for index, magnet in enumerate(magnets):
+        try:
+            center = magnet["center_m"]
+            dimensions = magnet["dimensions_m"]
+            vector = magnet["magnetization_global_Am"]
+            x = _finite("center_x_m", center[0])
+            y = _finite("center_y_m", center[1])
+            radius = hypot(x, y)
+            tangential_width = _finite("tangential_width_m", dimensions[1])
+            mx = _finite("magnetization_x_Am", vector[0])
+            my = _finite("magnetization_y_Am", vector[1])
+            mz = _finite("magnetization_z_Am", vector[2])
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ValueError(
+                "magnet record must contain center_m, dimensions_m and magnetization_global_Am"
+            ) from exc
+        if radius <= 0 or tangential_width <= 0:
+            raise ValueError("magnet radius and tangential width must be positive")
+        if abs(mz) > 1e-9:
+            raise ValueError("2D Fourier projection does not support axial magnetization")
+        magnitude = sqrt(mx * mx + my * my)
+        if magnitude <= 0:
+            raise ValueError("magnetization vector magnitude must be positive")
+        center_angle = atan2(y, x) % TAU
+        global_angle = atan2(my, mx)
+        half_span = atan(tangential_width / (2 * radius))
+        start = center_angle - half_span
+        end = center_angle + half_span
+        segment_id = str(magnet.get("magnet_id", index))
+
+        if start < 0:
+            segments.append(MagnetizationSegment(
+                0.0, end, global_angle, magnitude, segment_id
+            ))
+            segments.append(MagnetizationSegment(
+                start + TAU, TAU, global_angle, magnitude, segment_id
+            ))
+        elif end > TAU:
+            segments.append(MagnetizationSegment(
+                start, TAU, global_angle, magnitude, segment_id
+            ))
+            segments.append(MagnetizationSegment(
+                0.0, end - TAU, global_angle, magnitude, segment_id
+            ))
+        else:
+            segments.append(MagnetizationSegment(
+                start, end, global_angle, magnitude, segment_id
+            ))
+    return sorted(segments, key=lambda item: item.start_angle_rad)
+
+
 def compute_magnetization_fourier_coefficients(
     segments: Sequence[MagnetizationSegment],
     harmonic_orders: Sequence[int],
@@ -122,8 +183,8 @@ def compute_magnetization_fourier_coefficients(
     """Return a_n, b_n, d_n, e_n for the requested spatial harmonics.
 
     Gaps between segments are treated as zero magnetization. Segments may not
-    overlap. Wrap-around segments must be split at 0/2*pi while preserving the
-    same global orientation in global_vector_fixed mode.
+    overlap. Wrap-around segments must be split at 0/2*pi. In global_vector_fixed mode,
+    use the same global orientation_angle_rad for both pieces.
     """
     if not isinstance(segments, (list, tuple)) or not segments:
         raise ValueError("segments must be a non-empty list or tuple")
