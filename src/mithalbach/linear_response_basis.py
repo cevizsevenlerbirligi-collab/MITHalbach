@@ -240,13 +240,16 @@ def build_airgap_quadratic_forms(
     """Extract unit-response fields on an air-gap circle and build stress forms."""
     radius = _finite_positive("airgap_radius_m", airgap_radius_m)
     length = _finite_positive("axial_length_m", axial_length_m)
+    _, field_shape = _validate_response_basis(response_basis)
     basis = response_basis["basis"]
-    if not basis:
-        raise ValueError("response basis cannot be empty")
     r = np.asarray(response_basis["r_centers_m"], dtype=float)
     theta = np.asarray(response_basis["theta_centers_rad"], dtype=float)
     mu = np.asarray(response_basis["mu_r"], dtype=float)
     pm_mask = np.asarray(response_basis["pm_mask"], dtype=bool)
+    if mu.shape != field_shape or pm_mask.shape != field_shape:
+        raise ValueError("response-basis material maps must match field grid")
+    if r.shape != (field_shape[0],) or theta.shape != (field_shape[1],):
+        raise ValueError("response-basis coordinate arrays must match field grid")
     if radius < r[0] or radius > r[-1]:
         raise ValueError("air-gap radius must lie between radial cell centres")
     br_rows = []
@@ -305,6 +308,29 @@ def verify_response_superposition(
         raise ValueError("remanence and angle vectors must match magnet count")
     if response_basis["magnet_count"] != len(sectors):
         raise ValueError("response basis and magnet geometry count differ")
+    base_sectors = []
+    pm_sectors = []
+    for sector in sectors:
+        base_item = dict(sector)
+        base_item["remanence_t"] = 0.0
+        base_sectors.append(base_item)
+        pm_item = dict(sector)
+        pm_item["remanence_t"] = 1.0
+        pm_sectors.append(pm_item)
+    base_material = build_polar_material_map(
+        r_max_m, radial_cells, angular_cells, base_sectors
+    )
+    pm_material = build_polar_material_map(
+        r_max_m, radial_cells, angular_cells, pm_sectors
+    )
+    expected_pm_mask = np.hypot(
+        pm_material["remanence_radial_t"],
+        pm_material["remanence_tangential_t"],
+    ) > 0
+    if not np.array_equal(base_material["mu_r"], response_basis["mu_r"]):
+        raise ValueError("response basis material map does not match supplied magnet geometry")
+    if not np.array_equal(expected_pm_mask, response_basis["pm_mask"]):
+        raise ValueError("response basis PM mask does not match supplied magnet geometry")
 
     direct_sectors = []
     for index, sector in enumerate(sectors):
