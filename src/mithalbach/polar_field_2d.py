@@ -188,9 +188,11 @@ def solve_polar_vector_potential(
     a_angular = 1.0 / (mu_angular_faces * r[:, None])
 
     # q is the remanence source flux in the conservative PDE div(a grad A)=div(q).
-    q_radial_cell = -r[:, None] * btm / mu
     q_radial_faces = np.zeros((nr + 1, nt), dtype=float)
-    q_radial_faces[1:-1] = 0.5 * (q_radial_cell[:-1] + q_radial_cell[1:])
+    q_radial_faces[1:-1] = (
+        -r_faces[1:-1, None]
+        * 0.5 * (btm[:-1] / mu[:-1] + btm[1:] / mu[1:])
+    )
     q_angular_cell = brm / mu
     q_angular_faces = 0.5 * (q_angular_cell + np.roll(q_angular_cell, -1, axis=1))
 
