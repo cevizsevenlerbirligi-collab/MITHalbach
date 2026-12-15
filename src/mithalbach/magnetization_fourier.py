@@ -190,6 +190,8 @@ def compute_magnetization_fourier_coefficients(
         raise ValueError("segments must be a non-empty list or tuple")
     if frame not in ("global_vector_fixed", "local_components_constant"):
         raise ValueError("unsupported frame convention")
+    if any(not isinstance(item, MagnetizationSegment) for item in segments):
+        raise TypeError("segments must contain MagnetizationSegment instances")
     ordered = sorted(segments, key=lambda item: item.start_angle_rad)
     for previous, current in zip(ordered, ordered[1:]):
         if current.start_angle_rad < previous.end_angle_rad - 1e-12:
@@ -207,8 +209,6 @@ def compute_magnetization_fourier_coefficients(
     for n in orders:
         total = {"a_n_Am": 0.0, "b_n_Am": 0.0, "d_n_Am": 0.0, "e_n_Am": 0.0}
         for segment in ordered:
-            if not isinstance(segment, MagnetizationSegment):
-                raise TypeError("segments must contain MagnetizationSegment instances")
             if frame == "global_vector_fixed":
                 contribution = _global_fixed_segment_coefficients(segment, n)
             else:
