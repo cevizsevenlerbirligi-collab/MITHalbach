@@ -20,6 +20,16 @@ class CoaxialGearKinematicsTests(unittest.TestCase):
         topology = CoaxialGearTopology(4, 2, 6)
         self.assertAlmostEqual(topology.output_over_input_speed_ratio("inner"), -2.0)
 
+    def test_existing_candidate_speed_increase_conventions(self):
+        candidates = [
+            (CoaxialGearTopology(3, 14, 17), -14 / 3),
+            (CoaxialGearTopology(4, 23, 27), -23 / 4),
+        ]
+        for topology, expected in candidates:
+            self.assertAlmostEqual(
+                topology.output_over_input_speed_ratio("outer"), expected
+            )
+
     def test_modulator_count_must_match_pole_pairs(self):
         with self.assertRaises(ValueError):
             CoaxialGearTopology(4, 10, 13)
