@@ -120,6 +120,44 @@ def _local_component_segment_coefficients(segment, harmonic_order):
     }
 
 
+def rotate_magnetization_segments(segments, mechanical_angle_rad, frame="global_vector_fixed"):
+    """Rotate segment positions and, when appropriate, their global vectors.
+
+    For a fixed global magnetization vector, physical rotor rotation adds the
+    same angle to the vector orientation. For local_components_constant, the
+    magnetization angle is rotor-local and therefore remains unchanged.
+    """
+    delta = _finite("mechanical_angle_rad", mechanical_angle_rad)
+    if frame not in ("global_vector_fixed", "local_components_constant"):
+        raise ValueError("unsupported frame convention")
+    if not isinstance(segments, (list, tuple)):
+        raise ValueError("segments must be a list or tuple")
+    rotated = []
+    for segment in segments:
+        if not isinstance(segment, MagnetizationSegment):
+            raise TypeError("segments must contain MagnetizationSegment instances")
+        start = (segment.start_angle_rad + delta) % TAU
+        end_unwrapped = start + (segment.end_angle_rad - segment.start_angle_rad)
+        orientation = segment.orientation_angle_rad + (
+            delta if frame == "global_vector_fixed" else 0.0
+        )
+        if end_unwrapped <= TAU:
+            rotated.append(MagnetizationSegment(
+                start, end_unwrapped, orientation,
+                segment.magnetization_magnitude_Am, segment.segment_id
+            ))
+        else:
+            rotated.append(MagnetizationSegment(
+                start, TAU, orientation,
+                segment.magnetization_magnitude_Am, segment.segment_id
+            ))
+            rotated.append(MagnetizationSegment(
+                0.0, end_unwrapped - TAU, orientation,
+                segment.magnetization_magnitude_Am, segment.segment_id
+            ))
+    return sorted(rotated, key=lambda item: item.start_angle_rad)
+
+
 def ring_magnets_to_segments(magnets):
     """Approximate generated 3D ring prisms as 2D angular PM segments.
 
