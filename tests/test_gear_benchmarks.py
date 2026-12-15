@@ -2,11 +2,14 @@ import json
 import math
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
 import numpy as np
 
 from mithalbach.gear_benchmarks import build_javanmardi_2024_sectors
 from mithalbach.polar_field_2d import build_polar_material_map
+from scripts.run_javanmardi_2024_case import run_case
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +63,33 @@ class Javanmardi2024BenchmarkGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(float(np.max(material["remanence_radial_t"]**2
                                             + material["remanence_tangential_t"]**2)**0.5),
                                1.0, places=12)
+
+    def test_reference_case_runner_solves_and_writes_provenance(self):
+        with TemporaryDirectory() as temp:
+            args = SimpleNamespace(
+                case=ROOT / "data" / "javanmardi_2024_reference_case.json",
+                output=Path(temp),
+                outer_radius_mm=100.0,
+                radial_cells=200,
+                angular_cells=128,
+                inner_angle_deg=0.0,
+                outer_angle_deg=0.0,
+                modulator_phase_deg=0.0,
+                axial_length_m=1.0,
+                relative_tolerance=1e-8,
+                max_iterations=10000,
+            )
+            result = run_case(args)
+            self.assertTrue(result["solver"]["converged"])
+            self.assertTrue(math.isfinite(
+                result["torque"]["inner_airgap"]["torque_z_Nm"]
+            ))
+            self.assertTrue((Path(temp) / "summary.json").is_file())
+            self.assertTrue((Path(temp) / "airgap_fields.csv").is_file())
+            self.assertEqual(
+                result["validation_status"],
+                "COMPUTED_SCENARIO_NOT_YET_BENCHMARK_VALIDATED",
+            )
 
     def test_outer_air_boundary_must_exceed_yoke(self):
         with self.assertRaises(ValueError):
