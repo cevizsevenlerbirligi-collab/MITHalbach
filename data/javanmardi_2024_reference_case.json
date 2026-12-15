@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "benchmark_id": "JAVANMARDI_RAHIDEH_2024_SPMCMT",
+  "source": {
+    "authors": "Mohammad Hosein Javanmardi; Akbar Rahideh",
+    "year": 2024,
+    "title": "An analytical fast field solver for surface permanent magnet co-axial magnetic gears",
+    "journal": "IET Electric Power Applications",
+    "volume": "18",
+    "issue": "8",
+    "pages": "859-871",
+    "doi": "10.1049/elp2.12438",
+    "url": "https://doi.org/10.1049/elp2.12438",
+    "parameter_table": "Table 3",
+    "field_map_rotor_positions_rad": {
+      "inner": 0,
+      "outer": 0
+    }
+  },
+  "geometry_m": {
+    "shaft_outer_radius": 0.015,
+    "inner_back_iron_outer_radius": 0.025,
+    "inner_pm_outer_radius": 0.029,
+    "inner_airgap_outer_radius": 0.03,
+    "modulator_outer_radius": 0.035,
+    "outer_airgap_outer_radius": 0.036,
+    "outer_pm_outer_radius": 0.04,
+    "outer_back_iron_outer_radius": 0.05,
+    "inner_pm_inner_radius_derived": 0.025,
+    "modulator_inner_radius_derived": 0.03,
+    "outer_pm_inner_radius_derived": 0.036
+  },
+  "topology": {
+    "inner_pole_count": 4,
+    "outer_pole_count": 10,
+    "inner_pole_pairs": 2,
+    "outer_pole_pairs": 5,
+    "modulator_tooth_count": 7,
+    "stationary_modulator_kinematic_constraint": "Ns = pi + po",
+    "speed_ratio_inner_over_outer": -2.5,
+    "inner_pm_width_to_pole_pitch": 0.8,
+    "outer_pm_width_to_pole_pitch": 0.8,
+    "slot_span_to_pitch": 0.55,
+    "provisional_tooth_fill_fraction": 0.45
+  },
+  "materials": {
+    "ferromagnetic_relative_permeability": 2000,
+    "pm_recoil_relative_permeability": 1,
+    "pm_remanence_t": 1
+  },
+  "published_torque_reference": {
+    "inner_outer_torque_ratio": 0.4,
+    "reported_inner_torque_at_mu_r_500": 56,
+    "reported_ideal_iron_inner_torque": 56.9,
+    "reported_outer_torque_in_ratio_example": 140,
+    "axial_length_m": null,
+    "status": "NORMALIZED_2D_REFERENCE_LENGTH_CONVENTION_TO_CONFIRM"
+  },
+  "unresolved": [
+    "Active axial length is not reported in Table 3.",
+    "Case-specific PM magnetization pattern and sign convention require figure/model confirmation.",
+    "Modulator angular phase and angular origin must be reconstructed.",
+    "Outer Az=0 boundary radius is not a source parameter and requires sensitivity study.",
+    "Nonlinear steel B-H, eddy currents and axial end effects are not represented by the source SVM."
+  ],
+  "initial_magnetization_scenarios": [
+    {
+      "id": "radial_alternating",
+      "status": "SCENARIO_NOT_CONFIRMED_AS_EXACT_PAPER_CASE"
+    },
+    {
+      "id": "paper_case_pattern",
+      "status": "WAITING_FOR_FIGURE_LEVEL_RECONSTRUCTION"
+    }
+  ]
+}
