@@ -177,14 +177,16 @@ def solve_polar_vector_potential(
     r = (np.arange(nr, dtype=float) + 0.5) * dr
     theta = (np.arange(nt, dtype=float) + 0.5) * dtheta
 
-    # Harmonic averaging preserves normal-flux continuity at permeability jumps.
+    # The PDE coefficient is reluctivity nu=1/mu_r. Harmonic averaging
+    # of nu across equal-width cells is equivalent to arithmetic averaging
+    # of mu_r at the face: nu_face = 2/(mu_left + mu_right).
     mu_radial_faces = np.empty((nr + 1, nt), dtype=float)
     mu_radial_faces[0] = mu[0]
     mu_radial_faces[-1] = mu[-1]
-    mu_radial_faces[1:-1] = 2.0 * mu[:-1] * mu[1:] / (mu[:-1] + mu[1:])
+    mu_radial_faces[1:-1] = 0.5 * (mu[:-1] + mu[1:])
     a_radial = r_faces[:, None] / mu_radial_faces
 
-    mu_angular_faces = _harmonic_face_mu(mu, axis=1)
+    mu_angular_faces = 0.5 * (mu + np.roll(mu, -1, axis=1))
     a_angular = 1.0 / (mu_angular_faces * r[:, None])
 
     # q is the remanence source flux in the conservative PDE div(a grad A)=div(q).
