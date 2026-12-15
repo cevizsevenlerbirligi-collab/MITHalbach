@@ -50,23 +50,26 @@ class LinearResponseBasisTests(unittest.TestCase):
         )
         self.assertTrue(basis["operator_reuse"])
 
-    def test_random_independent_angles_match_direct_pde_solution(self):
+    def test_seeded_random_angles_and_remanence_match_direct_pde_solution(self):
         basis = generate_magnet_response_basis(
             self.r_max, self.nr, self.nt, self.magnets
         )
-        remanence = np.array([1.21, 1.21])
-        angles = np.array([0.73, -1.14])
-        check = verify_response_superposition(
-            basis,
-            self.r_max,
-            self.nr,
-            self.nt,
-            self.magnets,
-            remanence,
-            angles,
-        )
-        self.assertTrue(check["passed"], check)
-        self.assertLess(check["maximum_relative_l2_error"], 5e-7)
+        rng = np.random.default_rng(20261215)
+        for trial in range(3):
+            remanence = rng.uniform(0.65, 1.45, size=2)
+            angles = rng.uniform(-math.pi, math.pi, size=2)
+            with self.subTest(trial=trial):
+                check = verify_response_superposition(
+                    basis,
+                    self.r_max,
+                    self.nr,
+                    self.nt,
+                    self.magnets,
+                    remanence,
+                    angles,
+                )
+                self.assertTrue(check["passed"], check)
+                self.assertLess(check["maximum_relative_l2_error"], 5e-7)
 
     def test_composed_fields_are_linear_and_angle_specific(self):
         basis = generate_magnet_response_basis(
