@@ -197,8 +197,6 @@ def compute_magnetization_fourier_coefficients(
         raise ValueError("unsupported frame convention")
     if any(not isinstance(item, MagnetizationSegment) for item in segments):
         raise TypeError("segments must contain MagnetizationSegment instances")
-    if any(not isinstance(item, MagnetizationSegment) for item in segments):
-        raise TypeError("segments must contain MagnetizationSegment instances")
     ordered = sorted(segments, key=lambda item: item.start_angle_rad)
     for previous, current in zip(ordered, ordered[1:]):
         if current.start_angle_rad < previous.end_angle_rad - 1e-12:
