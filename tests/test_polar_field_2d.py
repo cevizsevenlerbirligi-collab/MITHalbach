@@ -8,6 +8,7 @@ from mithalbach.polar_field_2d import (
     _harmonic_face_reluctivity,
     maxwell_stress_force,
     maxwell_stress_torque,
+    prepare_polar_operator,
     solve_polar_vector_potential,
 )
 
@@ -168,6 +169,29 @@ class PolarVectorPotentialTests(unittest.TestCase):
         mu = np.array([[1.0, 2000.0, 1.0, 2000.0]])
         nu_face = _harmonic_face_reluctivity(mu, np.roll(mu, -1, axis=1))
         np.testing.assert_allclose(nu_face, np.full_like(mu, 2.0 / 2001.0))
+
+    def test_prepared_operator_reuse_matches_fresh_operator_solve(self):
+        shape = (32, 64)
+        mu = np.ones(shape)
+        mu[8:16, 10:25] = 1.05
+        brm = np.zeros(shape)
+        btm = np.zeros(shape)
+        brm[8:16, 10:25] = 0.6
+        operator = prepare_polar_operator(mu, 0.08)
+        fresh = solve_polar_vector_potential(mu, brm, btm, 0.08)
+        reused = solve_polar_vector_potential(
+            mu, brm, btm, 0.08, prepared_operator=operator
+        )
+        np.testing.assert_allclose(
+            reused["A_z_Wb_per_m"], fresh["A_z_Wb_per_m"],
+            rtol=1e-12, atol=1e-14,
+        )
+        self.assertLess(reused["relative_residual"], 1e-9)
+        with self.assertRaises(ValueError):
+            solve_polar_vector_potential(
+                np.ones(shape), brm, btm, 0.08,
+                prepared_operator=operator,
+            )
 
     def test_invalid_material_inputs_are_rejected(self):
         shape = (16, 16)
