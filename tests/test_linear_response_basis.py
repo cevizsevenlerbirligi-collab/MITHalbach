@@ -48,7 +48,7 @@ class LinearResponseBasisTests(unittest.TestCase):
             [(item["magnet_index"], item["axis"]) for item in basis["basis"]],
             [(0, "x"), (0, "y"), (1, "x"), (1, "y")],
         )
-        self.assertFalse(basis["operator_reuse"])
+        self.assertTrue(basis["operator_reuse"])
 
     def test_random_independent_angles_match_direct_pde_solution(self):
         basis = generate_magnet_response_basis(
@@ -90,8 +90,8 @@ class LinearResponseBasisTests(unittest.TestCase):
         angles = np.array([0.73, -1.14])
         coefficients = angles_to_coefficients(angles, remanence)
         composed = compose_response_fields(basis, remanence, angles)
-        r = np.asarray(basis["basis"][0]["solution"]["r_centers_m"])
-        theta = np.asarray(basis["basis"][0]["solution"]["theta_centers_rad"])
+        r = np.asarray(basis["r_centers_m"])
+        theta = np.asarray(basis["theta_centers_rad"])
         br = np.array([
             np.interp(radius, r, composed["B_r_T"][:, j])
             for j in range(len(theta))
@@ -122,6 +122,13 @@ class LinearResponseBasisTests(unittest.TestCase):
             coefficients @ forms["force_y_matrix"] @ coefficients,
             direct_fy, places=8,
         )
+
+    def test_basis_memory_limit_fails_before_solving(self):
+        with self.assertRaises(MemoryError):
+            generate_magnet_response_basis(
+                self.r_max, self.nr, self.nt, self.magnets,
+                max_basis_memory_bytes=1,
+            )
 
     def test_invalid_angle_vector_is_rejected(self):
         basis = generate_magnet_response_basis(
