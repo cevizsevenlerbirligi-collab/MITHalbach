@@ -349,3 +349,66 @@ def maxwell_stress_torque(
         "method": "Maxwell_stress_tensor",
         "contour_condition": "air, mu_r=1, zero remanence",
     }
+
+
+
+def maxwell_stress_force(
+    solution: dict,
+    airgap_radius_m: float,
+    axial_length_m: float,
+) -> dict:
+    """Integrate the radial Maxwell-stress resultant on an air-gap circle.
+
+    Uses the cylindrical stress-tensor contour expressions for Fx and Fy.
+    The requested contour must be in air with zero remanence on both adjacent
+    radial cells. The result includes the finite active axial length.
+    """
+    radius = _finite_scalar("airgap_radius_m", airgap_radius_m)
+    length = _finite_scalar("axial_length_m", axial_length_m)
+    if radius <= 0 or length <= 0:
+        raise ValueError("airgap radius and axial length must be positive")
+    r = np.asarray(solution["r_centers_m"], dtype=float)
+    theta = np.asarray(solution["theta_centers_rad"], dtype=float)
+    if radius < r[0] or radius > r[-1]:
+        raise ValueError("airgap radius must lie between radial cell centres")
+    mu = np.asarray(solution["mu_r"], dtype=float)
+    brm = np.asarray(solution["remanence_radial_t"], dtype=float)
+    btm = np.asarray(solution["remanence_tangential_t"], dtype=float)
+    upper = int(np.searchsorted(r, radius, side="right"))
+    lower = max(0, upper - 1)
+    upper = min(upper, len(r) - 1)
+    for index in {lower, upper}:
+        if not np.allclose(mu[index], 1.0, rtol=0, atol=1e-10):
+            raise ValueError("Maxwell-stress contour must be in air (mu_r=1)")
+        if np.any(np.abs(brm[index]) > 1e-12) or np.any(np.abs(btm[index]) > 1e-12):
+            raise ValueError("Maxwell-stress contour must be outside permanent magnets")
+
+    br = np.array([
+        np.interp(radius, r, solution["B_r_T"][:, j])
+        for j in range(len(theta))
+    ])
+    btheta = np.array([
+        np.interp(radius, r, solution["B_theta_T"][:, j])
+        for j in range(len(theta))
+    ])
+    dtheta = TAU / len(theta)
+    cos_theta = np.cos(theta)
+    sin_theta = np.sin(theta)
+    radial_normal_stress = 0.5 * (br * br - btheta * btheta)
+    shear_stress = br * btheta
+    fx = length * radius / MU0 * float(
+        np.sum(cos_theta * radial_normal_stress - sin_theta * shear_stress) * dtheta
+    )
+    fy = length * radius / MU0 * float(
+        np.sum(sin_theta * radial_normal_stress + cos_theta * shear_stress) * dtheta
+    )
+    return {
+        "force_x_N": fx,
+        "force_y_N": fy,
+        "force_magnitude_N": math.hypot(fx, fy),
+        "force_angle_rad": math.atan2(fy, fx),
+        "airgap_radius_m": radius,
+        "axial_length_m": length,
+        "method": "Maxwell_stress_tensor",
+        "contour_condition": "air, mu_r=1, zero remanence",
+    }
