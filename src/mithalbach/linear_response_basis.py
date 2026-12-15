@@ -60,6 +60,7 @@ def generate_magnet_response_basis(
     *,
     relative_tolerance: float = 1e-9,
     max_iterations: int = 10000,
+    max_basis_memory_bytes: int = 512 * 1024 * 1024,
 ) -> dict:
     """Solve two unit-remanence responses (global x and y) per PM sector.
 
@@ -73,6 +74,15 @@ def generate_magnet_response_basis(
     """
     r_max = _finite_positive("r_max_m", r_max_m)
     sectors = _validate_magnets(magnets)
+    if isinstance(max_basis_memory_bytes, bool) or not isinstance(max_basis_memory_bytes, int) or max_basis_memory_bytes < 1:
+        raise ValueError("max_basis_memory_bytes must be a positive integer")
+    if radial_cells < 8 or angular_cells < 16 or angular_cells % 2:
+        raise ValueError("grid requires radial_cells >= 8 and even angular_cells >= 16")
+    estimated_bytes = 2 * len(sectors) * len(_LINEAR_FIELDS) * radial_cells * angular_cells * 8
+    if estimated_bytes > max_basis_memory_bytes:
+        raise MemoryError(
+            f"response basis needs about {estimated_bytes} bytes; limit is {max_basis_memory_bytes}"
+        )
     basis: list[dict] = []
     base_sectors = []
     for sector in sectors:
@@ -107,17 +117,35 @@ def generate_magnet_response_basis(
             basis.append({
                 "magnet_index": magnet_index,
                 "axis": axis,
-                "solution": solution,
+                "fields": {field: solution[field] for field in _LINEAR_FIELDS},
+                "relative_residual": float(solution["relative_residual"]),
             })
 
+    all_pm_sectors = []
+    for sector in sectors:
+        item = dict(sector)
+        item["remanence_t"] = 1.0
+        all_pm_sectors.append(item)
+    pm_material = build_polar_material_map(
+        r_max, radial_cells, angular_cells, all_pm_sectors
+    )
     return {
         "basis": basis,
         "magnet_count": len(sectors),
+        "mu_r": base_material["mu_r"],
+        "pm_mask": np.hypot(
+            pm_material["remanence_radial_t"],
+            pm_material["remanence_tangential_t"],
+        ) > 0,
+        "r_centers_m": base_material["r_centers_m"],
+        "theta_centers_rad": base_material["theta_centers_rad"],
         "grid": {
             "r_max_m": r_max,
             "radial_cells": radial_cells,
             "angular_cells": angular_cells,
         },
+        "estimated_basis_bytes": estimated_bytes,
+        "maximum_basis_residual": max(item["relative_residual"] for item in basis),
         "coefficient_convention": "Br*cos(alpha) for x; Br*sin(alpha) for y",
         "assumptions": [
             "fixed geometry and fixed linear permeability",
@@ -150,7 +178,7 @@ def compose_response_fields(
         raise ValueError("response basis must contain x/y fields for every magnet")
     result: dict[str, np.ndarray] = {}
     for field in _LINEAR_FIELDS:
-        first = np.asarray(basis[0]["solution"][field], dtype=float)
+        first = np.asarray(basis[0]["fields"][field], dtype=float)
         result[field] = np.zeros_like(first)
     for item in basis:
         index = int(item["magnet_index"])
@@ -160,7 +188,7 @@ def compose_response_fields(
             else math.sin(float(angles[index]))
         )
         for field in _LINEAR_FIELDS:
-            result[field] += coefficient * np.asarray(item["solution"][field], dtype=float)
+            result[field] += coefficient * np.asarray(item["fields"][field], dtype=float)
 
     result["B_magnitude_T"] = np.hypot(result["B_r_T"], result["B_theta_T"])
     result["magnetization_angles_rad"] = angles.copy()
@@ -180,31 +208,29 @@ def build_airgap_quadratic_forms(
     basis = response_basis["basis"]
     if not basis:
         raise ValueError("response basis cannot be empty")
-    first = basis[0]["solution"]
-    r = np.asarray(first["r_centers_m"], dtype=float)
-    theta = np.asarray(first["theta_centers_rad"], dtype=float)
+    r = np.asarray(response_basis["r_centers_m"], dtype=float)
+    theta = np.asarray(response_basis["theta_centers_rad"], dtype=float)
+    mu = np.asarray(response_basis["mu_r"], dtype=float)
+    pm_mask = np.asarray(response_basis["pm_mask"], dtype=bool)
     if radius < r[0] or radius > r[-1]:
         raise ValueError("air-gap radius must lie between radial cell centres")
     br_rows = []
     bt_rows = []
     for item in basis:
-        solution = item["solution"]
-        mu = np.asarray(solution["mu_r"], dtype=float)
-        brm = np.asarray(solution["remanence_radial_t"], dtype=float)
-        btm = np.asarray(solution["remanence_tangential_t"], dtype=float)
+        fields = item["fields"]
         upper = min(int(np.searchsorted(r, radius, side="right")), len(r) - 1)
         lower = max(0, upper - 1)
         for index in {lower, upper}:
             if not np.allclose(mu[index], 1.0, rtol=0, atol=1e-10):
                 raise ValueError("quadratic stress contour must lie in air")
-            if np.any(np.abs(brm[index]) > 1e-12) or np.any(np.abs(btm[index]) > 1e-12):
-                raise ValueError("quadratic stress contour must be outside PM remanence")
+            if np.any(pm_mask[index]):
+                raise ValueError("quadratic stress contour must be outside PM sectors")
         br_rows.append([
-            np.interp(radius, r, solution["B_r_T"][:, j])
+            np.interp(radius, r, fields["B_r_T"][:, j])
             for j in range(len(theta))
         ])
         bt_rows.append([
-            np.interp(radius, r, solution["B_theta_T"][:, j])
+            np.interp(radius, r, fields["B_theta_T"][:, j])
             for j in range(len(theta))
         ])
     forms = build_maxwell_stress_quadratic_forms(
@@ -267,10 +293,7 @@ def verify_response_superposition(
         "relative_l2_errors": errors,
         "maximum_relative_l2_error": max_error,
         "direct_solver_residual": direct["relative_residual"],
-        "basis_solver_residual_max": max(
-            float(item["solution"]["relative_residual"])
-            for item in response_basis["basis"]
-        ),
+        "basis_solver_residual_max": response_basis.get("maximum_basis_residual", None),
         "passed": max_error <= 5e-7,
         "comparison": "independent direct PDE solve versus unit-response superposition",
         "note": "This verifies linear superposition for this geometry, grid and angle vector only.",
