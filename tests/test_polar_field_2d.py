@@ -5,6 +5,7 @@ import numpy as np
 
 from mithalbach.polar_field_2d import (
     build_polar_material_map,
+    _harmonic_face_reluctivity,
     maxwell_stress_force,
     maxwell_stress_torque,
     solve_polar_vector_potential,
@@ -153,6 +154,20 @@ class PolarVectorPotentialTests(unittest.TestCase):
         self.assertTrue(math.isfinite(base_force["force_magnitude_N"]))
         self.assertAlmostEqual(moved_force["force_x_N"], expected_x, places=7)
         self.assertAlmostEqual(moved_force["force_y_N"], expected_y, places=7)
+
+    def test_face_coefficient_uses_harmonic_mean_of_reluctivity(self):
+        mu_left = np.array([1.0, 2000.0, 50.0])
+        mu_right = np.array([2000.0, 1.0, 50.0])
+        face_nu = _harmonic_face_reluctivity(mu_left, mu_right)
+        expected = np.array([2.0 / 2001.0, 2.0 / 2001.0, 1.0 / 50.0])
+        np.testing.assert_allclose(face_nu, expected, rtol=0, atol=1e-15)
+        self.assertLess(face_nu[0], 0.001)
+        self.assertGreater(0.5 * (1 / mu_left[0] + 1 / mu_right[0]), 0.5)
+
+    def test_face_reluctivity_average_is_independent_of_array_axis(self):
+        mu = np.array([[1.0, 2000.0, 1.0, 2000.0]])
+        nu_face = _harmonic_face_reluctivity(mu, np.roll(mu, -1, axis=1))
+        np.testing.assert_allclose(nu_face, np.full_like(mu, 2.0 / 2001.0))
 
     def test_invalid_material_inputs_are_rejected(self):
         shape = (16, 16)
