@@ -5,6 +5,7 @@ import numpy as np
 
 from mithalbach.polar_field_2d import (
     build_polar_material_map,
+    maxwell_stress_force,
     maxwell_stress_torque,
     solve_polar_vector_potential,
 )
@@ -118,6 +119,40 @@ class PolarVectorPotentialTests(unittest.TestCase):
         self.assertTrue(math.isfinite(result["torque_z_Nm"]))
         with self.assertRaises(ValueError):
             maxwell_stress_torque(solution, 0.03, 0.02)
+
+    def test_maxwell_stress_force_is_finite_and_rotation_covariant(self):
+        nr, nt, rmax = 64, 128, 0.08
+        delta = 2 * math.pi * 8 / nt
+        sector = {
+            "r_inner_m": 0.02,
+            "r_outer_m": 0.04,
+            "theta_center_rad": 0.0,
+            "angular_width_rad": math.pi / 3,
+            "mu_r": 1.05,
+            "remanence_t": 0.8,
+            "magnetization_angle_rad": 0.37,
+        }
+        base = build_polar_material_map(rmax, nr, nt, [sector])
+        moved_sector = dict(sector)
+        moved_sector["theta_center_rad"] += delta
+        moved_sector["magnetization_angle_rad"] += delta
+        moved = build_polar_material_map(rmax, nr, nt, [moved_sector])
+        base_solution = solve_polar_vector_potential(
+            base["mu_r"], base["remanence_radial_t"],
+            base["remanence_tangential_t"], rmax,
+        )
+        moved_solution = solve_polar_vector_potential(
+            moved["mu_r"], moved["remanence_radial_t"],
+            moved["remanence_tangential_t"], rmax,
+        )
+        base_force = maxwell_stress_force(base_solution, 0.05, 0.02)
+        moved_force = maxwell_stress_force(moved_solution, 0.05, 0.02)
+        c, sn = math.cos(delta), math.sin(delta)
+        expected_x = c * base_force["force_x_N"] - sn * base_force["force_y_N"]
+        expected_y = sn * base_force["force_x_N"] + c * base_force["force_y_N"]
+        self.assertTrue(math.isfinite(base_force["force_magnitude_N"]))
+        self.assertAlmostEqual(moved_force["force_x_N"], expected_x, places=7)
+        self.assertAlmostEqual(moved_force["force_y_N"], expected_y, places=7)
 
     def test_invalid_material_inputs_are_rejected(self):
         shape = (16, 16)
