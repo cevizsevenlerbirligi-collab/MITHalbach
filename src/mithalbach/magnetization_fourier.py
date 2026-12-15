@@ -17,6 +17,8 @@ TAU = 2.0 * pi
 
 
 def _finite(name, value):
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric, not boolean")
     try:
         result = float(value)
     except (TypeError, ValueError):
