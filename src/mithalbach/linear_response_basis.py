@@ -11,7 +11,11 @@ from typing import Iterable
 
 import numpy as np
 
-from .polar_field_2d import build_polar_material_map, solve_polar_vector_potential
+from .polar_field_2d import (
+    build_polar_material_map,
+    prepare_polar_operator,
+    solve_polar_vector_potential,
+)
 from .linear_response_quadratic import build_maxwell_stress_quadratic_forms
 
 
@@ -70,6 +74,15 @@ def generate_magnet_response_basis(
     r_max = _finite_positive("r_max_m", r_max_m)
     sectors = _validate_magnets(magnets)
     basis: list[dict] = []
+    base_sectors = []
+    for sector in sectors:
+        item = dict(sector)
+        item["remanence_t"] = 0.0
+        base_sectors.append(item)
+    base_material = build_polar_material_map(
+        r_max, radial_cells, angular_cells, base_sectors
+    )
+    prepared_operator = prepare_polar_operator(base_material["mu_r"], r_max)
 
     for magnet_index in range(len(sectors)):
         for axis, angle in (("x", 0.0), ("y", math.pi / 2.0)):
@@ -89,6 +102,7 @@ def generate_magnet_response_basis(
                 r_max,
                 relative_tolerance=relative_tolerance,
                 max_iterations=max_iterations,
+                prepared_operator=prepared_operator,
             )
             basis.append({
                 "magnet_index": magnet_index,
@@ -111,7 +125,7 @@ def generate_magnet_response_basis(
             "unit remanence response fields in tesla",
             "2D cross-section; axial end effects omitted",
         ],
-        "operator_reuse": False,
+        "operator_reuse": True,
     }
 
 
