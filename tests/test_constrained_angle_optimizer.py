@@ -45,6 +45,26 @@ class ConstrainedAngleOptimizerTests(unittest.TestCase):
         self.assertGreaterEqual(result["angles_rad"][1], -0.4)
         self.assertLessEqual(result["angles_rad"][1], 0.4)
 
+    def test_projected_gradient_recognizes_active_upper_bound(self):
+        torque = np.diag([1.0, 2.0, 1.0, 2.0])
+        zero = np.zeros((4, 4))
+        forms = [{
+            "torque_matrix": torque,
+            "force_x_matrix": zero,
+            "force_y_matrix": zero,
+        }]
+        result = optimize_magnetization_angles(
+            forms,
+            initial_angles_rad=[0.2, 0.2],
+            remanence_t=[1.0, 1.0],
+            angle_bounds_rad=np.array([[0.0, 0.4], [0.0, 0.4]]),
+            maximum_torque_ripple=0.05,
+            maximum_radial_force_n=1.0,
+            max_iterations=100,
+        )
+        np.testing.assert_allclose(result["angles_rad"], [0.4, 0.4], atol=1e-5)
+        self.assertTrue(result["converged"])
+
     def test_optimizer_handles_multiple_rotor_positions(self):
         second = dict(self.forms[0])
         second["torque_matrix"] = np.diag([1.8, 1.0, 1.8, 1.0])
