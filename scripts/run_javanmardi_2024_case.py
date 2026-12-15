@@ -54,8 +54,17 @@ def run_case(args) -> dict:
         max_iterations=args.max_iterations,
     )
 
-    inner_radius = 0.0295
-    outer_radius = 0.0355
+    # Derive stress contours from the declared geometry, not duplicated constants.
+    # Each contour is placed at the midpoint of its corresponding 1 mm air gap.
+    geometry = benchmark["geometry_m"]
+    inner_radius = 0.5 * (
+        float(geometry["inner_pm_outer_radius"])
+        + float(geometry["inner_airgap_outer_radius"])
+    )
+    outer_radius = 0.5 * (
+        float(geometry["modulator_outer_radius"])
+        + float(geometry["outer_airgap_outer_radius"])
+    )
     inner_torque = maxwell_stress_torque(
         solution, inner_radius, args.axial_length_m
     )
