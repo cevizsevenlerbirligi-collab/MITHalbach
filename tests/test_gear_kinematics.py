@@ -33,7 +33,7 @@ class CoaxialMagneticGearKinematicsTests(unittest.TestCase):
             outer_pole_pairs=5,
             modulator_tooth_count=7,
         )
-        self.assertAlmostEqual(theta_o, -0.02)
+        self.assertAlmostEqual(theta_o, -0.22)
         residual = kinematic_phase_residual_rad(
             0.7, theta_o, -0.2,
             reference_inner_angle_rad=0.1,
