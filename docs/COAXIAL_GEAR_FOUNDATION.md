@@ -94,6 +94,7 @@ This projection is not an exact representation of the radial corners or axial en
   - piecewise segment magnetization;
   - local-component and fixed-global-vector frames;
   - exact Fourier coefficient integration;
+  - rotor-phase rotation of segments with frame-dependent magnetization-vector updates;
   - conversion from existing ring-prism records to a 2D angular approximation.
 
 ## 5. Verification status
