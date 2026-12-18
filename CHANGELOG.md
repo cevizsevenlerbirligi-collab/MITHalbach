@@ -31,3 +31,12 @@
 - Added point-dipole field and moment calibration.
 - Added frozen validation and strict/shared no-refit transfer.
 - Added vector-field metrics, uncertainty diagnostics and synthetic tests.
+
+
+## 2026-12-18 - Research-scope and documentation update
+- Added the Turkish integrated research roadmap for the wind-turbine / coaxial magnetic gear / PMSG / MPPT system.
+- Added a Turkish formula registry covering wind resource, BEM, MPPT, CMG, Maxwell stress, drivetrain dynamics, generator, thermal losses and annual net energy.
+- Recorded the change from marine-current concept to wind as the current reference energy-source scenario.
+- Added an explicit multiscale material research track from atomic/quantum chemistry through crystal/micromagnetic parameters to finite-magnet models.
+- Preserved the existing virtual-laboratory roadmap and documented numerical/experimental evidence boundaries, including unresolved CMG pole-reference alternatives.
+- Documentation-only change: no simulation, source-code implementation, test run or physical experiment is claimed by this entry.

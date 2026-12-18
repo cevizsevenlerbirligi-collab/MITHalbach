@@ -304,3 +304,33 @@ Commit `6da2780fb2ece5f5d68c349a145ad4f922ea1f6e` adds a startup-time pruning ca
 **Status:** CODED, CI NOT VERIFIED. GitHub Actions attempts for this revision completed immediately with `runner_id=0`, empty step lists and no logs. The same occurred across multiple workflows, so this is not evidence of a Python test failure. The cause is currently unknown; do not claim this change passed. The last fully verified code/workflow baseline remains `7466b17`.
 
 Regression tests cover both startup pruning and pre-write reserved-slot behavior. They must pass on the target Windows laptop or a functioning hosted runner before this change is promoted to CI_PASSED.
+
+
+## 2026-12-18 research-scope update: wind-energy system track
+
+### Decision
+
+The project-level energy-source reference has changed from marine current to wind. The proposed system chain is a three-bladed horizontal-axis wind turbine (HAWT), main shaft and bearings, a coaxial magnetic gear (two moving permanent-magnet rotors plus a stationary ferromagnetic modulator), a PMSG reference generator, power electronics and autonomous MPPT. Three blades and HAWT are reference-design assumptions, not proven site-independent optima.
+
+### Relationship to the existing virtual laboratory
+
+This is a new planned application track. It does not replace or weaken the current finite-prism field-model, calibration/transfer, multi-magnet and Halbach software evidence recorded above. In particular, the repository records one actual Gmsh/GetDP four-level P2 FEM study for one idealized axis-aligned cuboid with uniform remanence and constant isotropic relative permeability; its reported convergence/error figures apply only to that case. They are not real-magnet validation, rotated-cuboid validation, multi-magnet validation or CMG gear-level validation.
+
+### Planned, not implemented by this documentation update
+
+- Wind resource/time-series processing at rotor hub height and a complete HAWT/BEM model.
+- Atomic/quantum-chemical-to-crystal/micromagnetic parameter transfer for magnetic materials.
+- Final CMG pole combination, geometry, rotor kinematics, 3D torque/loss model and mechanical design.
+- PMSG, rectifier/DC link/converter, efficiency maps and electrical limits.
+- Closed-loop autonomous MPPT, pitch and protection control.
+- Optional auxiliary-winding active magnetic excitation.
+- Coupled aero-electromagnetic-mechanical-thermal-electrical system model and annual net-energy optimization.
+
+### Unresolved design/evidence decisions
+
+The existing CMG documents contain distinct 2/5/7 and 3/14/17 pole-pair/modulator reference cases. Neither is hereby selected as the final MITHalbach geometry. Source geometry, magnetization vectors/phases, sign convention and kinematic relation must be reconstructed and independently verified before candidate selection. The active-winding concept remains an optional research alternative, not an implemented feature. The optimizer must not be described as globally optimal without a suitable certificate/bounds, and simulated performance must not be described as experimentally validated.
+
+### Authoritative new documents
+
+- [Integrated Turkish research roadmap](MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md)
+- [Turkish formula registry](MITHALBACH_FORMULA_REGISTRY_TR.md)

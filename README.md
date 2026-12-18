@@ -188,3 +188,14 @@ Use [docs/EXPERIMENTAL_MEASUREMENT_PROTOCOL.md](docs/EXPERIMENTAL_MEASUREMENT_PR
 ## Virtual-lab completion audit
 
 The latest static completion audit and its evidence boundaries are recorded in [VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md](docs/VIRTUAL_LAB_COMPLETION_AUDIT_2026-11-28.md). Optimization behavior and limitations are documented in [OPTIMIZATION_ROBUSTNESS.md](docs/OPTIMIZATION_ROBUSTNESS.md).
+
+
+## Integrated wind-energy research track (2026-12-18)
+
+The project now maintains a separate planned system-level research track: a horizontal-axis wind turbine, a coaxial magnetic gear (CMG), a PMSG, power electronics and autonomous MPPT. This track supersedes the earlier sea-current concept as the current reference energy-source scenario. It does **not** imply that the wind turbine, integrated CMG drivetrain, generator, MPPT, active magnetic excitation or annual-energy model has been implemented or validated.
+
+The existing finite-magnet virtual-laboratory scope and its evidence boundaries remain in force. The documented single axis-aligned cuboid Gmsh/GetDP study is a numerical checkpoint for its declared idealized material model, not real-magnet or gear-level experimental validation. See:
+- [Integrated Turkish research roadmap](docs/MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md)
+- [Turkish formula registry](docs/MITHALBACH_FORMULA_REGISTRY_TR.md)
+- [Current project state](docs/PROJECT_STATE.md)
+- [Existing CMG verification protocol](docs/CMG_PHASE0_2_UNIFIED_VERIFICATION_PROTOCOL.md)

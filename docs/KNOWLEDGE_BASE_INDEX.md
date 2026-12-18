@@ -76,3 +76,11 @@ At the beginning of each development session, read this index, project state, ro
 
 - [Target-machine benchmark harness](../scripts/benchmark_target_machine.py): isolated pilot workloads, process-tree RSS sampling, branch/commit provenance and no-overwrite evidence policy. Hosted-runner results are not target-laptop results.
 - [Clean-install end-to-end workflow](../.github/workflows/clean-install-e2e.yml): fresh package installation, CLI smoke, deterministic Halbach preflight/evaluation and report-manifest generation.
+
+
+## 2026-12-18 integrated wind-energy research track
+
+- [MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md](MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md): updated research scope, phase-by-phase work packages, evidence gates, design decisions and risks for the HAWT-CMG-PMSG-MPPT system.
+- [MITHALBACH_FORMULA_REGISTRY_TR.md](MITHALBACH_FORMULA_REGISTRY_TR.md): Turkish formula registry for wind/BEM, MPPT, CMG kinematics, Maxwell stress, mechanics, PMSG, losses, annual energy and optimization, with assumptions and limits.
+
+The wind-energy system is a planned research track. Existing finite-magnet virtual-laboratory capabilities and evidence classes remain separate; consult PROJECT_STATE.md and the CMG verification documents before making implementation or validation claims.

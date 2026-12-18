@@ -162,3 +162,12 @@ The exact evidence, limitations and residual risks are recorded in the security 
 - [ ] Verify on the target Windows laptop after safely updating the local checkout.
 
 The last fully verified code/workflow baseline is `7466b17`. Do not promote commit `6da2780` to PASS until its regression tests execute successfully.
+
+
+## 2026-12-18 - Integrated wind-energy system research track
+
+A new **system-level research track** has been added without replacing the existing v0.1-v0.9 virtual-laboratory software roadmap. The reference energy source changes from marine current to wind. The proposed chain is HAWT -> coaxial magnetic gear -> PMSG -> power electronics -> autonomous MPPT. A multiscale material bridge (atomic/quantum chemistry -> crystal and micromagnetic parameters -> finite-magnet electromagnetic model) is planned where the data and research question justify it.
+
+The system-level work packages are: (0) system boundary and references; (1) atomic/chemical/material data; (2) finite-magnet model reliability; (3) multi-magnet/Halbach optimization; (4) CMG electromagnetic geometry and G0-G7 verification; (5) drivetrain mechanics and dynamics; (6) losses/thermal/durability; (7) HAWT/BEM; (8) PMSG/converter; (9) autonomous MPPT, pitch, protection and optional active excitation; (10) multiphysics integration, annual net energy, uncertainty and independent benchmarks.
+
+This is a **planned research architecture**, not an implementation report. No wind-turbine/BEM, integrated CMG drivetrain, PMSG, MPPT or full annual-energy implementation is claimed by this documentation update. The distinct 2/5/7 and 3/14/17 CMG reference cases remain separate until their source geometry, magnetization phases and kinematics are reconciled. Full acceptance criteria: [Turkish integrated roadmap](MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md); equations and assumptions: [Turkish formula registry](MITHALBACH_FORMULA_REGISTRY_TR.md).
