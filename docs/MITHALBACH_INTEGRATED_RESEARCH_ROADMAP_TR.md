@@ -2,7 +2,7 @@
 
 **Belge sürümü:** 1.0  
 **Tarih:** 18 Aralık 2026  
-**Hedef dal:** \`virtual-lab-development\`  
+**Hedef dal:** `virtual-lab-development`  
 **Durum:** Araştırma kapsamı ve geliştirme planı; yeni enerji sistemi henüz uygulanmış veya doğrulanmış değildir.
 
 ## 1. Amaç ve kapsam
