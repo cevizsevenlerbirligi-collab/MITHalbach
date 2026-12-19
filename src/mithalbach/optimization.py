@@ -402,6 +402,7 @@ def multi_start_optimize(ring_specs, initial_angles_rad, target_region, leakage_
                 "start_index": index,
                 "best_score": result["best_score"],
                 "best_angles_rad": result["best_angles_rad"],
+                "best_magnetization_angles_from_radial_rad": result["best_angles_rad"],
                 "evaluations": result["evaluations"],
             }
             for index, result in results
