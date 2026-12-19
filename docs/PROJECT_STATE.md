@@ -334,3 +334,10 @@ The existing CMG documents contain distinct 2/5/7 and 3/14/17 pole-pair/modulato
 
 - [Integrated Turkish research roadmap](MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md)
 - [Turkish formula registry](MITHALBACH_FORMULA_REGISTRY_TR.md)
+
+
+## C15 — M270-35A tabulated measurement ingestion (2026-12-20)
+
+Added `src/mithalbach/steel_data.py` and `tests/test_steel_data.py` on `virtual-lab-development`. The module reads the research-roadmap dataset shape and keeps the two Dems et al. (2020) laser-cut toroidal sample geometries separate. It provides piecewise-linear H(B), B(H), and specific-loss(B) interpolation at an exact tabulated frequency. It rejects extrapolation, unsupported frequencies, duplicate samples, non-monotonic curves and missing data. It does not invent uncertainty and is not coupled to the coaxial gear field solver, Maxwell-stress torque or the thermal model.
+
+Software CI: [scientific-engine tests run 50540511378](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/50540511378) passed on the C15 engine commit; full suite **328 tests** passed, including all 14 new steel-data tests. The source dataset and provenance validation live in the separate MITHalbach-Research-Roadmap repository.
