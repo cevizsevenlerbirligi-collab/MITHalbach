@@ -1,0 +1,111 @@
+import math
+import unittest
+
+import numpy as np
+
+from mithalbach.demagnetization import solve_uniform_ellipsoid_recoil
+from mithalbach.material import MU0_H_PER_M, PermanentMagnetMaterial
+from mithalbach.prism_demagnetization import solve_prism_recoil_cells
+
+
+class PrismRecoilTests(unittest.TestCase):
+    def setUp(self):
+        self.material = PermanentMagnetMaterial(
+            grade="N50 candidate", supplier="Shin-Etsu",
+            br_reference_T=1.415, br_min_T=1.39, br_max_T=1.44,
+            mu_recoil=1.05, reference_temperature_K=293.15,
+            alpha_br_per_K=-0.0012,
+            valid_temperature_min_K=293.15, valid_temperature_max_K=413.15,
+            hcB_min_A_per_m=939e3, hcJ_min_A_per_m=995e3,
+            alpha_hcJ_per_K=-0.0064, source="Shin-Etsu N50 datasheet",
+        )
+
+    def test_one_cell_cube_matches_exact_center_demag_factor_one_third(self):
+        result = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.01, 0.01),
+            temperature_K=293.15, subdivisions=(1, 1, 1),
+            quadrature_order=16, tolerance=1e-8,
+        )
+        expected_m = (1.415 / MU0_H_PER_M) / (1 + 0.05 / 3)
+        self.assertAlmostEqual(result["cell_magnetization_parallel_A_per_m"][0],
+                               expected_m, delta=expected_m*2e-5)
+        self.assertLess(result["max_constitutive_residual_A_per_m"], 0.1)
+
+    def test_two_by_two_cube_cells_preserve_cubic_symmetry(self):
+        result = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.01, 0.01),
+            temperature_K=293.15, subdivisions=(2, 2, 2),
+            quadrature_order=10, tolerance=1e-7,
+        )
+        values = np.asarray(result["cell_magnetization_parallel_A_per_m"])
+        self.assertLess(float(np.ptp(values)), float(np.mean(values))*1e-5)
+
+    def test_rotation_covariance(self):
+        angle = 0.37
+        rotation = np.array([
+            [math.cos(angle), 0, math.sin(angle)],
+            [0, 1, 0],
+            [-math.sin(angle), 0, math.cos(angle)],
+        ])
+        base = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.012, 0.008),
+            temperature_K=293.15, subdivisions=(2, 2, 2),
+            quadrature_order=8,
+        )
+        rotated = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.012, 0.008),
+            temperature_K=293.15, subdivisions=(2, 2, 2),
+            quadrature_order=8, rotation_global_from_local=rotation,
+        )
+        np.testing.assert_allclose(
+            rotated["cell_magnetization_parallel_A_per_m"],
+            base["cell_magnetization_parallel_A_per_m"], rtol=2e-6,
+        )
+        np.testing.assert_allclose(
+            np.asarray(rotated["cell_centres_global_m"]),
+            np.asarray(base["cell_centres_global_m"]) @ rotation.T,
+            atol=1e-14,
+        )
+
+    def test_reverse_external_field_reduces_magnetization(self):
+        base = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01,)*3,
+            temperature_K=293.15, subdivisions=(1, 1, 1),
+        )
+        reverse = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01,)*3,
+            temperature_K=293.15, subdivisions=(1, 1, 1),
+            external_field_global_A_per_m=(0, 0, -100000),
+        )
+        self.assertLess(reverse["magnetization_min_A_per_m"],
+                        base["magnetization_min_A_per_m"])
+        self.assertGreater(reverse["reverse_internal_field_to_HcJ_min_ratio"], 0)
+
+    def test_cell_count_limit_and_bad_inputs(self):
+        with self.assertRaisesRegex(ValueError, "exceeds max_cells"):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, subdivisions=(10, 10, 10),
+            )
+        with self.assertRaises(ValueError):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, subdivisions=(2, 0, 2),
+            )
+        with self.assertRaises(ValueError):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, easy_axis_local=(0, 0, 0),
+            )
+
+    def test_nonconvergence_is_explicit(self):
+        with self.assertRaisesRegex(RuntimeError, "did not converge"):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, subdivisions=(2, 2, 2),
+                max_iterations=1, relaxation=0.01, tolerance=1e-14,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
