@@ -92,6 +92,11 @@ class PrismRecoilTests(unittest.TestCase):
                 self.material, (0, 0, 0), (0.01,)*3,
                 temperature_K=293.15, subdivisions=(2, 0, 2),
             )
+        with self.assertRaisesRegex(ValueError, "hard cap of 64"):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, subdivisions=(2, 2, 2), max_cells=1000,
+            )
         with self.assertRaises(ValueError):
             solve_prism_recoil_cells(
                 self.material, (0, 0, 0), (0.01,)*3,
