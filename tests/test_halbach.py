@@ -17,6 +17,21 @@ class HalbachGeometryTests(unittest.TestCase):
             np.full(8, 0.04),
         )
 
+    def test_prescribed_magnetization_magnitude_is_preserved_for_every_angle(self):
+        magnitude = 8.0e5
+        angles = np.linspace(-np.pi, np.pi, 17, endpoint=False)
+        magnets = generate_ring(
+            "M", len(angles), 0.04, 0.0, [0.01, 0.01, 0.01], magnitude,
+            magnetization_angles_rad=angles,
+        )
+        vectors = np.asarray([item["magnetization_global_Am"] for item in magnets])
+        np.testing.assert_allclose(
+            np.linalg.norm(vectors, axis=1),
+            np.full(len(angles), magnitude),
+            rtol=1e-13,
+            atol=1e-9,
+        )
+
     def test_custom_angles_are_preserved(self):
         angles = np.linspace(0.0, 2.0 * np.pi, 8, endpoint=False)
         magnets = generate_ring(
