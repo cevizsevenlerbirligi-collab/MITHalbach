@@ -86,6 +86,7 @@ class HalbachOptimizationTests(unittest.TestCase):
         )
         self.assertEqual(result["evidence_status"], "SIMULATED_ANGLE_OPTIMIZATION")
         self.assertEqual(len(result["best_angles_rad"]), 4)
+        self.assertEqual(result["best_magnetization_angles_from_radial_rad"], result["best_angles_rad"])
         self.assertGreater(result["evaluations"], 1)
 
     def test_robustness_analysis_is_seed_reproducible(self):
