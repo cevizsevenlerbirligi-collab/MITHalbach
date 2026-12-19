@@ -37,7 +37,7 @@ def solve_prism_recoil_cells(
     tolerance: float = 1e-7,
     max_iterations: int = 100,
     relaxation: float = 0.8,
-    max_cells: int = 256,
+    max_cells: int = 64,
 ) -> dict[str, object]:
     """Solve M_j = Br/mu0 + (mu_recoil-1) H_parallel,j at cell centres.
 
@@ -74,6 +74,8 @@ def solve_prism_recoil_cells(
     cell_count = int(np.prod(counts))
     if isinstance(max_cells, bool) or not isinstance(max_cells, int) or max_cells < 1:
         raise ValueError("max_cells must be a positive integer")
+    if max_cells > 64:
+        raise ValueError("max_cells cannot exceed the laptop-safe hard cap of 64")
     if cell_count > max_cells:
         raise ValueError(f"cell count {cell_count} exceeds max_cells={max_cells}")
     if isinstance(quadrature_order, bool) or not isinstance(quadrature_order, int) or quadrature_order < 4:
