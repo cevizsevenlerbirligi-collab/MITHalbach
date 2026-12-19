@@ -346,3 +346,9 @@ Software CI: [scientific-engine tests run 50540511378](https://github.com/salihd
 ## C17 — explicit Halbach angle-frame semantics (2026-12-20)
 
 The previous `phase_rad` was overloaded: in the ideal pattern it changed both ring placement and local magnetization angle, while in the custom pattern it changed placement only. The engine now separates `rotor_phase_rad` (rigid rotation in global frame W) from `magnetization_pattern_phase_rad` (local magnetization offset from +e_r toward +e_phi). Halbach config schema version 2 is enforced by evaluation, optimization and CLI preflight; legacy `phase_rad` is rejected. The optimizer works on absolute local magnetization angles and clears the pattern offset when rebuilding candidates to avoid double application. Optimizer results include an explicit angle-map name and coordinate-definition field. Research register adds machine-readable angle semantics for all radian-valued inputs.
+
+
+
+## C18 — ellipsoid demagnetization reference (2026-12-20)
+
+Added `mithalbach.demagnetization` with adaptive Gauss-Legendre evaluation of the exact SI ellipsoid demagnetizing-factor integral and a closed-form uniform linear-recoil operating point. The solver checks convergence and the SI sum rule. It rejects aspect ratios above 100. Tests cover sphere/triaxial/limiting shapes, permutation and scale invariance, constitutive residual, reverse field and temperature bounds. This is an analytical reference only: it is not a rectangular-prism demagnetization model and is not coupled to the gear PDE or Maxwell-stress calculations. CI could not execute because GitHub Actions jobs were created with runner_id=0 and no steps; no CI pass is claimed.
