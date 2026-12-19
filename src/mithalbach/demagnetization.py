@@ -92,7 +92,7 @@ def solve_uniform_ellipsoid_recoil(
     It does not predict a rectangular prism's nonuniform self-demagnetizing
     field or irreversible demagnetization.
     """
-    if isinstance(principal_axis, bool) or principal_axis not in (0, 1, 2):
+    if isinstance(principal_axis, bool) or not isinstance(principal_axis, int) or principal_axis not in (0, 1, 2):
         raise ValueError("principal_axis must be 0, 1 or 2")
     h_external = float(external_field_parallel_A_per_m)
     if not math.isfinite(h_external):
