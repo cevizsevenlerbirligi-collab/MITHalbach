@@ -32,7 +32,7 @@ class VirtualWorkflowTests(unittest.TestCase):
             "ring_id": "R", "count": 4, "radius_m": 0.04,
             "z_center_m": 0.0, "dimensions_m": [0.01, 0.01, 0.01],
             "magnetization_magnitude_Am": 8e5,
-            "pattern": "ideal_dipole_halbach", "phase_rad": 0.0,
+            "pattern": "ideal_dipole_halbach", "rotor_phase_rad": 0.0, "magnetization_pattern_phase_rad": 0.0,
         }
 
     def tearDown(self):
@@ -80,7 +80,7 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertEqual(set(result["contributions_B_T"]), {"A", "B"})
 
     def test_halbach_evaluation_workflow(self):
-        config = self._write_json("halbach.json", {"rings": [self.ring]})
+        config = self._write_json("halbach.json", {"schema_version": 2, "rings": [self.ring]})
         result = evaluate_halbach_config(
             config, self.regions_path, target_resolution=(2, 8, 2),
             leakage_resolution=(2, 8, 2), gradient_step_m=1e-4,
@@ -97,6 +97,7 @@ class VirtualWorkflowTests(unittest.TestCase):
 
     def test_halbach_differential_evolution_workflow(self):
         config = self._write_json("de-optimization.json", {
+            "schema_version": 2,
             "rings": [self.ring],
             "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
             "verification": {"resolution_ladder": [[2, 8, 2], [3, 12, 3]], "relative_tolerance": 0.05},
@@ -114,6 +115,8 @@ class VirtualWorkflowTests(unittest.TestCase):
         self.assertEqual(result["baseline_design_comparison"]["evidence_status"], "SIMULATED_DESIGN_COMPARISON")
         self.assertEqual(result["resolution_verification"]["evidence_status"], "SIMULATED_RESOLUTION_STABILITY_CHECK")
         self.assertEqual(len(result["optimized_angles_by_ring"]["R"]), 4)
+        self.assertEqual(result["optimized_magnetization_angles_from_radial_rad_by_ring"], result["optimized_angles_by_ring"])
+        self.assertIn("local frame", result["optimized_angle_coordinate_definition"])
 
     def test_halbach_robust_optimization_workflow(self):
         config = self._write_json("robust-optimization.json", {
