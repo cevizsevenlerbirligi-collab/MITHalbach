@@ -34,6 +34,17 @@ class HalbachAngleFrameTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"missing required fields"):
             validate_halbach_config(config)
 
+    def test_noninteger_schema_version_is_rejected(self):
+        config=copy.deepcopy(self.config); config["schema_version"]=2.0
+        with self.assertRaisesRegex(ValueError,"schema_version 2"):
+            validate_halbach_config(config)
+
+    def test_ideal_pattern_rejects_unused_custom_angles(self):
+        config=copy.deepcopy(self.config)
+        config["rings"][0]["magnetization_angles_rad"]=[0.0]*8
+        with self.assertRaisesRegex(ValueError,"derives its local angles"):
+            validate_halbach_config(config)
+
     def test_custom_pattern_requires_per_magnet_angles(self):
         config=copy.deepcopy(self.config)
         config["rings"][0]["pattern"]="custom"
