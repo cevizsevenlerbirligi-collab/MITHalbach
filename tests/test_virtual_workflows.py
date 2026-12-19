@@ -120,6 +120,7 @@ class VirtualWorkflowTests(unittest.TestCase):
 
     def test_halbach_robust_optimization_workflow(self):
         config = self._write_json("robust-optimization.json", {
+            "schema_version": 2,
             "rings": [self.ring],
             "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
             "optimizer": {
@@ -142,6 +143,7 @@ class VirtualWorkflowTests(unittest.TestCase):
 
     def test_halbach_optimization_workflow_with_robustness(self):
         config = self._write_json("optimization.json", {
+            "schema_version": 2,
             "rings": [self.ring],
             "objective_weights": {"focus": 1.0, "homogeneity": 0.2, "direction": 0.1},
             "optimizer": {
