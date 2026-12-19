@@ -14,7 +14,7 @@ from .reporting import generate_report
 from .residual_plot import write_residual_map_from_result
 from .gradient_plot import write_gradient_map_from_result
 from .design_constraints import validate_halbach_design
-from .halbach import generate_system
+from .halbach import generate_system, validate_halbach_config
 from .resources import host_profile, plan_workload
 from .fem_validation import evaluate_mesh_refinement
 from .fem_case import write_cuboid_getdp_case
@@ -336,6 +336,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "halbach-validate":
             config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+            validate_halbach_config(config)
             regions = json.loads(Path(args.regions).read_text(encoding="utf-8"))
             result = validate_halbach_design(
                 config.get("rings"), regions.get("target_region"), regions.get("leakage_region"),
