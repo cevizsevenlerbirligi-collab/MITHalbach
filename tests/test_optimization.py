@@ -14,7 +14,7 @@ class HalbachOptimizationTests(unittest.TestCase):
         self.ring_specs = [{
             "ring_id": "R", "count": 4, "radius_m": 0.04,
             "z_center_m": 0.0, "dimensions_m": [0.01, 0.01, 0.01],
-            "magnetization_magnitude_Am": 8e5, "phase_rad": 0.0,
+            "magnetization_magnitude_Am": 8e5, "rotor_phase_rad": 0.0, "magnetization_pattern_phase_rad": 0.0,
         }]
         self.angles = np.linspace(0.0, 2.0 * np.pi, 4, endpoint=False)
         self.target = {
