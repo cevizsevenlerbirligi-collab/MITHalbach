@@ -18,7 +18,7 @@ from .uncertainty import (propagate as propagate_uncertainty,
                           propagate_monte_carlo)
 from .model_comparison import compare as compare_prediction_arrays
 from .multimagnet import field_contributions
-from .halbach import generate_ring, generate_system, evaluate_regions
+from .halbach import generate_ring, generate_system, evaluate_regions, validate_halbach_config
 from .design_constraints import validate_halbach_design
 from .optimization import (optimize_angles, multi_start_optimize, robustness_analysis,
                            optimize_robust_angles, multi_start_robust_optimize,
@@ -490,8 +490,7 @@ def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
                              leakage_resolution=(8, 32, 8),
                              gradient_step_m=None) -> dict:
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or "rings" not in config:
-        raise ValueError("Halbach configuration must contain a rings list")
+    validate_halbach_config(config)
     regions = _load_halbach_regions(regions_path)
     design_preflight = validate_halbach_design(
         config["rings"], regions["target_region"], regions["leakage_region"],
@@ -519,8 +518,9 @@ def evaluate_halbach_config(config_path: str | Path, regions_path: str | Path,
 def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
                             solver="analytic", order=16) -> dict:
     config = json.loads(Path(config_path).read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or "rings" not in config or "objective_weights" not in config:
-        raise ValueError("Optimization configuration requires rings and objective_weights")
+    validate_halbach_config(config)
+    if "objective_weights" not in config:
+        raise ValueError("Optimization configuration requires objective_weights")
     regions = _load_halbach_regions(regions_path)
     ring_specs = config["rings"]
     initial_angles = []
@@ -635,6 +635,8 @@ def optimize_halbach_config(config_path: str | Path, regions_path: str | Path,
         "baseline_design_comparison": design_comparison,
         "resolution_verification": resolution_verification,
         "optimized_angles_by_ring": angle_map,
+        "optimized_magnetization_angles_from_radial_rad_by_ring": angle_map,
+        "optimized_angle_coordinate_definition": "Each value is the magnetization angle in the magnet local frame, measured from +e_r toward +e_phi; rotor mechanical phase is separate.",
         "robustness_analysis": robustness,
         "solver": solver,
         "quadrature_order": order,
