@@ -9,6 +9,8 @@ class PermanentMagnetMaterialTests(unittest.TestCase):
             grade="N50 candidate",
             supplier="Shin-Etsu",
             br_reference_T=1.415,
+            br_min_T=1.39,
+            br_max_T=1.44,
             mu_recoil=1.05,
             reference_temperature_K=293.15,
             alpha_br_per_K=-0.0012,
@@ -56,6 +58,14 @@ class PermanentMagnetMaterialTests(unittest.TestCase):
                 valid_temperature_max_K=310.0,
             )
 
+    def test_br_reference_must_lie_within_supplier_range(self):
+        with self.assertRaises(ValueError):
+            PermanentMagnetMaterial(
+                grade="bad", supplier="test", br_reference_T=1.5,
+                mu_recoil=1.05, reference_temperature_K=300.0,
+                alpha_br_per_K=0.0, valid_temperature_min_K=290.0,
+                valid_temperature_max_K=310.0, br_min_T=1.39, br_max_T=1.44,
+            )
     def test_hcj_requires_temperature_coefficient(self):
         with self.assertRaises(ValueError):
             PermanentMagnetMaterial(
