@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "evidence_status": "PLANNED_PLACEHOLDER",
   "warning": "Illustrative design only. Magnet dimensions and magnetization magnitudes are not measured values.",
   "rings": [
@@ -15,7 +15,8 @@
       ],
       "magnetization_magnitude_Am": 800000,
       "pattern": "ideal_dipole_halbach",
-      "phase_rad": 0
+      "rotor_phase_rad": 0,
+      "magnetization_pattern_phase_rad": 0
     },
     {
       "ring_id": "UPPER",
@@ -29,7 +30,8 @@
       ],
       "magnetization_magnitude_Am": 800000,
       "pattern": "ideal_dipole_halbach",
-      "phase_rad": 0
+      "rotor_phase_rad": 0,
+      "magnetization_pattern_phase_rad": 0
     }
   ],
   "objective_weights": {
