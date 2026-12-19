@@ -45,14 +45,71 @@ class HalbachGeometryTests(unittest.TestCase):
     def test_ideal_dipole_halbach_pattern_uses_phi_relative_angle(self):
         magnets = generate_ring(
             "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
-            pattern="ideal_dipole_halbach", phase_rad=0.31,
+            pattern="ideal_dipole_halbach", rotor_phase_rad=0.31,
         )
-        expected = [m["azimuth_rad"] for m in magnets]
+        expected = [2.0 * np.pi * i / 8 for i in range(8)]
         np.testing.assert_allclose(
             [m["magnetization_angle_from_radial_rad"] for m in magnets],
             expected,
         )
 
+
+
+    def test_rotor_phase_rotates_complete_ring_but_not_local_magnetization_angles(self):
+        base = generate_ring(
+            "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            pattern="ideal_dipole_halbach", rotor_phase_rad=0.0,
+            magnetization_pattern_phase_rad=0.17,
+        )
+        phase = 0.31
+        rotated = generate_ring(
+            "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            pattern="ideal_dipole_halbach", rotor_phase_rad=phase,
+            magnetization_pattern_phase_rad=0.17,
+        )
+        rotation = np.array([
+            [np.cos(phase), -np.sin(phase), 0.0],
+            [np.sin(phase), np.cos(phase), 0.0],
+            [0.0, 0.0, 1.0],
+        ])
+        base_centers = np.asarray([m["center_m"] for m in base])
+        rotated_centers = np.asarray([m["center_m"] for m in rotated])
+        base_m = np.asarray([m["magnetization_global_Am"] for m in base])
+        rotated_m = np.asarray([m["magnetization_global_Am"] for m in rotated])
+        np.testing.assert_allclose(rotated_centers, base_centers @ rotation.T, atol=1e-14)
+        np.testing.assert_allclose(rotated_m, base_m @ rotation.T, atol=1e-8)
+        np.testing.assert_allclose(
+            [m["magnetization_angle_from_radial_rad"] for m in rotated],
+            [m["magnetization_angle_from_radial_rad"] for m in base],
+        )
+
+    def test_pattern_phase_changes_magnetization_without_moving_centers(self):
+        base = generate_ring(
+            "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            pattern="ideal_dipole_halbach", magnetization_pattern_phase_rad=0.0,
+        )
+        phase = 0.23
+        shifted = generate_ring(
+            "H", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
+            pattern="ideal_dipole_halbach", magnetization_pattern_phase_rad=phase,
+        )
+        np.testing.assert_allclose(
+            [m["center_m"] for m in shifted], [m["center_m"] for m in base], atol=1e-14
+        )
+        np.testing.assert_allclose(
+            np.asarray([m["magnetization_angle_from_radial_rad"] for m in shifted]),
+            np.asarray([m["magnetization_angle_from_radial_rad"] for m in base]) + phase,
+        )
+
+    def test_legacy_phase_field_is_rejected(self):
+        ring = {
+            "ring_id": "R", "count": 4, "radius_m": 0.04,
+            "z_center_m": 0.0, "dimensions_m": [0.01, 0.01, 0.01],
+            "magnetization_magnitude_Am": 8e5, "pattern": "ideal_dipole_halbach",
+            "phase_rad": 0.2,
+        }
+        with self.assertRaisesRegex(ValueError, "ambiguous"):
+            generate_system([ring])
 
     def test_generate_two_coaxial_rings(self):
         system = generate_system([
