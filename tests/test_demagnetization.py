@@ -44,6 +44,19 @@ class EllipsoidDemagnetizationTests(unittest.TestCase):
         b = ellipsoid_demagnetizing_factors((0.3, 0.2, 0.1))["N"]
         np.testing.assert_allclose(a, b, atol=1e-11)
 
+    def test_prolate_spheroid_matches_independent_closed_form(self):
+        major, minor = 0.1, 0.001
+        result = ellipsoid_demagnetizing_factors((major, minor, minor))
+        eccentricity = math.sqrt(1.0 - (minor / major) ** 2)
+        expected_long = (
+            (1.0 - eccentricity ** 2) / (2.0 * eccentricity ** 3)
+            * (math.log((1.0 + eccentricity) / (1.0 - eccentricity))
+               - 2.0 * eccentricity)
+        )
+        self.assertAlmostEqual(result["N"][0], expected_long, places=10)
+        self.assertAlmostEqual(result["N"][1], (1.0 - expected_long) / 2.0, places=10)
+        self.assertAlmostEqual(result["N"][2], (1.0 - expected_long) / 2.0, places=10)
+
     def test_flat_ellipsoid_normal_factor_approaches_one(self):
         result = ellipsoid_demagnetizing_factors((0.01, 0.01, 0.0001))
         self.assertGreater(result["N"][2], 0.98)
