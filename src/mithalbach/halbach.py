@@ -83,7 +83,7 @@ def validate_halbach_config(config):
     """Reject ambiguous legacy phase fields and require explicit schema-v2 angles."""
     if not isinstance(config, dict):
         raise ValueError("Halbach configuration must be a JSON object")
-    if config.get("schema_version") != 2:
+    if type(config.get("schema_version")) is not int or config.get("schema_version") != 2:
         raise ValueError("Halbach config schema_version 2 required; migrate phase_rad to rotor_phase_rad and magnetization_pattern_phase_rad")
     rings = config.get("rings")
     if not isinstance(rings, list) or not rings:
@@ -111,6 +111,8 @@ def validate_halbach_config(config):
             raise ValueError(f"rings[{index}] has unknown fields: {sorted(unknown)}")
         if ring["pattern"] == "custom" and "magnetization_angles_rad" not in ring:
             raise ValueError(f"rings[{index}] custom pattern requires magnetization_angles_rad")
+        if ring["pattern"] == "ideal_dipole_halbach" and "magnetization_angles_rad" in ring:
+            raise ValueError(f"rings[{index}] ideal_dipole_halbach derives its local angles; remove magnetization_angles_rad")
         ring_ids.append(str(ring["ring_id"]))
     if len(set(ring_ids)) != len(ring_ids):
         raise ValueError("ring_id values must be unique")
