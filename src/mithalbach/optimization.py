@@ -19,6 +19,9 @@ def _build_system(ring_specs, angles):
         item = dict(spec)
         item["magnetization_angles_rad"] = values[offset:offset + count]
         item["pattern"] = "custom"
+        # Initial angles already include the configured pattern phase. The optimizer
+        # varies these absolute local angles, so do not apply the phase a second time.
+        item["magnetization_pattern_phase_rad"] = 0.0
         magnets.extend(generate_ring(**item))
         offset += count
     return validate_system(magnets)
