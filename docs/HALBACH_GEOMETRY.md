@@ -2,20 +2,38 @@
 
 ## Geometry convention
 
-A ring lies in the global XY plane with its axis along global Z. Magnet centers are placed at azimuths
+A ring lies in the global XY plane with its axis along global +Z. For magnet index \(i\), define the local index azimuth in the ring reference frame:
 
-[
-\phi_i = \frac{2\pi i}{N} + \phi_0.
-]
+\[
+\phi_{i,0}=\frac{2\pi i}{N}.
+\]
 
-Each prism's local x-axis is radial, local y-axis tangential and local z-axis axial. The magnetization angle (	heta_i) is measured from the radial direction toward the tangential direction:
+The global placement azimuth is:
 
-[
-\mathbf M_i = M_i(\cos\theta_i\,\hat{\mathbf e}_{r,i}
-+\sin\theta_i\,\hat{\mathbf e}_{\phi,i}).
-]
+\[
+\phi_{pos,i}^{W}=\phi_{i,0}+\gamma_R,
+\]
 
-Custom (	heta_i) values support variable-angle designs. The ideal dipole-order Halbach-cylinder starting pattern uses (	heta_i=\phi_i) under this radial/tangential convention. It is a starting geometry, not a guaranteed optimum for finite discrete magnets or a two-ring system.
+where \(\gamma_R\) is the rigid rotor mechanical phase about global +Z_W. It rotates the complete ring, including each magnet's global magnetization vector.
+
+Each prism's local x-axis is radial, local y-axis tangential and local z-axis axial. The local magnetization angle \(\alpha_{mag,i}^{(R)}\) is measured from local +e_r toward local +e_phi:
+
+\[
+\mathbf M_i^W=M_i\left(
+\cos\alpha_{mag,i}^{(R)}\,\hat{\mathbf e}_{r,i}^{W}
++\sin\alpha_{mag,i}^{(R)}\,\hat{\mathbf e}_{\phi,i}^{W}
+\right).
+\]
+
+For the ideal dipole-order Halbach baseline:
+
+\[
+\alpha_{mag,i}^{(R)}=\phi_{i,0}+\delta_{pattern},
+\]
+
+where \(\delta_{pattern}\) is the magnetization-pattern phase. It changes local magnetization directions without moving magnet centers. The old overloaded phase_rad field is rejected; schema version 2 requires rotor_phase_rad and magnetization_pattern_phase_rad separately.
+
+Custom magnetization_angles_rad are per-magnet local angles measured from +e_r toward +e_phi. The optimizer varies these local angles, not the rotor phase. The ideal pattern is only a starting geometry, not a guaranteed optimum for finite discrete magnets or a two-ring system.
 
 ## Multi-ring systems
 
