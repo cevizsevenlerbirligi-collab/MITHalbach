@@ -29,6 +29,8 @@ class PermanentMagnetMaterial:
     alpha_br_per_K: float
     valid_temperature_min_K: float
     valid_temperature_max_K: float
+    br_min_T: float | None = None
+    br_max_T: float | None = None
     hcB_min_A_per_m: float | None = None
     hcJ_min_A_per_m: float | None = None
     alpha_hcJ_per_K: float | None = None
@@ -48,6 +50,17 @@ class PermanentMagnetMaterial:
         for name, value in positive.items():
             if not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be positive and finite")
+        if self.br_min_T is not None and (not math.isfinite(self.br_min_T) or self.br_min_T <= 0):
+            raise ValueError("br_min_T must be positive and finite when supplied")
+        if self.br_max_T is not None and (not math.isfinite(self.br_max_T) or self.br_max_T <= 0):
+            raise ValueError("br_max_T must be positive and finite when supplied")
+        if (self.br_min_T is None) != (self.br_max_T is None):
+            raise ValueError("br_min_T and br_max_T must be supplied together")
+        if self.br_min_T is not None and (
+            self.br_max_T < self.br_min_T
+            or not self.br_min_T <= self.br_reference_T <= self.br_max_T
+        ):
+            raise ValueError("br_reference_T must lie within the supplied Br range")
         if self.mu_recoil < 1.0:
             raise ValueError("mu_recoil must be >= 1 for this recoil-line model")
         if self.valid_temperature_max_K < self.valid_temperature_min_K:
