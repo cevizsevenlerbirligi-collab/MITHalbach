@@ -106,6 +106,11 @@ class EllipsoidDemagnetizationTests(unittest.TestCase):
                 self.material, (0.01, 0.01, 0.01),
                 principal_axis=3, temperature_K=293.15,
             )
+        with self.assertRaises(ValueError):
+            solve_uniform_ellipsoid_recoil(
+                self.material, (0.01, 0.01, 0.01),
+                principal_axis=1.0, temperature_K=293.15,
+            )
 
 
 if __name__ == "__main__":
