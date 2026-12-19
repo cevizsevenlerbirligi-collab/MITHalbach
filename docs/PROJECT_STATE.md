@@ -352,3 +352,8 @@ The previous `phase_rad` was overloaded: in the ideal pattern it changed both ri
 ## C18 — ellipsoid demagnetization reference (2026-12-20)
 
 Added `mithalbach.demagnetization` with adaptive Gauss-Legendre evaluation of the exact SI ellipsoid demagnetizing-factor integral and a closed-form uniform linear-recoil operating point. The solver checks convergence and the SI sum rule. It rejects aspect ratios above 100. Tests cover sphere/triaxial/limiting shapes, permutation and scale invariance, constitutive residual, reverse field and temperature bounds. This is an analytical reference only: it is not a rectangular-prism demagnetization model and is not coupled to the gear PDE or Maxwell-stress calculations. CI could not execute because GitHub Actions jobs were created with runner_id=0 and no steps; no CI pass is claimed.
+
+
+## C19 — cell-centred finite-prism self-demagnetization prototype (2026-12-20)
+
+Added `mithalbach.prism_demagnetization.solve_prism_recoil_cells`. It partitions one rectangular magnet into bounded sub-prisms, computes all source-cell fields at target cell centres using the existing six-face surface-charge kernel, removes the target cell's own \\(\\mu_0 M\\) term to recover internal H, and iterates the local easy-axis linear recoil law with under-relaxation. It raises on nonconvergence and caps the cell count. Tests cover the one-cell cube centre (N=1/3), cubic symmetry, rigid-rotation covariance, reverse field, invalid input and nonconvergence. This is a cell-centred collocation prototype; mesh/quadrature refinement and mutual magnet demagnetization remain open. CI has not run because GitHub Actions jobs have runner_id=0 and no steps.
