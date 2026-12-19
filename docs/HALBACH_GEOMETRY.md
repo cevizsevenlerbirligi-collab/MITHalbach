@@ -49,3 +49,14 @@ When an explicit finite-difference step is supplied, `evaluate_regions` also est
 The step must be small relative to the local field-variation scale but large enough to avoid floating-point cancellation. Every perturbed point must remain outside every magnet. Near boundaries, choose a smaller safe region or a justified step; the engine rejects unsupported interior/surface evaluations.
 
 Gradient outputs are numerical diagnostics, not yet an independently calibrated physical observable.
+
+
+## Explicit angle semantics (schema version 2)
+
+The former `phase_rad` field was overloaded. In the ideal pattern it changed both magnet placement azimuth and local magnetization angle, so a nominal rigid rotor rotation could rotate the global magnetization direction by twice the requested phase. In the custom pattern it only rotated geometry and the local basis. Its meaning therefore depended on the pattern type and was rejected as ambiguous.
+
+Schema version 2 requires two independent fields:
+- `rotor_phase_rad` (γ_R): mechanical rotation of the complete ring in global frame W, positive counter-clockwise about +Z_W.
+- `magnetization_pattern_phase_rad` (δ_pattern): offset of magnetization direction in each magnet's local radial/tangential frame. It changes magnetization vectors without moving centers.
+
+The per-magnet optimization variable `magnetization_angles_rad` is the local angle from +e_r toward +e_phi. It is not the rotor phase or the pattern phase. Optimizer output now includes the explicit `optimized_magnetization_angles_from_radial_rad_by_ring` field.
