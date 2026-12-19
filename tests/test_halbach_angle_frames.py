@@ -70,7 +70,8 @@ class HalbachAngleFrameTests(unittest.TestCase):
         )
 
     def test_optimizer_does_not_apply_pattern_phase_twice(self):
-        ring=self.config["rings"][0]
+        ring=copy.deepcopy(self.config["rings"][0])
+        ring["magnetization_pattern_phase_rad"]=0.19
         generated=generate_ring(**ring)
         initial=[m["magnetization_angle_from_radial_rad"] for m in generated]
         rebuilt=_build_system([ring],initial)
