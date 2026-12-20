@@ -23,7 +23,22 @@ M_i^{(k+1)}=\frac{B_r(T)}{\mu_0}
 +(\mu_{rec}-1)\hat e\cdot\mathbf H_{int,i}^{(k)}.
 ]
 
-The implementation uses under-relaxation and stops only when the maximum relative update falls below the declared tolerance. Failure to converge raises an error; no partial result is returned.
+The implementation uses under-relaxation, but convergence is assessed from the **constitutive fixed-point residual**, not from the size of the relaxed numerical step. Define
+
+\[
+r_i=M_i-\left[\frac{B_r(T)}{\mu_0}
+ +(\mu_{rec}-1)\hat{\mathbf e}\cdot\mathbf H_{int,i}\right].
+\]
+
+The reported stopping metric is
+
+\[
+\epsilon_r=
+\frac{\max_i|r_i|}
+{\max\left(1,\max_i|M_i^{target}|\right)}.
+\]
+
+The solver stops only when \(\epsilon_r\leq\texttt{tolerance}\). This distinction matters: reducing the relaxation factor can make an update arbitrarily small without making the constitutive equation true. The output retains the relative update history for diagnostics and separately reports the constitutive-residual history and final residual. Failure to satisfy the residual criterion raises an error; no partial result is returned.
 
 ## Verification strategy
 
@@ -59,3 +74,36 @@ N_z=\frac{2}{\pi}\tan^{-1}\!\left(
 The factors sum to one. For magnetization along local z, the exact centre
 self-field is \(H_{d,z}=-N_z M_z\). Regression tests now compare thin and
 elongated one-cell prisms with the corresponding linear-recoil solution.
+
+
+## Linear-system interpretation and fixed-point conditioning
+
+For a fixed geometry, prescribed common easy axis, and the linear recoil law,
+the discrete field operator is linear in the cell magnetizations. Define
+\(A_{ij}\) as the easy-axis component of the demagnetizing field at target
+cell \(i\) produced by unit scalar magnetization in source cell \(j\),
+with the source cell's own \(+\mathbf M\) induction contribution removed
+at its own centre. Then
+
+\[
+H_{\parallel,i}=H_{ext,\parallel}+\sum_j A_{ij}M_j,
+\]
+
+and the constitutive equations can be written
+
+\[
+\left[I-(\mu_{rec}-1)A\right]\mathbf M
+=\frac{B_r(T)}{\mu_0}\mathbf 1
+ +(\mu_{rec}-1)H_{ext,\parallel}\mathbf 1.
+\]
+
+This makes clear that the model is a finite-dimensional linear fixed-point
+problem once the geometry and quadrature-defined interaction matrix are fixed.
+The iterative solver is an implementation choice, not a nonlinear material
+law. Its convergence depends on the spectrum of
+\((\mu_{rec}-1)A\) and the relaxation factor. A future acceptance step should
+compare the iterative result against a direct linear solve of this system and
+report the matrix condition number and fixed-point spectral radius. That
+algebraic cross-check would validate the iterative solve against the same
+discretized field operator; it would **not** independently validate the
+surface-charge kernel or the continuous magnet.
