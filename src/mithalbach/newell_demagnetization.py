@@ -174,8 +174,13 @@ def build_newell_prism_mesh_tensor(
         raise ValueError("subdivisions must contain three positive integers")
     counts = np.asarray(subdivisions, dtype=int)
     n_cells = int(np.prod(counts))
-    if isinstance(max_cells, bool) or not isinstance(max_cells, int) or max_cells < 1:
-        raise ValueError("max_cells must be a positive integer")
+    if (
+        isinstance(max_cells, bool)
+        or not isinstance(max_cells, int)
+        or max_cells < 1
+        or max_cells > 64
+    ):
+        raise ValueError("max_cells must be an integer from 1 through the hard cap of 64")
     if n_cells > max_cells:
         raise ValueError(f"cell count {n_cells} exceeds max_cells={max_cells}")
 
