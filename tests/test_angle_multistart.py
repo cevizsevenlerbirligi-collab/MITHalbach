@@ -56,6 +56,13 @@ class MagnetAngleMultistartTests(unittest.TestCase):
             first["final_objective_T2"], second["final_objective_T2"], places=20
         )
         self.assertEqual(first["n_starts"], 4)
+
+        numpy_integer = optimize_field_match_angles_multistart(
+            self.points, self.magnets, self.target,
+            n_starts=np.int64(2),
+            max_iterations=20,
+        )
+        self.assertEqual(numpy_integer["n_starts"], 2)
         self.assertAlmostEqual(
             first["final_objective_T2"],
             min(run["final_objective_T2"] for run in first["runs"]),
