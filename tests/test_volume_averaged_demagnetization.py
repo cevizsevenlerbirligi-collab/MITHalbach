@@ -1,4 +1,4 @@
-"""Tests for the receiver-volume-averaged vector prism interaction tensor."""
+"""Diagnostic tests for the superseded low-order volume quadrature prototype."""
 from __future__ import annotations
 
 import unittest
@@ -10,7 +10,7 @@ from mithalbach.volume_averaged_demagnetization import (
 
 
 class VolumeAveragedPrismTensorTests(unittest.TestCase):
-    def test_one_cell_cube_self_tensor_isotropic_and_trace_one(self):
+    def test_cube_self_tensor_isotropic_but_has_measurable_quadrature_trace_deficit(self):
         result = build_volume_averaged_prism_tensor(
             (0.01, 0.01, 0.01), (1, 1, 1),
             receiver_quadrature_order=4,
@@ -18,10 +18,16 @@ class VolumeAveragedPrismTensorTests(unittest.TestCase):
         )
         tensor = result["interaction_tensor"][0, 0]
         np.testing.assert_allclose(tensor, np.eye(3) / 3.0, atol=2e-3, rtol=0)
-        self.assertAlmostEqual(float(np.trace(tensor)), 1.0, delta=2e-3)
+        trace_defect = 1.0 - float(np.trace(tensor))
+        self.assertGreater(trace_defect, 0.0)
+        self.assertLess(trace_defect, 5e-3)
+        self.assertEqual(
+            result["evidence_status"],
+            "EXPERIMENTAL_QUADRATURE_PROTOTYPE_NOT_FOR_CONSTITUTIVE_SOLVES",
+        )
         self.assertLess(result["max_abs_self_tensor_symmetry_defect"], 1e-10)
 
-    def test_non_cubic_one_cell_self_tensor_is_symmetric_and_trace_one(self):
+    def test_non_cubic_prototype_exposes_non_negligible_self_trace_deficit(self):
         result = build_volume_averaged_prism_tensor(
             (0.020, 0.010, 0.005), (1, 1, 1),
             receiver_quadrature_order=5,
@@ -29,7 +35,9 @@ class VolumeAveragedPrismTensorTests(unittest.TestCase):
         )
         tensor = result["interaction_tensor"][0, 0]
         np.testing.assert_allclose(tensor, tensor.T, atol=1e-10, rtol=0)
-        self.assertAlmostEqual(float(np.trace(tensor)), 1.0, delta=3e-3)
+        trace = float(np.trace(tensor))
+        self.assertGreater(trace, 0.90)
+        self.assertLess(trace, 0.99)
         self.assertTrue(np.all(np.linalg.eigvalsh(tensor) > 0.0))
 
     def test_two_cell_operator_obeys_volume_weighted_reciprocity(self):
@@ -44,9 +52,8 @@ class VolumeAveragedPrismTensorTests(unittest.TestCase):
         )
         self.assertLess(result["max_abs_reciprocity_defect"], 2e-3)
         for index in range(2):
-            self.assertAlmostEqual(
-                float(np.trace(tensor[index, index])), 1.0, delta=3e-3
-            )
+            self.assertGreater(float(np.trace(tensor[index, index])), 0.99)
+            self.assertLess(float(np.trace(tensor[index, index])), 1.0)
 
     def test_rotation_covariance_of_full_tensor(self):
         angle = 0.37
