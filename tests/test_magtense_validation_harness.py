@@ -382,7 +382,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         centre = np.array([0.12, -0.03, 0.07])
         dimensions = np.array([0.020, 0.010, 0.005])
         points = HARNESS._fixed_external_observation_points(centre, dimensions)
-        self.assertEqual(points.shape, (54, 3))
+        self.assertEqual(points.shape, (162, 3))
         self.assertTrue(np.all(np.isfinite(points)))
         half = dimensions / 2.0
         # Every point lies outside the complete physical prism, not merely
@@ -437,8 +437,8 @@ class MagTenseHarnessTests(unittest.TestCase):
                 )
 
         external = report["fixed_external_observation_grid"]
-        self.assertEqual(external["point_count"], 54)
-        self.assertEqual(len(external["points_global_m"]), 54)
+        self.assertEqual(external["point_count"], 162)
+        self.assertEqual(len(external["points_global_m"]), 162)
         self.assertLess(
             external["rms_vector_difference_A_per_m"], 1e-12
         )
