@@ -191,3 +191,34 @@ each against its MagTense field to assess kernel agreement. Do not use the
 cell-centre field RMS as a substitute for this fixed-grid comparison. The
 54-point grid is a reproducible diagnostic, not a claim that the chosen
 offset or sampling density is sufficient for every application.
+
+
+## Comparing two saved validation artifacts
+
+The companion script `scripts/compare_prism_validation_artifacts.py`
+compares two JSON artifacts without rerunning either solver. It rejects
+mismatched physical dimensions, temperature, applied field, material fixture,
+or fixed observation coordinates.
+
+Mesh comparison requires identical quadrature order and different subdivision
+counts. Quadrature comparison requires identical subdivisions and different
+quadrature orders. Both report the change in the MITHalbach and MagTense
+external fields separately, plus each artifact's cross-kernel disagreement.
+The stored MITHalbach-minus-MagTense vector difference is checked against the
+two stored field arrays before metrics are calculated.
+
+After generating the coarse and fine cases above:
+
+```powershell
+python scripts/compare_prism_validation_artifacts.py --mode mesh artifacts\magtense-validation\noncubic-4x2x1-q16.json artifacts\magtense-validation\noncubic-8x4x2-q16.json --output artifacts\magtense-validation\noncubic-mesh-comparison-q16.json
+```
+
+For a quadrature study at the fine mesh, generate otherwise identical
+(8\times4\times2) cases at orders 12, 16 and 24, then compare adjacent
+orders with `--mode quadrature`.
+
+The comparator intentionally emits diagnostic metrics rather than PASS/FAIL.
+No universal tolerance is hard-coded; acceptance thresholds must be
+pre-registered against the project's field/torque error budget. It also
+requires byte-for-byte identical observation coordinates so that a comparison
+cannot silently use different spatial samples.
