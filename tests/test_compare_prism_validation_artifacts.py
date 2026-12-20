@@ -207,7 +207,9 @@ class PrismArtifactComparatorTests(unittest.TestCase):
     def test_rejects_mismatched_offset_shell_assignments(self):
         left = _artifact()
         right = _artifact(subdivisions=(8, 4, 2))
-        right["fixed_external_observation_grid"]["offset_shell_index"][0] = 1
+        shell_indices = right["fixed_external_observation_grid"]["offset_shell_index"]
+        shell_indices[:54] = [1] * 54
+        shell_indices[54:108] = [0] * 54
         with self.assertRaisesRegex(ValueError, "different observation offset-shell"):
             COMPARATOR.compare_artifacts(left, right, "mesh")
 
