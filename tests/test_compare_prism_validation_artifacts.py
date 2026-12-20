@@ -20,13 +20,14 @@ SPEC.loader.exec_module(COMPARATOR)
 
 
 def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
-    points = np.column_stack((
+    shell_points = np.column_stack((
         np.full(54, 0.015),
         np.linspace(-0.005, 0.005, 54),
         np.zeros(54),
     ))
-    mith = np.ones((54, 3), dtype=float) * scale
-    mag = np.ones((54, 3), dtype=float) * (scale + 0.01)
+    points = np.vstack([shell_points + np.array([0.0, 0.0, 0.0]) for _ in range(3)])
+    mith = np.ones((162, 3), dtype=float) * scale
+    mag = np.ones((162, 3), dtype=float) * (scale + 0.01)
     dimensions = np.array([0.020, 0.010, 0.005])
     cell_size = dimensions / np.asarray(subdivisions)
     axes = [
@@ -57,6 +58,8 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
         "per_cell_comparison": per_cell,
         "fixed_external_observation_grid": {
             "point_count": len(points),
+            "offset_shell_index": np.repeat([0, 1, 2], 54).tolist(),
+            "offset_fraction_per_point": np.repeat([0.02, 0.10, 0.25], 54).tolist(),
             "points_global_m": points.tolist(),
             "mithalbach_H_global_A_per_m": mith.tolist(),
             "magtense_H_global_A_per_m": mag.tolist(),
@@ -70,7 +73,7 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         left = _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0)
         right = _artifact(subdivisions=(8, 4, 2), quadrature_order=16, scale=1.001)
         report = COMPARATOR.compare_artifacts(left, right, "mesh")
-        self.assertEqual(report["observation_grid"]["point_count"], 54)
+        self.assertEqual(report["observation_grid"]["point_count"], 162)
         self.assertTrue(report["observation_grid"]["coordinates_identical"])
         self.assertIn(
             "rms_vector_difference_A_per_m",
@@ -173,6 +176,34 @@ class PrismArtifactComparatorTests(unittest.TestCase):
             report["cell_magnetization_comparison"]["fine_children_per_coarse_cell"],
             8,
         )
+
+
+    def test_reports_external_field_metrics_separately_for_each_offset_shell(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2), scale=1.001)
+        report = COMPARATOR.compare_artifacts(left, right, "mesh")
+        shells = report["field_change_by_offset_shell"][
+            "mithalbach_H_global_A_per_m"
+        ]
+        self.assertEqual(len(shells), 3)
+        self.assertEqual(shells["0"]["offset_fraction_of_maximum_dimension"], 0.02)
+        self.assertEqual(shells["1"]["offset_fraction_of_maximum_dimension"], 0.10)
+        self.assertEqual(shells["2"]["offset_fraction_of_maximum_dimension"], 0.25)
+        self.assertEqual(shells["0"]["point_count"], 54)
+
+    def test_rejects_mismatched_offset_shell_assignments(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        right["fixed_external_observation_grid"]["offset_shell_index"][0] = 1
+        with self.assertRaisesRegex(ValueError, "different observation offset-shell"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
+    def test_rejects_inconsistent_shell_fraction_metadata(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left["fixed_external_observation_grid"]["offset_fraction_per_point"][0] = 0.03
+        with self.assertRaisesRegex(ValueError, "exactly one offset fraction"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
 
 
 if __name__ == "__main__":
