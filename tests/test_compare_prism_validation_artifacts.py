@@ -20,15 +20,28 @@ SPEC.loader.exec_module(COMPARATOR)
 
 
 def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
-    shell_points = np.column_stack((
-        np.full(54, 0.015),
-        np.linspace(-0.005, 0.005, 54),
-        np.zeros(54),
-    ))
-    points = np.vstack([shell_points + np.array([0.0, 0.0, 0.0]) for _ in range(3)])
+    dimensions = np.array([0.020, 0.010, 0.005])
+    half = dimensions / 2.0
+    face_coordinates = [
+        np.linspace(-half[index], half[index], 3) for index in range(3)
+    ]
+    shell_points = []
+    for fraction in (0.02, 0.10, 0.25):
+        offset = fraction * float(np.max(dimensions))
+        for axis in range(3):
+            other = [index for index in range(3) if index != axis]
+            first, second = np.meshgrid(
+                face_coordinates[other[0]], face_coordinates[other[1]], indexing="ij"
+            )
+            for sign in (-1.0, 1.0):
+                face = np.zeros((first.size, 3))
+                face[:, axis] = sign * (half[axis] + offset)
+                face[:, other[0]] = first.ravel()
+                face[:, other[1]] = second.ravel()
+                shell_points.append(face)
+    points = np.vstack(shell_points)
     mith = np.ones((162, 3), dtype=float) * scale
     mag = np.ones((162, 3), dtype=float) * (scale + 0.01)
-    dimensions = np.array([0.020, 0.010, 0.005])
     cell_size = dimensions / np.asarray(subdivisions)
     axes = [
         -dimensions[index] / 2.0
