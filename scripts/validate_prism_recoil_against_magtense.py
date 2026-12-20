@@ -128,10 +128,14 @@ def compare_case(
     analytic_self_reference = None
     if len(centres) == 1 and np.allclose(cell_dimensions, cell_dimensions[0]):
         expected_self_h = -magnetization[0] / 3.0
+        applied_h = np.asarray(external_field_A_per_m, dtype=float)
         analytic_self_reference = {
-            "expected_H_vector_A_per_m": expected_self_h.tolist(),
+            "expected_demagnetizing_H_vector_A_per_m": expected_self_h.tolist(),
+            "mithalbach_absolute_error_A_per_m": float(
+                np.linalg.norm(h_mithalbach[0] - applied_h - expected_self_h)
+            ),
             "magtense_absolute_error_A_per_m": float(
-                np.linalg.norm(h_magtense[0] - np.asarray(external_field_A_per_m) - expected_self_h)
+                np.linalg.norm(h_magtense[0] - applied_h - expected_self_h)
             ),
         }
 
