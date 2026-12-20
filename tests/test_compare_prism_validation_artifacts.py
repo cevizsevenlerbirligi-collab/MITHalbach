@@ -69,6 +69,20 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
         },
         "material_fixture": {"grade": "N50 candidate", "Br_reference_T": 1.415},
         "per_cell_comparison": per_cell,
+        "receiving_cell_average_comparison": {
+            "Newell_vs_MagTense_volume_tensor": {
+                "max_abs_block_component_difference": 0.0005 * scale,
+                "rms_block_frobenius_difference": 0.001 * scale,
+                "rms_MagTense_block_frobenius_norm": 0.1,
+                "relative_rms_block_difference": 0.01 * scale,
+            },
+            "energy_crosscheck": {
+                "Newell_demagnetizing_energy_J": 0.101 * scale,
+                "MagTense_demagnetizing_energy_J": 0.1,
+                "absolute_difference_J": abs(0.101 * scale - 0.1),
+                "relative_difference": abs(0.101 * scale - 0.1) / 0.1,
+            },
+        },
         "fixed_external_observation_grid": {
             "point_count": len(points),
             "offset_shell_index": np.repeat([0, 1, 2], 54).tolist(),
@@ -95,6 +109,27 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         self.assertEqual(
             report["evidence_status"], "DIAGNOSTIC_ONLY_NO_AUTOMATIC_PASS"
         )
+        kernel = report["analytical_kernel_and_energy_agreement"]
+        self.assertIn("Newell_vs_MagTense_volume_tensor", kernel["left"])
+        self.assertIn("energy_crosscheck", kernel["right"])
+
+    def test_rejects_inconsistent_tensor_relative_error_diagnostic(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left["receiving_cell_average_comparison"][
+            "Newell_vs_MagTense_volume_tensor"
+        ]["relative_rms_block_difference"] = 0.9
+        with self.assertRaisesRegex(ValueError, "tensor relative RMS"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
+    def test_rejects_inconsistent_energy_difference_diagnostic(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left["receiving_cell_average_comparison"][
+            "energy_crosscheck"
+        ]["absolute_difference_J"] = 99.0
+        with self.assertRaisesRegex(ValueError, "energy absolute difference"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
 
     def test_quadrature_comparison_requires_same_mesh(self):
         left = _artifact(subdivisions=(4, 2, 1), quadrature_order=12)
