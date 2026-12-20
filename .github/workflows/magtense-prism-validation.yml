@@ -56,6 +56,26 @@ jobs:
             --subdivisions 1 1 1 \
             --quadrature-order 16 \
             --output artifacts/magtense-validation/noncubic-1x1x1-q16.json
+      - name: Compare non-cubic surface quadrature orders
+        run: |
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 20 10 5 \
+            --subdivisions 1 1 1 \
+            --quadrature-order 12 \
+            --output artifacts/magtense-validation/noncubic-1x1x1-q12.json
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 20 10 5 \
+            --subdivisions 1 1 1 \
+            --quadrature-order 24 \
+            --output artifacts/magtense-validation/noncubic-1x1x1-q24.json
+          python scripts/compare_prism_validation_artifacts.py --mode quadrature \
+            artifacts/magtense-validation/noncubic-1x1x1-q12.json \
+            artifacts/magtense-validation/noncubic-1x1x1-q16.json \
+            --output artifacts/magtense-validation/noncubic-quadrature-q12-to-q16.json
+          python scripts/compare_prism_validation_artifacts.py --mode quadrature \
+            artifacts/magtense-validation/noncubic-1x1x1-q16.json \
+            artifacts/magtense-validation/noncubic-1x1x1-q24.json \
+            --output artifacts/magtense-validation/noncubic-quadrature-q16-to-q24.json
       - name: Run three-level non-cubic mesh refinement within 64-cell cap
         run: |
           python scripts/validate_prism_recoil_against_magtense.py \
