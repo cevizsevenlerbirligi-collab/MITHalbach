@@ -114,6 +114,23 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         self.assertIn("Newell_vs_MagTense_volume_tensor", kernel["left"])
         self.assertIn("energy_crosscheck", kernel["right"])
 
+    def test_mesh_comparison_reports_fine_child_heterogeneity(self):
+        left = _artifact(subdivisions=(4, 2, 1), scale=1.0)
+        right = _artifact(subdivisions=(8, 4, 2), scale=1.0)
+        for entry in right["per_cell_comparison"]:
+            x = entry["centre_global_m"][0]
+            entry["magnetization_global_A_per_m"][2] += 1.0e5 * x / 0.01
+        report = COMPARATOR.compare_artifacts(left, right, "mesh")
+        spread = report["cell_magnetization_comparison"][
+            "fine_child_spread_within_coarse_cells"
+        ]
+        self.assertGreater(
+            spread["rms_vector_deviation_from_parent_average_A_per_m"], 0.0
+        )
+        self.assertGreater(
+            spread["max_vector_deviation_from_parent_average_A_per_m"], 0.0
+        )
+
     def test_rejects_unversioned_legacy_artifacts(self):
         left = _artifact()
         right = _artifact(subdivisions=(8, 4, 2))
