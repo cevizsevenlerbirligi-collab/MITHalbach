@@ -1,9 +1,11 @@
-"""Volume-averaged vector demagnetization interaction tensors for prism cells.
+"""Experimental low-order volume-averaging prototype; not a production solver.
 
-The returned block N[i,j] maps a uniform global magnetization vector in source
-cell j to the negative volume-averaged demagnetizing field in receiving cell i.
-This is a numerical receiver-volume quadrature around the independent finite-
-prism surface-charge kernel; it is not the exact Newell closed-form tensor.
+The returned block N[i,j] approximates the receiving-cell average using
+receiver-volume quadrature around the surface-charge point-field kernel. The
+near-surface integration converges slowly and can violate the exact trace-one
+self-tensor invariant at practical quadrature orders. The production recoil
+solver uses newell_demagnetization.py instead. This module is retained only as
+a historical numerical diagnostic and must not drive constitutive updates.
 """
 from __future__ import annotations
 
@@ -130,8 +132,10 @@ def build_volume_averaged_prism_tensor(
                 symmetric_operator.transpose(0, 2, 1, 3).reshape(3*n_cells, 3*n_cells)
             ))
         ),
+        "evidence_status": "EXPERIMENTAL_QUADRATURE_PROTOTYPE_NOT_FOR_CONSTITUTIVE_SOLVES",
         "scope": (
-            "NUMERICAL_RECEIVER_VOLUME_AVERAGE; source prism fields use "
-            "surface-charge quadrature; not the exact Newell closed-form tensor"
+            "LOW_ORDER_NUMERICAL_RECEIVER_VOLUME_AVERAGE; near-surface "
+            "quadrature has a measurable trace deficit; not a production "
+            "operator and not the exact Newell closed-form tensor"
         ),
     }
