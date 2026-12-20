@@ -142,7 +142,7 @@ try {
     exit 0
 }
 catch {
-    Write-Error $_
+    Write-Host "ERROR: $_" -ForegroundColor Red
     try { Stop-Transcript | Out-Null } catch {}
     exit 1
 }
