@@ -44,6 +44,113 @@ def _field_metrics(left, reference):
     }
 
 
+
+def _cell_data(artifact: dict, label: str):
+    case = artifact.get("case", {})
+    dimensions = np.asarray(case.get("dimensions_m"), dtype=np.float64)
+    subdivisions_raw = case.get("subdivisions")
+    if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
+        raise ValueError(f"{label} case dimensions_m must be three positive finite lengths")
+    if (
+        not isinstance(subdivisions_raw, list)
+        or len(subdivisions_raw) != 3
+        or any(isinstance(v, bool) or not isinstance(v, int) or v < 1 for v in subdivisions_raw)
+    ):
+        raise ValueError(f"{label} case subdivisions must be three positive integers")
+    subdivisions = np.asarray(subdivisions_raw, dtype=int)
+    entries = artifact.get("per_cell_comparison")
+    if not isinstance(entries, list) or len(entries) != int(np.prod(subdivisions)):
+        raise ValueError(f"{label} per_cell_comparison count does not match subdivisions")
+    centres = _finite_array(
+        [entry.get("centre_global_m") for entry in entries], (3,), f"{label} cell centres"
+    )
+    magnetization = _finite_array(
+        [entry.get("magnetization_global_A_per_m") for entry in entries],
+        (3,), f"{label} cell magnetization",
+    )
+    cell_size = dimensions / subdivisions
+    half = dimensions / 2.0
+    fractional = (centres + half[None, :]) / cell_size[None, :]
+    indices = np.floor(fractional + 1e-10).astype(int)
+    if np.any(indices < 0) or np.any(indices >= subdivisions[None, :]):
+        raise ValueError(f"{label} cell centres fall outside declared physical prism")
+    expected_centres = -half[None, :] + (indices + 0.5) * cell_size[None, :]
+    if not np.allclose(centres, expected_centres, rtol=0.0, atol=1e-12):
+        raise ValueError(f"{label} cell centres do not match declared regular grid")
+    linear = np.ravel_multi_index(indices.T, tuple(subdivisions))
+    if len(np.unique(linear)) != len(linear):
+        raise ValueError(f"{label} contains duplicate cell-grid locations")
+    if len(linear) != int(np.prod(subdivisions)):
+        raise ValueError(f"{label} cell grid is incomplete")
+    return dimensions, subdivisions, centres, magnetization, indices
+
+
+def _magnetization_metrics(left, reference):
+    delta = left - reference
+    rms = float(np.sqrt(np.mean(np.sum(delta * delta, axis=1))))
+    reference_rms = float(np.sqrt(np.mean(np.sum(reference * reference, axis=1))))
+    return {
+        "rms_vector_difference_A_per_m": rms,
+        "reference_rms_vector_magnetization_A_per_m": reference_rms,
+        "relative_rms_difference": rms / reference_rms if reference_rms > 0.0 else None,
+        "max_abs_component_difference_A_per_m": float(np.max(np.abs(delta))),
+        "volume_weighted_mean_left_A_per_m": np.mean(left, axis=0).tolist(),
+        "volume_weighted_mean_reference_A_per_m": np.mean(reference, axis=0).tolist(),
+        "volume_weighted_rms_left_A_per_m": float(np.sqrt(np.mean(np.sum(left * left, axis=1)))),
+        "volume_weighted_rms_reference_A_per_m": float(np.sqrt(np.mean(np.sum(reference * reference, axis=1)))),
+        "minimum_magnitude_left_A_per_m": float(np.min(np.linalg.norm(left, axis=1))),
+        "maximum_magnitude_left_A_per_m": float(np.max(np.linalg.norm(left, axis=1))),
+        "minimum_magnitude_reference_A_per_m": float(np.min(np.linalg.norm(reference, axis=1))),
+        "maximum_magnitude_reference_A_per_m": float(np.max(np.linalg.norm(reference, axis=1))),
+    }
+
+
+def _mesh_magnetization_comparison(left: dict, right: dict) -> dict:
+    left_dims, left_n, left_centres, left_m, left_indices = _cell_data(left, "coarse")
+    right_dims, right_n, right_centres, right_m, right_indices = _cell_data(right, "fine")
+    if not np.array_equal(left_dims, right_dims):
+        raise ValueError("mesh artifacts must describe identical physical dimensions")
+    if np.any(right_n <= left_n) or np.any(right_n % left_n != 0):
+        raise ValueError("fine subdivisions must be integer multiples of coarse subdivisions")
+    ratios = right_n // left_n
+    expected_children = int(np.prod(ratios))
+    fine_to_coarse = right_indices // ratios[None, :]
+    coarse_linear = np.ravel_multi_index(left_indices.T, tuple(left_n))
+    fine_linear = np.ravel_multi_index(fine_to_coarse.T, tuple(left_n))
+    aggregated = np.zeros_like(left_m)
+    counts = np.zeros(len(left_m), dtype=int)
+    for fine_index, coarse_index in enumerate(fine_linear):
+        aggregated[coarse_index] += right_m[fine_index]
+        counts[coarse_index] += 1
+    if np.any(counts != expected_children):
+        raise ValueError("fine cells do not form a complete nested child set for every coarse cell")
+    aggregated /= counts[:, None]
+    # Reorder coarse magnetization by canonical grid index, not JSON row order.
+    coarse_ordered = np.empty_like(left_m)
+    coarse_ordered[coarse_linear] = left_m
+    return {
+        "coarse_subdivisions": left_n.tolist(),
+        "fine_subdivisions": right_n.tolist(),
+        "refinement_ratio_per_axis": ratios.tolist(),
+        "fine_children_per_coarse_cell": expected_children,
+        "comparison": _magnetization_metrics(coarse_ordered, aggregated),
+        "interpretation": "Each coarse-cell vector is compared with the volume average of its nested fine children.",
+    }
+
+
+def _same_mesh_magnetization_comparison(left: dict, right: dict) -> dict:
+    left_dims, left_n, left_centres, left_m, left_indices = _cell_data(left, "left")
+    right_dims, right_n, right_centres, right_m, right_indices = _cell_data(right, "right")
+    if not np.array_equal(left_dims, right_dims) or not np.array_equal(left_n, right_n):
+        raise ValueError("same-mesh comparison requires identical dimensions and subdivisions")
+    left_linear = np.ravel_multi_index(left_indices.T, tuple(left_n))
+    right_linear = np.ravel_multi_index(right_indices.T, tuple(right_n))
+    left_ordered = np.empty_like(left_m)
+    right_ordered = np.empty_like(right_m)
+    left_ordered[left_linear] = left_m
+    right_ordered[right_linear] = right_m
+    return _magnetization_metrics(left_ordered, right_ordered)
+
 def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     if mode not in {"mesh", "quadrature"}:
         raise ValueError("mode must be 'mesh' or 'quadrature'")
@@ -116,6 +223,11 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
                 f"{artifact} stored cross-kernel difference does not match field arrays"
             )
 
+    if mode == "mesh":
+        magnetization_comparison = _mesh_magnetization_comparison(left, right)
+    else:
+        magnetization_comparison = _same_mesh_magnetization_comparison(left, right)
+
     return {
         "comparison_mode": mode,
         "evidence_status": "DIAGNOSTIC_ONLY_NO_AUTOMATIC_PASS",
@@ -126,6 +238,7 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
             "coordinates_identical": True,
         },
         "field_change_between_artifacts": comparisons,
+        "cell_magnetization_comparison": magnetization_comparison,
         "kernel_agreement_within_each_artifact": {
             "left": _field_metrics(left_mith, left_mag),
             "right": _field_metrics(right_mith, right_mag),
