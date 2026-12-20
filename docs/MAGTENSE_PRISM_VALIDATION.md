@@ -1,0 +1,73 @@
+# Independent prism-field comparison with MagTense
+
+## Purpose
+
+This optional validation harness compares the MITHalbach cell-centred finite-prism recoil result against MagTense's analytical rectangular-prism demagnetization-field implementation.
+
+The two implementations use the same magnetostatic physics but different numerical constructions:
+
+- MITHalbach: six-face magnetic surface-charge integration with Gauss-Legendre quadrature, evaluated at each cell centre.
+- MagTense: analytical prism demagnetization tensor, evaluated at the same cell centres through `magtense.magstatics.get_H_field`.
+
+This is an independent implementation cross-check, not a different physical model and not an experimental measurement. MagTense documents both point-evaluated and volume-averaged prism tensors; this harness requests point fields at the cell centres, so the comparison is not intentionally mixing point and volume-average definitions.
+
+## Install
+
+Use Python 3.12 or newer. MagTense publishes Python wheels for Python 3.12, 3.13 and 3.14, including its compiled Fortran core.
+
+```powershell
+python -m pip install -e ".[magtense-validation]"
+```
+
+MagTense is optional and is not part of the base MITHalbach runtime dependencies.
+
+## Run
+
+One-cell cubic self-demagnetization:
+
+```powershell
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 10 10 10 --subdivisions 1 1 1 --quadrature-order 16 --output artifacts\magtense-validation\cube-1x1x1.json
+```
+
+Interacting 2×2×2 cubic cells:
+
+```powershell
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 10 10 10 --subdivisions 2 2 2 --quadrature-order 16 --output artifacts\magtense-validation\cube-2x2x2.json
+```
+
+A non-cubic example within the 64-cell production cap:
+
+```powershell
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 20 20 4 --subdivisions 4 4 2 --quadrature-order 16 --output artifacts\magtense-validation\thin-4x4x2.json
+```
+
+The output JSON records the MagTense version, fixed material fixture, cell geometry, vector-field RMS and maximum component differences, easy-axis projection differences, and MITHalbach constitutive residual.
+
+The script refuses to overwrite an existing output file. Use a new filename for each run.
+
+## Comparison definition
+
+For each target cell centre (i), MITHalbach reconstructs its internal field from the reported induction:
+
+```text
+H_MITH,i = B_internal,i / mu0 - M_i
+```
+
+MagTense returns the total demagnetizing field from all prescribed prism tiles at the same target points. The same applied external field is added to the MagTense result before comparison.
+
+The magnetization vectors are prescribed identically to both solvers. MagTense's own material/magnetization iteration is not invoked. This isolates the field-kernel comparison from differences in constitutive models.
+
+For a single cubic cell at its centre, the analytic self-demagnetizing reference is (H=-M/3). The script reports this check when the case is a one-cell cube.
+
+## Limits
+
+- Current script covers a uniformly subdivided rectangular prism, common easy-axis recoil law, and cell-centred collocation.
+- The selected N50 fixture uses (B_r=1.415\,T) and (mu_{rec}=1.05), a provisional selected midpoint, not a measured specimen.
+- No hysteresis knee, irreversible demagnetization, thermal feedback, steel, rotor coupling, or Maxwell-stress torque is included.
+- Agreement between the two field kernels does not prove mesh convergence of the piecewise-uniform magnetization representation.
+- No FEM or experimental validation is claimed.
+- The production cell-count hard cap remains 64. High-cell diagnostics are separate and must not be passed to the production API.
+
+## Evidence status
+
+The harness and CI workflow are implemented. Scientific comparison results remain pending until the optional dependency is installed and the workflow or local run produces JSON artifacts. Do not infer a pass from successful installation or script completion alone.
