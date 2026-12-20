@@ -124,6 +124,9 @@ class MagTenseHarnessTests(unittest.TestCase):
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
             },
+            "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+            "evidence_status": "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
+            "final_relative_constitutive_residual": 1e-10,
         }
         with patch.object(
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
@@ -144,6 +147,14 @@ class MagTenseHarnessTests(unittest.TestCase):
             np.asarray([[0.01, 0.01, 0.01]]),
             rtol=0,
             atol=0,
+        )
+        self.assertEqual(
+            report["mithalbach_solver"]["interaction_method"],
+            "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+        )
+        self.assertEqual(
+            report["mithalbach_solver"]["evidence_status"],
+            "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
         )
         self.assertEqual(
             report["reference_implementation"]["api"],
