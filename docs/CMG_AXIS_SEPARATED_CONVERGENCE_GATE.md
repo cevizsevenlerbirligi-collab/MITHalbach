@@ -22,10 +22,10 @@ The largest grid is 800×1024 (819,200 cells), intentionally capped for the user
 ## Torque contours
 
 Three contours are evaluated inside each nominal 1 mm air gap, away from material interfaces so the radial derivative stencil and contour interpolation remain in air:
-- Inner: 29.375, 29.500, 29.625 mm.
-- Outer: 35.375, 35.500, 35.625 mm.
+- Inner: 29.400, 29.500, 29.600 mm.
+- Outer: 35.400, 35.500, 35.600 mm.
 
-Each contour is checked by the production Maxwell-stress routine, which requires air and zero remanence in the adjacent radial cells. The script records signed torque, contour spread, PCG residual/iterations and inner-to-outer absolute torque ratio.
+Before solving, the runner checks every radial cell used by both contour interpolation and the `numpy.gradient` stencil for B_theta. All such cells must be homogeneous air with zero remanence. The production Maxwell-stress routine then independently checks its two interpolation cells. The script records signed torque, contour spread, PCG residual/iterations and inner-to-outer absolute torque ratio.
 
 The axial length is set to 1 m solely as a unit-length normalization because the reference source does not specify the active axial length. Absolute torque values are therefore normalized values, not a finite-machine rating.
 
