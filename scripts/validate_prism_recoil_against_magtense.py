@@ -568,6 +568,20 @@ def compare_case(
             "api": "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
         },
         "runtime_provenance": runtime_provenance,
+        "mithalbach_solver": {
+            "interaction_method": result.get("interaction_method"),
+            "evidence_status": result.get("evidence_status"),
+            "iterations": result.get("iterations"),
+            "final_relative_constitutive_residual": result.get(
+                "final_relative_constitutive_residual"
+            ),
+            "demagnetizing_energy_J": result[
+                "linear_system_diagnostic"
+            ]["demagnetizing_energy_J"],
+            "energy_interpretation": result[
+                "linear_system_diagnostic"
+            ]["energy_interpretation"],
+        },
         "material_fixture": {
             "grade": "N50 candidate",
             "Br_reference_T": 1.415,
