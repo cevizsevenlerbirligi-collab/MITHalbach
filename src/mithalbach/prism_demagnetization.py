@@ -179,12 +179,34 @@ def solve_prism_recoil_cells(
 
     h_internal = evaluate_internal_h(magnetization)
     h_parallel = h_internal @ easy_global
+    matrix_reconstructed_h_parallel = (
+        interaction_matrix @ magnetization + h_external_parallel
+    )
+    interaction_matrix_field_residual = float(
+        np.max(np.abs(h_parallel - matrix_reconstructed_h_parallel))
+    )
+    field_scale = max(1.0, float(np.max(np.abs(h_parallel))))
+    relative_interaction_matrix_field_residual = (
+        interaction_matrix_field_residual / field_scale
+    )
+    if relative_interaction_matrix_field_residual > tolerance:
+        raise RuntimeError(
+            "direct prism-field reconstruction disagrees with the "
+            "cell-interaction matrix: relative residual="
+            f"{relative_interaction_matrix_field_residual:.6g}"
+        )
+
     constitutive_target = br / MU0 + chi_recoil * h_parallel
     constitutive_residual = magnetization - constitutive_target
     final_relative_constitutive_residual = (
         float(np.max(np.abs(constitutive_residual)))
         / max(1.0, float(np.max(np.abs(constitutive_target))))
     )
+    if final_relative_constitutive_residual > tolerance:
+        raise RuntimeError(
+            "final direct-field constitutive residual exceeds tolerance: "
+            f"{final_relative_constitutive_residual:.6g} > {tolerance:.6g}"
+        )
 
     # Algebraically independent solve of the same quadrature-defined linear
     # system. This checks iteration/relaxation bookkeeping, not the field kernel.
@@ -269,6 +291,8 @@ def solve_prism_recoil_cells(
             "direct_solution_max_abs_system_residual_A_per_m": float(
                 np.max(np.abs(direct_system_residual))
             ),
+            "interaction_matrix_vs_direct_field_max_abs_residual_A_per_m": interaction_matrix_field_residual,
+            "interaction_matrix_vs_direct_field_relative_residual": relative_interaction_matrix_field_residual,
             "system_condition_number_2": system_condition_number,
             "unrelaxed_fixed_point_spectral_radius": fixed_point_spectral_radius,
             "relaxed_iteration_spectral_radius": relaxed_iteration_spectral_radius,
