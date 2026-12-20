@@ -96,3 +96,103 @@ class NewellPrismTensorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+try:
+    import mpmath as mp
+except ImportError:  # optional high-precision verification extra
+    mp = None
+
+
+def _mp_atan_ratio(numerator, denominator):
+    if denominator == 0:
+        if numerator == 0:
+            return mp.mpf("0")
+        return mp.sign(numerator) * mp.pi / 2
+    return mp.atan(numerator / denominator)
+
+
+def _mp_newell_f(x, y, z):
+    x, y, z = map(mp.mpf, (x, y, z))
+    x2, y2, z2 = x*x, y*y, z*z
+    radius = mp.sqrt(x2+y2+z2)
+    t1 = (
+        mp.mpf("0.5")*y*(z2-x2)*mp.asinh(y/mp.sqrt(x2+z2))
+        if y and z2 != x2 else mp.mpf("0")
+    )
+    t2 = (
+        mp.mpf("0.5")*z*(y2-x2)*mp.asinh(z/mp.sqrt(x2+y2))
+        if z and y2 != x2 else mp.mpf("0")
+    )
+    t3 = -x*y*z*_mp_atan_ratio(y*z, x*radius) if x*y*z else mp.mpf("0")
+    return t1+t2+t3+(2*x2-y2-z2)*radius/6
+
+
+def _mp_newell_g(x, y, z):
+    x, y, z = map(mp.mpf, (x, y, z))
+    x2, y2, z2 = x*x, y*y, z*z
+    radius = mp.sqrt(x2+y2+z2)
+    t1 = x*y*z*mp.asinh(z/mp.sqrt(x2+y2)) if x*y*z else mp.mpf("0")
+    t2 = (
+        (y/6)*(3*z2-y2)*mp.asinh(x/mp.sqrt(y2+z2))
+        if x and y and 3*z2 != y2 else mp.mpf("0")
+    )
+    t3 = (
+        (x/6)*(3*z2-x2)*mp.asinh(y/mp.sqrt(x2+z2))
+        if x and y and 3*z2 != x2 else mp.mpf("0")
+    )
+    t4 = -(z**3/6)*_mp_atan_ratio(x*y, z*radius) if z else mp.mpf("0")
+    t5 = -(z*y2/2)*_mp_atan_ratio(x*z, y*radius) if z and y else mp.mpf("0")
+    t6 = -(z*x2/2)*_mp_atan_ratio(y*z, x*radius) if z and x else mp.mpf("0")
+    return t1+t2+t3+t4+t5+t6-x*y*radius/3
+
+
+def _mp_newell_block(displacement, dimensions, dps=70):
+    with mp.workdps(dps):
+        x, y, z = map(mp.mpf, displacement)
+        a, b, c = map(mp.mpf, dimensions)
+        weights = (1, -2, 1)
+        offsets = (-1, 0, 1)
+
+        def difference(function, X, Y, Z, dims):
+            da, db, dc = dims
+            total = mp.mpf("0")
+            for wi, oi in zip(weights, offsets):
+                for wj, oj in zip(weights, offsets):
+                    for wk, ok in zip(weights, offsets):
+                        total += (
+                            wi*wj*wk
+                            * function(X+oi*da, Y+oj*db, Z+ok*dc)
+                        )
+            return -total/(4*mp.pi*da*db*dc)
+
+        nxx = difference(_mp_newell_f, x, y, z, (a,b,c))
+        nyy = difference(_mp_newell_f, y, x, z, (b,a,c))
+        nzz = difference(_mp_newell_f, z, y, x, (c,b,a))
+        nxy = difference(_mp_newell_g, x, y, z, (a,b,c))
+        nxz = difference(_mp_newell_g, x, z, y, (a,c,b))
+        nyz = difference(_mp_newell_g, y, z, x, (b,c,a))
+        return np.asarray([
+            [float(nxx), float(nxy), float(nxz)],
+            [float(nxy), float(nyy), float(nyz)],
+            [float(nxz), float(nyz), float(nzz)],
+        ])
+
+
+@unittest.skipIf(mp is None, "install the optional verification extra for mpmath")
+class NewellHighPrecisionTests(unittest.TestCase):
+    def test_double_precision_kernel_matches_70_digit_reference(self):
+        cases = [
+            ((0.7, 0.4, 0.2), (1.0, 1.0, 1.0)),
+            ((1.0, 0.0, 0.0), (1.0, 1.0, 1.0)),
+            ((1.0, 1.0, 0.0), (1.0, 1.0, 1.0)),
+            ((0.0, 0.0, 0.0), (0.02, 0.01, 0.005)),
+            ((0.003, -0.002, 0.001), (0.01, 0.012, 0.008)),
+        ]
+        for displacement, dimensions in cases:
+            with self.subTest(displacement=displacement, dimensions=dimensions):
+                actual = newell_prism_block(displacement, dimensions)
+                reference = _mp_newell_block(displacement, dimensions)
+                np.testing.assert_allclose(
+                    actual, reference, rtol=2e-12, atol=3e-14
+                )
