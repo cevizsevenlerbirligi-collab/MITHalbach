@@ -70,10 +70,15 @@ def build_polar_material_map(
     br = np.zeros_like(mu_r)
     btheta = np.zeros_like(mu_r)
     occupied = np.zeros_like(mu_r, dtype=bool)
-
+    sector_masks = {}
     for index, sector in enumerate(sectors):
         if not isinstance(sector, dict):
             raise ValueError(f"sector {index} must be a dictionary")
+        sector_id = str(sector.get("sector_id", f"sector_{index}")).strip()
+        if not sector_id:
+            raise ValueError(f"sector {index} requires a non-empty sector_id")
+        if sector_id in sector_masks:
+            raise ValueError(f"duplicate sector_id: {sector_id}")
         try:
             r_inner = _finite_scalar("r_inner_m", sector["r_inner_m"])
             r_outer = _finite_scalar("r_outer_m", sector["r_outer_m"])
@@ -108,6 +113,7 @@ def build_polar_material_map(
         br[mask] = remanence * np.cos(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
         btheta[mask] = remanence * np.sin(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
         occupied[mask] = True
+        sector_masks[sector_id] = mask.copy()
 
     if np.any(np.abs(br[-1]) > 1e-14) or np.any(np.abs(btheta[-1]) > 1e-14):
         raise ValueError(
@@ -120,6 +126,8 @@ def build_polar_material_map(
         "mu_r": mu_r,
         "remanence_radial_t": br,
         "remanence_tangential_t": btheta,
+        "sector_masks": sector_masks,
+        "sector_ids": list(sector_masks),
         "dr_m": dr,
         "dtheta_rad": dtheta,
         "r_max_m": r_max,
