@@ -564,3 +564,24 @@ Interpretation limits:
 - The MagTense tile_type=8 call and fixed-point loop have not yet been observed executing successfully in CI.
 
 The harness mock tests now check that the volume-averaged fixed point converges under a deterministic fake field operator and that its final residual meets the declared threshold. These tests validate iteration bookkeeping only, not MagTense's implementation.
+## Correct MagTense receiver-volume API and Newell cross-validation
+
+A source-code audit of MagTense's Python wrapper and Fortran bridge found that get_H_field(tiles, points) does not expose the optional receiver-volume size. The correct path is:
+
+1. Construct source tiles with tile_type=8 (avgPrism).
+2. Call get_demag_tensor(tiles, points, obs_size=receiver_cell_sizes).
+3. Contract the returned source-by-point 3x3 tensor with the prescribed source-cell magnetization vectors.
+
+The harness has been corrected to pass one explicit obs_size row per receiver point. It validates the returned tensor shape (n_sources, n_receivers, 3, 3) and rejects non-finite output. The earlier implementation that called get_H_field directly on tile_type=8 without obs_size did not establish a receiver-volume average and is superseded.
+
+The harness now also builds MITHalbach's Newell analytical volume-averaged tensor and compares every receiver/source 3x3 block with MagTense's returned tensor. MagTense's tensor maps M to H with its demagnetizing sign; the comparison converts that sign to the Newell convention H=-N M. It reports max component error, RMS Frobenius block error, relative RMS block error, Newell reciprocity, self traces and operator eigenvalue bounds.
+
+MagTense API source audit:
+- python/src/magtense/magstatics.py: get_demag_tensor accepts obs_size and forwards it to the Fortran getNFromTiles call.
+- python/FortranToPythonIO.f90: getNFromTiles forwards Obs_size to getAvgFieldFromRPT for tile_type=8.
+- source/DemagField/DemagFieldGetSolution.f90: getAvgFieldFromRPT selects getAvgN_prism_3D and forwards Obs_size.
+- source/TileDemagTensor/TileRectangularPrismAvgTensor.f90: analytical receiving-volume average implementation, referencing Fukushima, Nakatani & Hayashi (2002), DOI 10.1109/20.650225.
+
+New reference: Newell, Williams & Dunlop (1993), DOI 10.1029/93JB00694. The Newell formula is implemented in src/mithalbach/newell_demagnetization.py and uses the published 27-point second-difference form with f and g auxiliary functions. The far-field expansion is activated only beyond 100 source-cell lengths; near-field calculations use the analytical expression.
+
+The comparison is independent in implementation, but both MagTense and MITHalbach represent the same ideal uniformly magnetized cuboid physics. It is not an experimental validation.
