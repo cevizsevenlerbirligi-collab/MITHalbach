@@ -53,6 +53,7 @@ def _centre_demag_factors(dimensions):
 
 def fake_get_demag_tensor(tiles, points, obs_size=None):
     points = np.asarray(points, dtype=float)
+    FakeTiles.last_obs_size = None if obs_size is None else np.asarray(obs_size, dtype=float)
     offsets = np.asarray(tiles.kwargs["offset"], dtype=float).reshape(-1, 3)
     sizes = np.asarray(tiles.kwargs["size"], dtype=float).reshape(-1, 3)
     if obs_size is None:
@@ -91,6 +92,7 @@ class MagTenseHarnessTests(unittest.TestCase):
     def setUp(self):
         FakeTiles.last_instance = None
         FakeTiles.instances = []
+        FakeTiles.last_obs_size = None
         magtense = types.ModuleType("magtense")
         magstatics = types.ModuleType("magtense.magstatics")
         magstatics.Tiles = FakeTiles
@@ -134,6 +136,12 @@ class MagTenseHarnessTests(unittest.TestCase):
         self.assertEqual(len(FakeTiles.instances), 2)
         self.assertEqual(FakeTiles.instances[0].kwargs["tile_type"], 2)
         self.assertEqual(FakeTiles.instances[1].kwargs["tile_type"], 8)
+        np.testing.assert_allclose(
+            FakeTiles.last_obs_size,
+            np.asarray([[0.01, 0.01, 0.01]]),
+            rtol=0,
+            atol=0,
+        )
         self.assertEqual(
             report["reference_implementation"]["api"],
             "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
