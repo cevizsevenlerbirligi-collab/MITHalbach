@@ -90,6 +90,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "cell_B_internal_global_T": [b_internal.tolist()],
             "iterations": 3,
             "max_constitutive_residual_A_per_m": 1e-8,
+            "linear_system_diagnostic": {"direct_solution_max_abs_M_difference_A_per_m": 0.0},
         }
         with patch.object(
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
@@ -149,6 +150,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "cell_B_internal_global_T": [b_internal.tolist()],
             "iterations": 3,
             "max_constitutive_residual_A_per_m": 1e-8,
+            "linear_system_diagnostic": {"direct_solution_max_abs_M_difference_A_per_m": 0.0},
         }
         with patch.object(
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
@@ -178,6 +180,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "cell_B_internal_global_T": [b_internal.tolist()],
             "iterations": 3,
             "max_constitutive_residual_A_per_m": 1e-8,
+            "linear_system_diagnostic": {"direct_solution_max_abs_M_difference_A_per_m": 0.0},
         }
         with patch.object(
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
@@ -259,6 +262,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "cell_B_internal_global_T": b_internal.tolist(),
             "iterations": 4,
             "max_constitutive_residual_A_per_m": 1e-8,
+            "linear_system_diagnostic": {"direct_solution_max_abs_M_difference_A_per_m": 0.0},
         }
         with patch.object(
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
