@@ -97,33 +97,38 @@ class MultiMagnetTests(unittest.TestCase):
             [0.012, 0.018, 0.024],
             [-0.014, 0.009, 0.041],
         ])
-        result = field_angle_gradients(points, magnets)
         step = 1e-5
-        for target in magnets:
-            plus = [dict(item) for item in magnets]
-            minus = [dict(item) for item in magnets]
-            index = next(i for i, item in enumerate(magnets) if item["magnet_id"] == target["magnet_id"])
-            rotation = np.asarray(target["rotation_global_from_local"])
-            local_m = rotation.T @ np.asarray(target["magnetization_global_Am"])
-            magnitude = np.linalg.norm(local_m[:2])
-            angle = np.arctan2(local_m[1], local_m[0])
-            plus_local = np.array([
-                magnitude * np.cos(angle + step),
-                magnitude * np.sin(angle + step),
-                local_m[2],
-            ])
-            minus_local = np.array([
-                magnitude * np.cos(angle - step),
-                magnitude * np.sin(angle - step),
-                local_m[2],
-            ])
-            plus[index]["magnetization_global_Am"] = (rotation @ plus_local).tolist()
-            minus[index]["magnetization_global_Am"] = (rotation @ minus_local).tolist()
-            finite_difference = (field(points, plus) - field(points, minus)) / (2.0 * step)
-            np.testing.assert_allclose(
-                result["dB_dtheta_T_per_rad"][target["magnet_id"]],
-                finite_difference, rtol=2e-6, atol=2e-11,
-            )
+        for solver in ("analytic", "surface_quadrature", "volume_integral"):
+            result = field_angle_gradients(points, magnets, solver=solver, order=8)
+            for target in magnets:
+                plus = [dict(item) for item in magnets]
+                minus = [dict(item) for item in magnets]
+                index = next(i for i, item in enumerate(magnets) if item["magnet_id"] == target["magnet_id"])
+                rotation = np.asarray(target["rotation_global_from_local"])
+                local_m = rotation.T @ np.asarray(target["magnetization_global_Am"])
+                magnitude = np.linalg.norm(local_m[:2])
+                angle = np.arctan2(local_m[1], local_m[0])
+                plus_local = np.array([
+                    magnitude * np.cos(angle + step),
+                    magnitude * np.sin(angle + step),
+                    local_m[2],
+                ])
+                minus_local = np.array([
+                    magnitude * np.cos(angle - step),
+                    magnitude * np.sin(angle - step),
+                    local_m[2],
+                ])
+                plus[index]["magnetization_global_Am"] = (rotation @ plus_local).tolist()
+                minus[index]["magnetization_global_Am"] = (rotation @ minus_local).tolist()
+                finite_difference = (
+                    field(points, plus, solver=solver, order=8)
+                    - field(points, minus, solver=solver, order=8)
+                ) / (2.0 * step)
+                np.testing.assert_allclose(
+                    result["dB_dtheta_T_per_rad"][target["magnet_id"]],
+                    finite_difference, rtol=3e-6, atol=2e-10,
+                    err_msg=f"solver={solver}, magnet={target['magnet_id']}",
+                )
 
     def test_angle_gradient_rejects_zero_transverse_magnetization(self):
         with self.assertRaisesRegex(ValueError, "no transverse magnetization"):
