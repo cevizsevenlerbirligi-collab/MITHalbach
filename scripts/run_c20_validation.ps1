@@ -46,6 +46,7 @@ try {
 
     $TestFiles = @(
         "tests/test_material.py",
+        "tests/test_prism.py",
         "tests/test_newell_demagnetization.py",
         "tests/test_prism_demagnetization.py",
         "tests/test_prism_recoil_analytic_reference.py",

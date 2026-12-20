@@ -10,6 +10,7 @@ on:
       - "src/mithalbach/volume_averaged_demagnetization.py"
       - "scripts/validate_prism_recoil_against_magtense.py"
       - "scripts/compare_prism_validation_artifacts.py"
+      - "tests/test_prism.py"
       - "tests/test_magtense_validation_harness.py"
       - "tests/test_compare_prism_validation_artifacts.py"
       - "tests/test_prism_recoil_analytic_reference.py"
@@ -42,6 +43,8 @@ jobs:
           python -m pip install -e ".[magtense-validation,verification]"
       - name: Verify pinned MagTense release
         run: python -c "from importlib.metadata import version; assert version(\"magtense\") == \"3.0.1\", version(\"magtense\")"
+      - name: Test finite-prism surface-charge point kernel
+        run: python tests/test_prism.py -v
       - name: Test comparison harness plumbing with a mocked API
         run: python tests/test_magtense_validation_harness.py -v
       - name: Test saved mesh and quadrature artifact comparator
