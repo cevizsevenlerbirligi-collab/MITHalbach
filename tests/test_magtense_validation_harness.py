@@ -104,6 +104,12 @@ class MagTenseHarnessTests(unittest.TestCase):
         )
         self.assertLess(
             report["analytic_self_demagnetization_check"][
+                "mithalbach_absolute_error_A_per_m"
+            ],
+            1e-7,
+        )
+        self.assertLess(
+            report["analytic_self_demagnetization_check"][
                 "magtense_absolute_error_A_per_m"
             ],
             1e-7,
