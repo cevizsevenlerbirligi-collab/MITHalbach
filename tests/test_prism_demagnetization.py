@@ -121,6 +121,31 @@ class PrismRecoilTests(unittest.TestCase):
                 temperature_K=293.15, easy_axis_local=(0, 0, 0),
             )
 
+    def test_convergence_uses_constitutive_residual_not_relaxed_update(self):
+        # A tiny relaxation can make the numerical step arbitrarily small
+        # without satisfying the material recoil equation.
+        with self.assertRaisesRegex(RuntimeError, "relative constitutive residual"):
+            solve_prism_recoil_cells(
+                self.material, (0, 0, 0), (0.01,)*3,
+                temperature_K=293.15, subdivisions=(1, 1, 1),
+                max_iterations=1, relaxation=1e-12, tolerance=1e-8,
+            )
+
+    def test_reported_constitutive_residual_meets_requested_tolerance(self):
+        tolerance = 1e-9
+        result = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.012, 0.008),
+            temperature_K=293.15, subdivisions=(2, 2, 2),
+            quadrature_order=10, tolerance=tolerance, relaxation=0.2,
+        )
+        self.assertLessEqual(
+            result["final_relative_constitutive_residual"], tolerance
+        )
+        self.assertLessEqual(
+            result["final_relative_constitutive_residual"],
+            result["relative_constitutive_residual_history"][-1] + 1e-15,
+        )
+
     def test_nonconvergence_is_explicit(self):
         with self.assertRaisesRegex(RuntimeError, "did not converge"):
             solve_prism_recoil_cells(
