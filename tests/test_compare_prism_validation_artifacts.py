@@ -55,6 +55,10 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
             "cell_index": index,
             "centre_global_m": centre.tolist(),
             "magnetization_global_A_per_m": [0.0, 0.0, 1.0e6 * scale],
+            "H_mithalbach_point_centre_global_A_per_m": [0.0, 0.0, 100.0 + quadrature_order],
+            "H_magtense_point_centre_global_A_per_m": [0.0, 0.0, 100.0],
+            "H_mithalbach_volume_average_global_A_per_m": [0.0, 0.0, 50.0],
+            "H_magtense_volume_average_prescribed_M_global_A_per_m": [0.0, 0.0, 50.0],
         }
         for index, centre in enumerate(centres)
     ]
@@ -155,6 +159,36 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         ]["absolute_difference_J"] = 99.0
         with self.assertRaisesRegex(ValueError, "energy absolute difference"):
             COMPARATOR.compare_artifacts(left, right, "mesh")
+
+    def test_quadrature_comparison_reports_point_and_volume_average_cell_fields(self):
+        low = _artifact(subdivisions=(4, 2, 1), quadrature_order=48)
+        high = _artifact(subdivisions=(4, 2, 1), quadrature_order=64)
+        report = COMPARATOR.compare_artifacts(low, high, "quadrature")
+        metrics = report["per_cell_field_change_between_artifacts"]
+        self.assertGreater(
+            metrics["H_mithalbach_point_centre_global_A_per_m"][
+                "rms_vector_difference_A_per_m"
+            ],
+            0.0,
+        )
+        self.assertEqual(
+            metrics["H_magtense_point_centre_global_A_per_m"][
+                "rms_vector_difference_A_per_m"
+            ],
+            0.0,
+        )
+        self.assertEqual(
+            metrics["H_mithalbach_volume_average_global_A_per_m"][
+                "rms_vector_difference_A_per_m"
+            ],
+            0.0,
+        )
+        self.assertEqual(
+            metrics["H_magtense_volume_average_prescribed_M_global_A_per_m"][
+                "rms_vector_difference_A_per_m"
+            ],
+            0.0,
+        )
 
     def test_quadrature_comparison_requires_same_mesh(self):
         left = _artifact(subdivisions=(4, 2, 1), quadrature_order=12)

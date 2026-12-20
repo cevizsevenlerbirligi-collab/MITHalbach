@@ -627,3 +627,40 @@ If dependencies are already installed in the active environment, omit -InstallDe
 
 The mesh comparator maps every fine child to its coarse parent and compares the coarse magnetization vector with the volume average of that parent's fine children. It now also reports the RMS, maximum vector and maximum component deviation of individual fine children from their own parent average. This prevents a coarse/fine mean match from hiding strong local magnetization variation inside a coarse cell.
 MagTense 3.0.1 publishes Python 3.12 Windows x86-64 wheels and its official installation guide supports Windows 11. Its upstream license is GPL-3.0-or-later. It remains an optional validation-only dependency and is not imported by the production solver. See docs/THIRD_PARTY_NOTICES.md before redistributing a combined environment.
+
+## High-order point-field quadrature audit (2026-12-20)
+
+A local numerical reproduction of the six-face surface-charge integral for a
+20 x 10 x 5 mm prism with 2 x 2 x 2 equal cells showed that the earlier q12,
+q16 and q24 values are not converged for cell-centre fields. For a prescribed
+1.1 MA/m axial magnetization, the RMS difference between successive
+cell-centre demagnetizing-field arrays was:
+
+| Orders | RMS difference (A/m) |
+|---|---:|
+| 8 -> 12 | 13897.5972 |
+| 12 -> 16 | 1939.46999 |
+| 16 -> 24 | 305.373413 |
+| 24 -> 32 | 5.83122084 |
+| 32 -> 48 | 0.113412012 |
+| 48 -> 64 | 0.0000412893 |
+| 64 -> 96 | 0.0000000191 |
+
+The same geometry's fixed external observation grid gave q48 -> q64 RMS
+change 3.33e-7 A/m and q64 -> q96 change 2.89e-9 A/m. Thus q16 point-field
+comparisons remain diagnostic-only and cannot be interpreted as converged
+cell-centre kernel validation.
+
+The artifact comparator previously compared quadrature variants only on the
+fixed external observation grid and cell magnetization. It did not compare
+the stored per-cell point fields, so it could miss near-neighbour quadrature
+error. It now reports per-cell changes for both point-centre fields and both
+receiver-volume-average fields. The latter should remain invariant because
+the Newell constitutive operator does not use surface quadrature.
+
+The Windows runner now adds a 2x2x2 q48 and q64 pair and compares their
+per-cell point fields, MagTense point fields, Newell volume-average fields,
+and external observation-grid fields. The q16 mesh-refinement pair remains
+at identical quadrature order for like-for-like mesh diagnostics; its
+pointwise fields are not acceptance evidence. C20 still requires a real
+MagTense runtime run and review of all resulting JSON.

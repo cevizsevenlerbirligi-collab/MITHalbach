@@ -330,6 +330,39 @@ def _kernel_diagnostics(artifact: dict, label: str) -> dict:
     }
 
 
+def _per_cell_field_comparison(left: dict, right: dict) -> dict:
+    left_dims, left_n, _, _, left_indices = _cell_data(left, "left")
+    right_dims, right_n, _, _, right_indices = _cell_data(right, "right")
+    if not np.array_equal(left_dims, right_dims) or not np.array_equal(left_n, right_n):
+        raise ValueError("per-cell field comparison requires identical physical meshes")
+    left_linear = np.ravel_multi_index(left_indices.T, tuple(left_n))
+    right_linear = np.ravel_multi_index(right_indices.T, tuple(right_n))
+    fields = (
+        "H_mithalbach_point_centre_global_A_per_m",
+        "H_magtense_point_centre_global_A_per_m",
+        "H_mithalbach_volume_average_global_A_per_m",
+        "H_magtense_volume_average_prescribed_M_global_A_per_m",
+    )
+    result = {}
+    for key in fields:
+        left_values = _finite_array(
+            [entry.get(key) for entry in left.get("per_cell_comparison", [])],
+            (3,), f"left per-cell {key}",
+        )
+        right_values = _finite_array(
+            [entry.get(key) for entry in right.get("per_cell_comparison", [])],
+            (3,), f"right per-cell {key}",
+        )
+        if len(left_values) != len(left_linear) or len(right_values) != len(right_linear):
+            raise ValueError(f"per-cell {key} row count does not match cell grid")
+        left_ordered = np.empty_like(left_values)
+        right_ordered = np.empty_like(right_values)
+        left_ordered[left_linear] = left_values
+        right_ordered[right_linear] = right_values
+        result[key] = _field_metrics(left_ordered, right_ordered)
+    return result
+
+
 def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     if mode not in {"mesh", "quadrature"}:
         raise ValueError("mode must be 'mesh' or 'quadrature'")
@@ -432,8 +465,13 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
 
     if mode == "mesh":
         magnetization_comparison = _mesh_magnetization_comparison(left, right)
+        per_cell_fields = None
     else:
         magnetization_comparison = _same_mesh_magnetization_comparison(left, right)
+        # The external observation grid alone cannot expose near-neighbour
+        # cell-centre quadrature error. Compare all four stored per-cell fields.
+        # The volume-average fields should be invariant to point quadrature.
+        per_cell_fields = _per_cell_field_comparison(left, right)
 
     return {
         "comparison_mode": mode,
@@ -462,6 +500,7 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
             "right": _field_metrics_by_shell(right_mith, right_mag, left_shells[0], left_shells[2]),
         },
         "cell_magnetization_comparison": magnetization_comparison,
+        "per_cell_field_change_between_artifacts": per_cell_fields,
         "analytical_kernel_and_energy_agreement": {
             "left": left_kernel,
             "right": right_kernel,

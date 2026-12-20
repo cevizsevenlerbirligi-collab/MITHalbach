@@ -93,6 +93,8 @@ try {
     $Q12 = Join-Path $OutputDir "noncubic-1x1x1-q12.json"
     $Q24 = Join-Path $OutputDir "noncubic-1x1x1-q24.json"
     $Mesh2 = Join-Path $OutputDir "noncubic-2x2x2-q16.json"
+    $Mesh2Q48 = Join-Path $OutputDir "noncubic-2x2x2-q48.json"
+    $Mesh2Q64 = Join-Path $OutputDir "noncubic-2x2x2-q64.json"
 
     Invoke-PythonStep "MagTense/Newell one-cell 20x10x5 mm" @(
         "scripts/validate_prism_recoil_against_magtense.py",
@@ -135,6 +137,27 @@ try {
         "--quadrature-order", "16",
         "--output", $Mesh2
     )
+    Invoke-PythonStep "MagTense/Newell 2x2x2 high-order point-field quadrature 48" @(
+        "scripts/validate_prism_recoil_against_magtense.py",
+        "--dimensions-mm", "20", "10", "5",
+        "--subdivisions", "2", "2", "2",
+        "--quadrature-order", "48",
+        "--output", $Mesh2Q48
+    )
+    Invoke-PythonStep "MagTense/Newell 2x2x2 high-order point-field quadrature 64" @(
+        "scripts/validate_prism_recoil_against_magtense.py",
+        "--dimensions-mm", "20", "10", "5",
+        "--subdivisions", "2", "2", "2",
+        "--quadrature-order", "64",
+        "--output", $Mesh2Q64
+    )
+    Invoke-PythonStep "Compare adjacent-cell point fields and Newell invariance q48 to q64" @(
+        "scripts/compare_prism_validation_artifacts.py",
+        "--mode", "quadrature",
+        $Mesh2Q48, $Mesh2Q64,
+        "--output", (Join-Path $OutputDir "point-quadrature-2x2x2-q48-to-q64.json")
+    )
+
     Invoke-PythonStep "Compare 1-cell to 8-cell mesh" @(
         "scripts/compare_prism_validation_artifacts.py",
         "--mode", "mesh",
