@@ -1,0 +1,52 @@
+name: magtense-prism-validation
+
+on:
+  push:
+    branches: [virtual-lab-development]
+    paths:
+      - "src/mithalbach/prism_demagnetization.py"
+      - "src/mithalbach/prism.py"
+      - "scripts/validate_prism_recoil_against_magtense.py"
+      - "pyproject.toml"
+      - ".github/workflows/magtense-prism-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analytical-prism-cross-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install MITHalbach and optional MagTense reference
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[magtense-validation]"
+      - name: Compare one-cell cube self-demagnetization
+        run: |
+          mkdir -p artifacts/magtense-validation
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 10 10 10 \
+            --subdivisions 1 1 1 \
+            --quadrature-order 16 \
+            --output artifacts/magtense-validation/cube-1x1x1.json
+      - name: Compare interacting 2x2x2 cube cells
+        run: |
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 10 10 10 \
+            --subdivisions 2 2 2 \
+            --quadrature-order 16 \
+            --output artifacts/magtense-validation/cube-2x2x2.json
+      - name: Upload independent-kernel comparison evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mithalbach-magtense-prism-validation
+          path: artifacts/magtense-validation/
+          if-no-files-found: warn
+          retention-days: 30
