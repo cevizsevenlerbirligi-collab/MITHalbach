@@ -147,7 +147,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         report = compare_artifacts(_load(args.left), _load(args.right), args.mode)
-        encoded = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\\n"
+        encoded = json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n"
         if args.output:
             if args.output.exists():
                 raise ValueError(f"refusing to overwrite existing report: {args.output}")
