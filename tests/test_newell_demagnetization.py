@@ -66,6 +66,19 @@ class NewellPrismTensorTests(unittest.TestCase):
                     self.assertAlmostEqual(float(np.trace(tensor[i, j])), 0.0, places=11)
         self.assertGreater(result["symmetric_operator_min_eigenvalue"], -2e-12)
 
+    def test_full_64_cell_mesh_preserves_reciprocity_trace_and_energy_sign(self):
+        result = build_newell_prism_mesh_tensor(
+            (0.020, 0.010, 0.005), (4, 4, 4)
+        )
+        self.assertEqual(result["interaction_tensor"].shape, (64, 64, 3, 3))
+        self.assertLess(result["max_abs_reciprocity_defect"], 2e-12)
+        self.assertLess(result["max_abs_self_tensor_symmetry_defect"], 2e-12)
+        self.assertAlmostEqual(result["self_tensor_trace_min"], 1.0, delta=2e-12)
+        self.assertAlmostEqual(result["self_tensor_trace_max"], 1.0, delta=2e-12)
+        self.assertGreaterEqual(
+            result["symmetric_operator_min_eigenvalue"], -2e-12
+        )
+
     def test_global_rotation_covariance(self):
         angle = 0.41
         rotation = np.asarray([
