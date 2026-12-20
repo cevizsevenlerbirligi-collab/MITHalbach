@@ -222,3 +222,28 @@ No universal tolerance is hard-coded; acceptance thresholds must be
 pre-registered against the project's field/torque error budget. It also
 requires byte-for-byte identical observation coordinates so that a comparison
 cannot silently use different spatial samples.
+
+
+## Cell-centred magnetization comparison across nested meshes
+
+The artifact comparator also checks the cell magnetization, not only the
+external field. In mesh mode it requires the fine subdivision count to be an
+integer multiple of the coarse count on every axis. It maps each fine cell to
+its containing coarse cell, averages the fine-child magnetization vectors by
+cell volume, and compares that average with the coarse-cell vector.
+
+For the planned (4\times2\times1) to (8\times4\times2) pair, each coarse
+cell must map to exactly eight fine children. The report includes vector RMS
+difference, maximum component difference, volume-weighted mean and RMS
+magnetization, and minimum/maximum magnetization magnitudes on both levels.
+It rejects incomplete grids, duplicate cell locations, inconsistent cell
+centres, and non-nested subdivisions.
+
+Quadrature mode instead requires identical mesh subdivisions and compares
+the cell magnetization vectors at corresponding grid locations. This keeps
+mesh refinement and surface-integration refinement as separate experiments.
+
+The dedicated validation workflow now runs the comparator's unit tests and is
+triggered by changes to the comparator or its tests. The tests have not yet
+been observed running successfully because the repository's recent Actions
+jobs have not exposed executed step records.
