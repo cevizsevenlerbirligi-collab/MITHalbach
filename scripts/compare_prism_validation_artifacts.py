@@ -241,11 +241,82 @@ def _field_metrics_by_shell(left, right, shell_indices, shell_fractions):
         }
     return result
 
+def _kernel_diagnostics(artifact: dict, label: str) -> dict:
+    receiving = artifact.get("receiving_cell_average_comparison")
+    if not isinstance(receiving, dict):
+        raise ValueError(f"{label} missing receiving_cell_average_comparison")
+    tensor = receiving.get("Newell_vs_MagTense_volume_tensor")
+    energy = receiving.get("energy_crosscheck")
+    if not isinstance(tensor, dict) or not isinstance(energy, dict):
+        raise ValueError(f"{label} missing analytical tensor or energy cross-check")
+    tensor_keys = (
+        "max_abs_block_component_difference",
+        "rms_block_frobenius_difference",
+        "rms_MagTense_block_frobenius_norm",
+        "relative_rms_block_difference",
+    )
+    energy_keys = (
+        "Newell_demagnetizing_energy_J",
+        "MagTense_demagnetizing_energy_J",
+        "absolute_difference_J",
+        "relative_difference",
+    )
+    values = {}
+    for key in tensor_keys:
+        value = tensor.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0:
+            raise ValueError(f"{label} tensor diagnostic {key} must be finite and non-negative")
+        values[key] = float(value)
+    for key in energy_keys:
+        value = energy.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value < 0:
+            raise ValueError(f"{label} energy diagnostic {key} must be finite and non-negative")
+        values[key] = float(value)
+    expected_tensor_relative = (
+        values["rms_block_frobenius_difference"]
+        / values["rms_MagTense_block_frobenius_norm"]
+        if values["rms_MagTense_block_frobenius_norm"] > 0.0 else None
+    )
+    if expected_tensor_relative is None or not np.isclose(
+        values["relative_rms_block_difference"],
+        expected_tensor_relative, rtol=1e-10, atol=1e-14,
+    ):
+        raise ValueError(f"{label} tensor relative RMS diagnostic is inconsistent")
+    expected_energy_absolute = abs(
+        values["Newell_demagnetizing_energy_J"]
+        - values["MagTense_demagnetizing_energy_J"]
+    )
+    if not np.isclose(
+        values["absolute_difference_J"], expected_energy_absolute,
+        rtol=1e-10, atol=1e-18,
+    ):
+        raise ValueError(f"{label} energy absolute difference is inconsistent")
+    expected_energy_relative = (
+        expected_energy_absolute / values["MagTense_demagnetizing_energy_J"]
+        if values["MagTense_demagnetizing_energy_J"] > 0.0 else None
+    )
+    if expected_energy_relative is None or not np.isclose(
+        values["relative_difference"], expected_energy_relative,
+        rtol=1e-10, atol=1e-14,
+    ):
+        raise ValueError(f"{label} energy relative difference is inconsistent")
+    return {
+        "Newell_vs_MagTense_volume_tensor": {
+            key: values[key] for key in tensor_keys
+        },
+        "energy_crosscheck": {
+            key: values[key] for key in energy_keys
+        },
+    }
+
+
 def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     if mode not in {"mesh", "quadrature"}:
         raise ValueError("mode must be 'mesh' or 'quadrature'")
     left_case = left.get("case")
     right_case = right.get("case")
+    left_kernel = _kernel_diagnostics(left, "left artifact")
+    right_kernel = _kernel_diagnostics(right, "right artifact")
     if not isinstance(left_case, dict) or not isinstance(right_case, dict):
         raise ValueError("both artifacts must contain a case object")
 
@@ -371,6 +442,10 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
             "right": _field_metrics_by_shell(right_mith, right_mag, left_shells[0], left_shells[2]),
         },
         "cell_magnetization_comparison": magnetization_comparison,
+        "analytical_kernel_and_energy_agreement": {
+            "left": left_kernel,
+            "right": right_kernel,
+        },
         "kernel_agreement_within_each_artifact": {
             "left": _field_metrics(left_mith, left_mag),
             "right": _field_metrics(right_mith, right_mag),
