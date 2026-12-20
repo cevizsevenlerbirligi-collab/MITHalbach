@@ -278,3 +278,59 @@ concealing a poor near-field result behind better agreement at larger offsets.
 The shell-specific values remain diagnostic. They do not imply that the three
 offsets represent a universal application domain or that any tolerance has
 been satisfied.
+
+
+## Why external prism-field convergence is not yet a torque error budget
+
+The fixed external observation grid validates a rectangular-prism field kernel
+at selected points. It is not the magnetic-gear air-gap integration contour,
+so its RMS field difference cannot be converted directly into a torque
+uncertainty. In particular, an RMS over arbitrary observation points does not
+bound the pointwise field error on the stress surface.
+
+For a cylindrical air-gap surface of radius (R), with the usual
+magnetostatic Maxwell stress tensor in air, the axial torque is
+
+[
+T_z=\frac{R^2}{\mu_0}\int_{z_1}^{z_2}\int_0^{2\pi}
+B_r(R,\theta,z)B_\theta(R,\theta,z)\,d\theta\,dz.
+]
+
+If the field error on that same contour is
+(delta B_r,delta B_\theta), the exact pointwise product difference is
+
+[
+(B_r+\delta B_r)(B_\theta+\delta B_\theta)-B_rB_\theta
+=B_r\delta B_\theta+B_\theta\delta B_r+
+\delta B_r\delta B_\theta.
+]
+
+Therefore a conservative absolute torque-error bound is
+
+[
+|\delta T_z|\leq\frac{R^2}{\mu_0}
+\int\!\int
+\left(
+|B_r||\delta B_\theta|+
+|B_\theta||\delta B_r|+
+|\delta B_r\delta B_\theta|
+\right)d\theta\,dz.
+]
+
+This bound requires pointwise or suitably conservative local error bounds on
+the actual torque contour. A global RMS error on the present 162-point prism
+grid is insufficient. Relative torque error is also ill-conditioned near
+zero-torque operating points; absolute error and sign consistency must be
+reported there.
+
+Consequently C20 acceptance must remain split into two distinct gates:
+
+1. **Prism-kernel gate:** independent point-field agreement and mesh/quadrature
+   convergence on controlled prism geometries.
+2. **Application transfer gate:** field convergence on the actual magnetic
+   gear air-gap stress contour, followed by torque convergence using the
+   Maxwell-stress integral and an independent co-energy comparison.
+
+No application-derived torque tolerance is assigned here. It must be derived
+from the allowed system-level power/torque uncertainty and the operating
+envelope, not chosen as a convenient percentage.
