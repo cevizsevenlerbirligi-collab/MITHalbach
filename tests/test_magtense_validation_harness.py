@@ -205,6 +205,93 @@ class MagTenseHarnessTests(unittest.TestCase):
             1e-7,
         )
 
+    def test_two_cell_source_decomposition_reconstructs_and_matches_each_source(self):
+        magnetization_scalar = 1.1e6
+        magnetization = np.array([[0.0, 0.0, magnetization_scalar]] * 2)
+        centres = np.array([[-0.0025, 0.0, 0.0], [0.0025, 0.0, 0.0]])
+        cell_dimensions = np.array([[0.005, 0.01, 0.01]] * 2)
+        external = np.array([25.0, -10.0, 40.0])
+        self_factor = _centre_demag_factors(cell_dimensions[0])[2]
+
+        def source_h(points, source_centre, source_m):
+            points = np.asarray(points, dtype=float)
+            values = np.zeros((len(points), 3), dtype=float)
+            for index, point in enumerate(points):
+                if np.allclose(point, source_centre, rtol=0, atol=1e-12):
+                    values[index] = -self_factor * source_m
+                else:
+                    values[index] = -0.05 * source_m
+            return values
+
+        def fake_prism_field(points, centre, dimensions, source_m, **kwargs):
+            h_values = source_h(points, centre, source_m)
+            # Match prism.field semantics: B includes +mu0*M inside its source.
+            inside = np.all(
+                np.abs((np.asarray(points) - centre)) < np.asarray(dimensions)[None, :] / 2,
+                axis=1,
+            )
+            h_values[inside] += source_m
+            return MU0 * h_values
+
+        def fake_multi_tile_h_field(tiles, points):
+            points = np.asarray(points, dtype=float)
+            offsets = np.asarray(tiles.kwargs["offset"], dtype=float).reshape(-1, 3)
+            sizes = np.asarray(tiles.kwargs["size"], dtype=float).reshape(-1, 3)
+            vectors = np.asarray(tiles.M, dtype=float).reshape(-1, 3)
+            total = np.zeros((len(points), 3), dtype=float)
+            for centre, _size, vector in zip(offsets, sizes, vectors):
+                total += source_h(points, centre, vector)
+            return total
+
+        h_demag = np.zeros((2, 3), dtype=float)
+        for source_index in range(2):
+            h_demag += source_h(
+                centres, centres[source_index], magnetization[source_index]
+            )
+        b_internal = MU0 * (
+            h_demag + external[None, :] + magnetization
+        )
+        solver_result = {
+            "cell_centres_global_m": centres.tolist(),
+            "cell_dimensions_m": cell_dimensions.tolist(),
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar] * 2,
+            "cell_B_internal_global_T": b_internal.tolist(),
+            "iterations": 4,
+            "max_constitutive_residual_A_per_m": 1e-8,
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            with patch.object(HARNESS, "prism_field", side_effect=fake_prism_field):
+                with patch.object(
+                    HARNESS, "getattr", create=True
+                ):
+                    # The fake module's API supports N source tiles evaluated at
+                    # an independently sized set of target points.
+                    sys.modules["magtense.magstatics"].get_H_field = fake_multi_tile_h_field
+                    report = HARNESS.compare_case(
+                        (0.01, 0.01, 0.01), (2, 1, 1), 16, 293.15,
+                        tuple(external), decompose_sources=True,
+                    )
+
+        decomposition = report["source_decomposition"]
+        self.assertEqual(len(decomposition["per_target_source_contributions"]), 2)
+        self.assertLess(
+            decomposition["mithalbach_source_sum_max_abs_residual_A_per_m"],
+            1e-7,
+        )
+        self.assertLess(
+            decomposition["magtense_source_sum_max_abs_residual_A_per_m"],
+            1e-7,
+        )
+        self.assertLess(
+            decomposition["source_field_difference_max_abs_component_A_per_m"],
+            1e-7,
+        )
+        for target in decomposition["per_target_source_contributions"]:
+            self.assertEqual(len(target["sources"]), 2)
+
     def test_zero_reference_field_uses_json_safe_null_relative_error(self):
         magnetization_scalar = 1.0e6
         magnetization = np.array([0.0, 0.0, magnetization_scalar])
