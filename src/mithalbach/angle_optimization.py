@@ -131,6 +131,7 @@ def optimize_field_match_angles(
     current_magnets, current, gradient = evaluate(offsets)
     initial_objective = float(current["objective_T2"])
     accepted_steps = []
+    objective_history = [initial_objective]
     stop_reason = "maximum_iterations"
     converged = False
     iterations = 0
@@ -170,6 +171,7 @@ def optimize_field_match_angles(
                 current = trial
                 gradient = trial_gradient
                 accepted_steps.append(step)
+                objective_history.append(float(current["objective_T2"]))
                 accepted = True
                 iterations = iteration + 1
                 break
@@ -196,6 +198,7 @@ def optimize_field_match_angles(
         "final_gradient_norm_T2_per_rad": final_gradient_norm,
         "iterations": iterations,
         "accepted_step_lengths_rad": accepted_steps,
+        "objective_history_T2": objective_history,
         "converged": converged,
         "stop_reason": stop_reason,
         "optimizer": "unit_steepest_descent_with_armijo_backtracking",
