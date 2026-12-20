@@ -54,3 +54,12 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+
+## MagTense optional validation dependency
+
+MagTense 3.0.1 is an optional external validation dependency declared in the magtense-validation extra. The upstream PyPI project declares GPL-3.0-or-later. MITHalbach does not copy, vendor, bundle or import MagTense from its production analysis-engine modules; only the standalone validation harness imports it. The core solver remains independently implemented.
+
+Repository and users distributing an environment that installs or bundles MagTense must review and comply with the upstream GPL-3.0-or-later terms. Do not bundle MagTense binaries or source into a MITHalbach release without a separate licensing review.
+
+Upstream: https://github.com/cmt-dtu-energy/MagTense
+PyPI: https://pypi.org/project/magtense/
