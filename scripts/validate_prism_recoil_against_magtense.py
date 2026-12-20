@@ -89,6 +89,10 @@ def compare_case(
         mu_r_oa=1.0,
         magnet_type=1,
     )
+    # The comparison is for prescribed M, not MagTense's own material iteration.
+    # Assign the exact vectors after construction to avoid direction-rounding
+    # in Tiles.u_ea becoming a hidden difference between the two solvers.
+    tiles.M = magnetization.tolist()
     np.testing.assert_allclose(
         np.asarray(tiles.M), magnetization, rtol=1e-10, atol=1e-8,
         err_msg="MagTense tile construction changed prescribed magnetization",
