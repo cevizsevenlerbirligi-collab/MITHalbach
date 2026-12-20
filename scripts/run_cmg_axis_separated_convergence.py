@@ -329,6 +329,8 @@ def main() -> None:
                 "outer_mean_torque_Nm": item["gap_torque"]["outer"]["mean_signed_torque_Nm"],
                 "inner_contour_spread": item["gap_torque"]["inner"]["relative_contour_spread"],
                 "outer_contour_spread": item["gap_torque"]["outer"]["relative_contour_spread"],
+                "inner_torque_cancellation_fraction": item["gap_torque"]["inner"]["mean_torque_cancellation_fraction"],
+                "outer_torque_cancellation_fraction": item["gap_torque"]["outer"]["mean_torque_cancellation_fraction"],
                 "absolute_torque_ratio": item["inner_to_outer_absolute_torque_ratio"],
             }
             for item in results
