@@ -6,9 +6,12 @@ Newell, Williams & Dunlop (1993), JGR 98(B6), 9551-9555,
 DOI 10.1029/93JB00694.
 
 This implementation is written from the published auxiliary functions and
-finite-difference identities. A far-field multipole expansion is used only
-beyond a conservative distance to avoid catastrophic cancellation in the
-27-point formula. Cells must be parallel and have identical dimensions.
+finite-difference identities. A far-field multipole expansion is used beyond
+a geometry-dependent cancellation threshold. Its leading finite-size
+correction and switch criterion follow the published implementation method
+documented by magpylib-material-response (BSD-3-Clause; see
+docs/THIRD_PARTY_NOTICES.md). Cells must be parallel and have identical
+dimensions.
 """
 from __future__ import annotations
 
@@ -16,7 +19,7 @@ import numpy as np
 
 _WEIGHTS = (1.0, -2.0, 1.0)
 _OFFSETS = (-1.0, 0.0, 1.0)
-_FAR_FIELD_RATIO = 100.0
+_FAR_FIELD_C = 1.0e15
 
 
 def _safe(value):
@@ -117,6 +120,16 @@ def _far_field_block(displacement, dimensions):
     )
 
 
+def _far_field_switch_distance(dimensions):
+    """Balance double-difference cancellation against the O((h/r)^4) tail."""
+    dimensions = np.asarray(dimensions, dtype=float)
+    largest_side = float(np.max(dimensions))
+    volume = float(np.prod(dimensions))
+    return float(
+        _FAR_FIELD_C * largest_side**4 * volume**2
+    ) ** 0.1
+
+
 def newell_prism_block(displacement_m, cell_dimensions_m):
     """Return exact Newell volume-averaged block N for parallel equal cuboids.
 
@@ -129,7 +142,8 @@ def newell_prism_block(displacement_m, cell_dimensions_m):
     if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError("cell_dimensions_m must contain three positive finite lengths")
     flat = displacement.reshape(-1, 3)
-    far = np.linalg.norm(flat, axis=1) > _FAR_FIELD_RATIO*float(np.max(dimensions))
+    switch_distance = _far_field_switch_distance(dimensions)
+    far = np.linalg.norm(flat, axis=1) > switch_distance
     result = np.empty((len(flat), 3, 3), dtype=float)
     if np.any(~far):
         result[~far] = _newell_exact_block(flat[~far], dimensions)
@@ -204,7 +218,11 @@ def build_newell_prism_mesh_tensor(
         "symmetric_operator_max_eigenvalue": float(eigenvalues[-1]),
         "symmetric_operator_eigenvalue_min_abs": float(np.min(np.abs(eigenvalues))),
         "method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_PRISM_TENSOR",
-        "far_field_switch_ratio": _FAR_FIELD_RATIO,
+        "far_field_switch_distance_m": _far_field_switch_distance(cell_dimensions),
+        "far_field_switch_ratio_to_largest_cell_side": (
+            _far_field_switch_distance(cell_dimensions)
+            / float(np.max(cell_dimensions))
+        ),
         "scope": (
             "parallel equal-size rectangular cells with a common orientation; "
             "Newell exact near-field formula plus dipole/finite-size far-field expansion"
