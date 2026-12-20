@@ -123,29 +123,49 @@ def solve_prism_recoil_cells(
         return total_b / MU0 - current_m[:, None] * easy_global[None, :] + external[None, :]
 
     converged = False
+    relative_constitutive_residual_history = []
     for iteration in range(1, max_iterations + 1):
         h_internal = evaluate_internal_h(magnetization)
         h_parallel = h_internal @ easy_global
         target_m = br / MU0 + chi_recoil * h_parallel
-        updated = magnetization + relaxation * (target_m - magnetization)
-        delta = float(np.max(np.abs(updated - magnetization)))
-        scale = max(1.0, float(np.max(np.abs(updated))))
-        relative_change = delta / scale
-        history.append(relative_change)
-        magnetization = updated
-        if relative_change <= tolerance:
+        constitutive_defect = target_m - magnetization
+        constitutive_scale = max(1.0, float(np.max(np.abs(target_m))))
+        relative_constitutive_residual = (
+            float(np.max(np.abs(constitutive_defect))) / constitutive_scale
+        )
+        relative_constitutive_residual_history.append(
+            relative_constitutive_residual
+        )
+
+        # Convergence is defined by the constitutive fixed-point residual,
+        # not by the under-relaxed update. Otherwise a tiny relaxation factor
+        # could falsely report convergence while the physical equation remains
+        # materially unsatisfied.
+        if relative_constitutive_residual <= tolerance:
             converged = True
             break
+
+        updated = magnetization + relaxation * constitutive_defect
+        delta = float(np.max(np.abs(updated - magnetization)))
+        scale = max(1.0, float(np.max(np.abs(updated))))
+        history.append(delta / scale)
+        magnetization = updated
+
     if not converged:
         raise RuntimeError(
             f"prism recoil iteration did not converge in {max_iterations} iterations; "
-            f"last relative change={history[-1]:.6g}"
+            "last relative constitutive residual="
+            f"{relative_constitutive_residual_history[-1]:.6g}"
         )
 
     h_internal = evaluate_internal_h(magnetization)
     h_parallel = h_internal @ easy_global
     constitutive_target = br / MU0 + chi_recoil * h_parallel
     constitutive_residual = magnetization - constitutive_target
+    final_relative_constitutive_residual = (
+        float(np.max(np.abs(constitutive_residual)))
+        / max(1.0, float(np.max(np.abs(constitutive_target))))
+    )
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
 
@@ -167,7 +187,9 @@ def solve_prism_recoil_cells(
         "magnetization_max_A_per_m": float(np.max(magnetization)),
         "max_constitutive_residual_A_per_m": float(np.max(np.abs(constitutive_residual))),
         "iterations": iteration,
-        "final_relative_change": history[-1],
+        "final_relative_change": history[-1] if history else 0.0,
+        "relative_constitutive_residual_history": relative_constitutive_residual_history,
+        "final_relative_constitutive_residual": final_relative_constitutive_residual,
         "convergence_history": history,
         "quadrature_order": quadrature_order,
         "temperature_K": float(temperature_K),
