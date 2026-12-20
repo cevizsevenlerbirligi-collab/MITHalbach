@@ -15,7 +15,10 @@ from unittest.mock import patch
 import numpy as np
 
 from mithalbach.dipole import MU0
-from mithalbach.newell_demagnetization import newell_prism_block
+from mithalbach.newell_demagnetization import (
+    build_newell_prism_mesh_tensor,
+    newell_prism_block,
+)
 
 
 SCRIPT_PATH = (
@@ -236,7 +239,12 @@ class MagTenseHarnessTests(unittest.TestCase):
         magnetization_scalar = 1.1e6
         magnetization = np.array([0.0, 0.0, magnetization_scalar])
         external = np.array([120.0, -75.0, 40.0])
-        h_internal = np.array([0.0, 0.0, -factors[2] * magnetization_scalar]) + external
+        volume_factors = np.diag(newell_prism_block(
+            (0.0, 0.0, 0.0), dimensions
+        ))
+        h_internal = np.array([
+            0.0, 0.0, -volume_factors[2] * magnetization_scalar
+        ]) + external
         b_internal = MU0 * (h_internal + magnetization)
         solver_result = {
             "cell_centres_global_m": [[0.0, 0.0, 0.0]],
@@ -362,13 +370,17 @@ class MagTenseHarnessTests(unittest.TestCase):
                 total += source_h(points, centre, vector)
             return total
 
-        h_demag = np.zeros((2, 3), dtype=float)
-        for source_index in range(2):
-            h_demag += source_h(
-                centres, centres[source_index], magnetization[source_index]
-            )
+        newell_mesh = build_newell_prism_mesh_tensor(
+            (0.01, 0.01, 0.01), (2, 1, 1)
+        )
+        h_demag_average = -np.einsum(
+            "ijab,jb->ia",
+            newell_mesh["interaction_tensor"],
+            magnetization,
+            optimize=True,
+        )
         b_internal = MU0 * (
-            h_demag + external[None, :] + magnetization
+            h_demag_average + external[None, :] + magnetization
         )
         solver_result = {
             "cell_centres_global_m": centres.tolist(),
