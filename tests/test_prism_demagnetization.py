@@ -32,7 +32,7 @@ class PrismRecoilTests(unittest.TestCase):
                                expected_m, delta=expected_m*2e-5)
         self.assertLess(result["max_constitutive_residual_A_per_m"], 0.1)
 
-    def test_one_cell_non_cubic_prism_matches_exact_centre_recoil_solution(self):
+    def test_one_cell_non_cubic_prism_matches_exact_volume_average_recoil_solution(self):
         for dimensions in ((0.020, 0.010, 0.005), (0.005, 0.010, 0.020)):
             nz = float(newell_prism_block(
                 (0.0, 0.0, 0.0), dimensions
