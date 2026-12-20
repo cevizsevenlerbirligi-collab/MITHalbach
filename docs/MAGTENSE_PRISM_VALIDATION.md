@@ -624,3 +624,6 @@ The default run executes the relevant unit suites, one-cell and 2x2x2 MagTense/N
     .\\scripts\\run_c20_validation.ps1 -FullMesh
 
 If dependencies are already installed in the active environment, omit -InstallDependencies. The script refuses to overwrite its output directory and writes JSON evidence plus run.log under artifacts/c20-validation-local. It does not declare C20 accepted; the JSON values still require scientific review.
+## Mesh refinement now separates parent-average error from fine-cell heterogeneity
+
+The mesh comparator maps every fine child to its coarse parent and compares the coarse magnetization vector with the volume average of that parent's fine children. It now also reports the RMS, maximum vector and maximum component deviation of individual fine children from their own parent average. This prevents a coarse/fine mean match from hiding strong local magnetization variation inside a coarse cell.
