@@ -41,15 +41,25 @@ def field_match_objective_and_gradient(
     if weights is None:
         normalized_weights = np.full(len(points), 1.0 / len(points), dtype=float)
     else:
-        raw_weights = np.asarray(weights, dtype=float)
+        raw_input_weights = np.asarray(weights)
+        if raw_input_weights.dtype.kind not in "iuf":
+            raise ValueError("weights must be real numeric values, not booleans or objects")
+        raw_weights = np.asarray(raw_input_weights, dtype=float)
         if (
             raw_weights.shape != (len(points),)
             or not np.all(np.isfinite(raw_weights))
             or np.any(raw_weights < 0.0)
-            or float(np.sum(raw_weights)) <= 0.0
         ):
-            raise ValueError("weights must be finite nonnegative values with positive sum")
-        normalized_weights = raw_weights / np.sum(raw_weights)
+            raise ValueError("weights must be finite nonnegative real values")
+        maximum_weight = float(np.max(raw_weights))
+        if maximum_weight <= 0.0:
+            raise ValueError("weights must have a positive sum")
+        # Scale before summing to avoid overflow for finite weights near float max.
+        scaled_weights = raw_weights / maximum_weight
+        scaled_sum = float(np.sum(scaled_weights))
+        if not math.isfinite(scaled_sum) or scaled_sum <= 0.0:
+            raise ValueError("weights must have a finite positive normalized sum")
+        normalized_weights = scaled_weights / scaled_sum
 
     if isinstance(angle_regularization_T2_per_rad2, bool):
         raise ValueError("angle_regularization_T2_per_rad2 must be finite and nonnegative")
