@@ -664,3 +664,15 @@ and external observation-grid fields. The q16 mesh-refinement pair remains
 at identical quadrature order for like-for-like mesh diagnostics; its
 pointwise fields are not acceptance evidence. C20 still requires a real
 MagTense runtime run and review of all resulting JSON.
+
+
+## Local terminal reproduction status (2026-12-20)
+
+A separate terminal-side reproduction of the retrieved Newell and finite-prism
+source formulas passed 13 targeted checks, including 70-digit mpmath switch
+references, 64-cell tensor invariants, and q48-to-q64 point-field convergence.
+The environment was Python 3.13.5 with NumPy 2.3.5 and mpmath 1.3.0; MagTense
+was not installed and outbound DNS was unavailable. These results are not a
+full repository test run, not a MagTense comparison, and not experimental
+validation. The complete Windows PowerShell runner must still be executed in
+the target Python 3.12 worktree.
