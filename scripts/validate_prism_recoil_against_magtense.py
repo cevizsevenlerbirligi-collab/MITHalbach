@@ -1,0 +1,215 @@
+"""Compare MITHalbach cell-centred prism recoil fields with MagTense.
+
+MagTense is an optional, independent analytical-prism reference. This script
+compares prescribed cell magnetizations first; it does not refit material data
+or claim FEM/experimental validation.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+from mithalbach.dipole import MU0
+from mithalbach.material import PermanentMagnetMaterial
+from mithalbach.prism_demagnetization import solve_prism_recoil_cells
+
+
+def _material() -> PermanentMagnetMaterial:
+    return PermanentMagnetMaterial(
+        grade="N50 candidate",
+        supplier="Shin-Etsu",
+        br_reference_T=1.415,
+        br_min_T=1.39,
+        br_max_T=1.44,
+        mu_recoil=1.05,
+        reference_temperature_K=293.15,
+        alpha_br_per_K=-0.0012,
+        valid_temperature_min_K=293.15,
+        valid_temperature_max_K=413.15,
+        hcB_min_A_per_m=939e3,
+        hcJ_min_A_per_m=995e3,
+        alpha_hcJ_per_K=-0.0064,
+        source="Shin-Etsu N50 datasheet; selected midpoint fixture",
+    )
+
+
+def compare_case(
+    dimensions_m: tuple[float, float, float],
+    subdivisions: tuple[int, int, int],
+    quadrature_order: int,
+    temperature_K: float,
+    external_field_A_per_m: tuple[float, float, float],
+) -> dict[str, object]:
+    try:
+        from magtense.magstatics import Tiles, get_H_field
+    except ImportError as exc:
+        raise RuntimeError(
+            "MagTense is optional. Install with: "
+            "python -m pip install -e \".[magtense-validation]\""
+        ) from exc
+
+    result = solve_prism_recoil_cells(
+        _material(),
+        (0.0, 0.0, 0.0),
+        dimensions_m,
+        temperature_K=temperature_K,
+        external_field_global_A_per_m=external_field_A_per_m,
+        subdivisions=subdivisions,
+        quadrature_order=quadrature_order,
+        tolerance=1e-7,
+        max_iterations=100,
+        relaxation=0.8,
+        max_cells=64,
+    )
+
+    centres = np.asarray(result["cell_centres_global_m"], dtype=np.float64)
+    cell_dimensions = np.asarray(result["cell_dimensions_m"], dtype=np.float64)
+    easy_axis = np.asarray(result["easy_axis_global"], dtype=np.float64)
+    scalar_m = np.asarray(
+        result["cell_magnetization_parallel_A_per_m"], dtype=np.float64
+    )
+    magnetization = scalar_m[:, None] * easy_axis[None, :]
+    magnitudes = np.linalg.norm(magnetization, axis=1)
+    if np.any(magnitudes <= 0.0):
+        raise ValueError("MagTense comparison does not accept zero-magnetization cells")
+    directions = magnetization / magnitudes[:, None]
+
+    tiles = Tiles(
+        n=len(centres),
+        tile_type=2,
+        size=cell_dimensions.tolist(),
+        offset=centres.tolist(),
+        M_rem=magnitudes.tolist(),
+        easy_axis=directions.tolist(),
+        mu_r_ea=1.0,
+        mu_r_oa=1.0,
+        magnet_type=1,
+    )
+    np.testing.assert_allclose(
+        np.asarray(tiles.M), magnetization, rtol=1e-10, atol=1e-8,
+        err_msg="MagTense tile construction changed prescribed magnetization",
+    )
+
+    points = np.asarray(centres, dtype=np.float64, order="F")
+    h_magtense = np.asarray(get_H_field(tiles, points), dtype=np.float64)
+    if h_magtense.shape != magnetization.shape or not np.all(np.isfinite(h_magtense)):
+        raise RuntimeError(
+            f"Unexpected MagTense field output shape/value: {h_magtense.shape}"
+        )
+    h_magtense += np.asarray(external_field_A_per_m, dtype=float)[None, :]
+
+    # MITHalbach stores B_internal = mu0 * (H_internal + M_target).
+    # Remove only the target cell's own +M term to recover its H vector.
+    b_internal = np.asarray(result["cell_B_internal_global_T"], dtype=float)
+    h_mithalbach = b_internal / MU0 - magnetization
+    delta = h_mithalbach - h_magtense
+
+    reference_rms = float(np.sqrt(np.mean(np.sum(h_magtense**2, axis=1))))
+    difference_rms = float(np.sqrt(np.mean(np.sum(delta**2, axis=1))))
+    relative_rms = (
+        difference_rms / reference_rms if reference_rms > 0.0 else float("inf")
+    )
+    parallel_mithalbach = h_mithalbach @ easy_axis
+    parallel_magtense = h_magtense @ easy_axis
+
+    return {
+        "case": {
+            "dimensions_m": list(dimensions_m),
+            "subdivisions": list(subdivisions),
+            "cell_count": len(centres),
+            "quadrature_order": quadrature_order,
+            "temperature_K": temperature_K,
+            "external_field_A_per_m": list(external_field_A_per_m),
+        },
+        "material_fixture": {
+            "grade": "N50 candidate",
+            "Br_reference_T": 1.415,
+            "mu_recoil": 1.05,
+            "status": "PROVISIONAL_SELECTED_MIDPOINT_NOT_SPECIMEN_MEASUREMENT",
+        },
+        "magnetization": {
+            "max_abs_cell_M_difference_A_per_m": float(
+                np.max(np.abs(np.linalg.norm(np.asarray(tiles.M), axis=1) - magnitudes))
+            ),
+            "mithalbach_min_A_per_m": float(np.min(scalar_m)),
+            "mithalbach_max_A_per_m": float(np.max(scalar_m)),
+        },
+        "field_comparison": {
+            "rms_vector_difference_A_per_m": difference_rms,
+            "rms_reference_field_A_per_m": reference_rms,
+            "relative_rms_vector_difference": relative_rms,
+            "max_abs_component_difference_A_per_m": float(np.max(np.abs(delta))),
+            "rms_easy_axis_projection_difference_A_per_m": float(
+                np.sqrt(np.mean((parallel_mithalbach - parallel_magtense) ** 2))
+            ),
+            "max_abs_easy_axis_projection_difference_A_per_m": float(
+                np.max(np.abs(parallel_mithalbach - parallel_magtense))
+            ),
+        },
+        "iteration": {
+            "iterations": result["iterations"],
+            "max_constitutive_residual_A_per_m": result[
+                "max_constitutive_residual_A_per_m"
+            ],
+        },
+        "evidence_status": "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
+        "limitations": [
+            "source-equivalent MITHalbach result uses cell-centred surface-charge quadrature",
+            "MagTense result uses its analytical prism demagnetization tensor",
+            "comparison is at target cell centres, not a continuous-domain mesh-convergence proof",
+            "linear reversible recoil only; no hysteresis or irreversible demagnetization",
+            "N50 material values are a provisional selected fixture, not measured specimen data",
+            "not FEM or experimental validation",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--dimensions-mm", nargs=3, type=float, default=(10.0, 10.0, 10.0),
+        metavar=("LX", "LY", "LZ"),
+    )
+    parser.add_argument(
+        "--subdivisions", nargs=3, type=int, default=(2, 2, 2),
+        metavar=("NX", "NY", "NZ"),
+    )
+    parser.add_argument("--quadrature-order", type=int, default=16)
+    parser.add_argument("--temperature-K", type=float, default=293.15)
+    parser.add_argument(
+        "--external-field-A-per-m", nargs=3, type=float, default=(0.0, 0.0, 0.0),
+        metavar=("HX", "HY", "HZ"),
+    )
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+
+    try:
+        report = compare_case(
+            tuple(value * 1e-3 for value in args.dimensions_mm),
+            tuple(args.subdivisions),
+            args.quadrature_order,
+            args.temperature_K,
+            tuple(args.external_field_A_per_m),
+        )
+    except Exception as exc:
+        print(f"MagTense comparison failed: {exc}", file=sys.stderr)
+        return 2
+
+    encoded = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        if args.output.exists():
+            print(f"Refusing to overwrite existing evidence: {args.output}", file=sys.stderr)
+            return 2
+        args.output.write_text(encoded, encoding="utf-8")
+    else:
+        print(encoded, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
