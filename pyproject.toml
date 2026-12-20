@@ -16,6 +16,7 @@ mithalbach = "mithalbach.cli:main"
 dev = []
 benchmark = ["psutil>=5.9"]
 magtense-validation = ["magtense==3.0.1"]
+verification = ["mpmath>=1.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
