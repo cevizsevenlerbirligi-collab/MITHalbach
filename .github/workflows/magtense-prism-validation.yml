@@ -7,11 +7,15 @@ on:
       - "src/mithalbach/prism_demagnetization.py"
       - "src/mithalbach/volume_averaged_demagnetization.py"
       - "src/mithalbach/prism.py"
+      - "src/mithalbach/newell_demagnetization.py"
+      - "src/mithalbach/volume_averaged_demagnetization.py"
       - "scripts/validate_prism_recoil_against_magtense.py"
       - "scripts/compare_prism_validation_artifacts.py"
       - "tests/test_magtense_validation_harness.py"
       - "tests/test_compare_prism_validation_artifacts.py"
       - "tests/test_prism_recoil_analytic_reference.py"
+      - "tests/test_newell_demagnetization.py"
+      - "tests/test_prism_demagnetization.py"
       - "tests/test_volume_averaged_demagnetization.py"
       - "pyproject.toml"
       - ".github/workflows/magtense-prism-validation.yml"
@@ -32,7 +36,7 @@ jobs:
       - name: Install MITHalbach and optional MagTense reference
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[magtense-validation]"
+          python -m pip install -e ".[magtense-validation,verification]"
       - name: Verify pinned MagTense release
         run: python -c "from importlib.metadata import version; assert version(\"magtense\") == \"3.0.1\", version(\"magtense\")"
       - name: Test comparison harness plumbing with a mocked API
@@ -43,6 +47,10 @@ jobs:
         run: python tests/test_prism_recoil_analytic_reference.py -v
       - name: Test volume-averaged vector demagnetization tensor
         run: python tests/test_volume_averaged_demagnetization.py -v
+      - name: Test Newell analytical volume-averaged prism tensor
+        run: python tests/test_newell_demagnetization.py -v
+      - name: Test Newell-backed recoil solver
+        run: python tests/test_prism_demagnetization.py -v
       - name: Compare one-cell cube self-demagnetization
         run: |
           mkdir -p artifacts/magtense-validation
