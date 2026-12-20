@@ -264,16 +264,13 @@ class MagTenseHarnessTests(unittest.TestCase):
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
         ):
             with patch.object(HARNESS, "prism_field", side_effect=fake_prism_field):
-                with patch.object(
-                    HARNESS, "getattr", create=True
-                ):
-                    # The fake module's API supports N source tiles evaluated at
-                    # an independently sized set of target points.
-                    sys.modules["magtense.magstatics"].get_H_field = fake_multi_tile_h_field
-                    report = HARNESS.compare_case(
-                        (0.01, 0.01, 0.01), (2, 1, 1), 16, 293.15,
-                        tuple(external), decompose_sources=True,
-                    )
+                # The fake module API supports N source tiles evaluated at
+                # an independently sized set of target points.
+                sys.modules["magtense.magstatics"].get_H_field = fake_multi_tile_h_field
+                report = HARNESS.compare_case(
+                    (0.01, 0.01, 0.01), (2, 1, 1), 16, 293.15,
+                    tuple(external), decompose_sources=True,
+                )
 
         decomposition = report["source_decomposition"]
         self.assertEqual(len(decomposition["per_target_source_contributions"]), 2)
