@@ -55,7 +55,7 @@ def field_match_objective_and_gradient(
         raise ValueError("angle_regularization_T2_per_rad2 must be finite and nonnegative")
     regularization = float(angle_regularization_T2_per_rad2)
     if not math.isfinite(regularization) or regularization < 0.0:
-        raise ValueError("angle_regularization must be finite and nonnegative")
+        raise ValueError("angle_regularization_T2_per_rad2 must be finite and nonnegative")
 
     predicted = field(points, magnets, solver=solver, order=order)
     derivatives = field_angle_gradients(
