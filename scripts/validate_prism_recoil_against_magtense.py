@@ -374,6 +374,7 @@ def compare_case(
 
     return {
         "case": {
+            "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": list(dimensions_m),
             "subdivisions": list(subdivisions),
             "cell_count": len(centres),
