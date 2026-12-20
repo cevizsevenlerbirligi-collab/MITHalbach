@@ -32,7 +32,9 @@ jobs:
         run: python scripts/run_cmg_axis_separated_convergence.py
       - name: Run static load-angle screening sweep
         run: python scripts/run_cmg_load_angle_sweep.py
-      - name: Derive torque and kinematic power balance\n        run: python scripts/run_cmg_torque_power_balance.py\n      - name: Execute outer-boundary sensitivity study
+      - name: Derive torque and kinematic power balance
+        run: python scripts/run_cmg_torque_power_balance.py
+      - name: Execute outer-boundary sensitivity study
         run: python scripts/run_cmg_outer_boundary_sensitivity.py
       - name: Verify and upload numerical artifacts
         if: always()
