@@ -215,4 +215,4 @@ The Newell regression suite also assembles the maximum supported 4x4x4 (64-cell)
 - The applied external field is spatially uniform across the prism. Separate neighbouring magnets are not explicitly included in this single-prism recoil solve; they can only be represented by a prescribed uniform applied field.
 - The solver's output induction is cell-volume-averaged, not a point value at the cell centre.
 
-These restrictions are deliberate. The Newell operator is exact for the ideal cuboid cell geometry under the piecewise-uniform magnetization approximation; the constitutive and system-level physics remain reduced.
+These restrictions are deliberate. The Newell near-field operator is analytical for the ideal cuboid cell geometry; a high-precision-checked far-field expansion is used beyond the cancellation threshold. The constitutive and system-level physics remain reduced.
