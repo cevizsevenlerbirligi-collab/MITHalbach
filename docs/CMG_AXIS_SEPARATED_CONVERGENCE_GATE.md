@@ -25,7 +25,9 @@ Three contours are evaluated inside each nominal 1 mm air gap, away from materia
 - Inner: 29.400, 29.500, 29.600 mm.
 - Outer: 35.400, 35.500, 35.600 mm.
 
-Before solving, the runner checks every radial cell used by both contour interpolation and the `numpy.gradient` stencil for B_theta. All such cells must be homogeneous air with zero remanence. The production Maxwell-stress routine then independently checks its two interpolation cells. The script records signed torque, contour spread, PCG residual/iterations and inner-to-outer absolute torque ratio.
+Before solving, the runner checks every radial cell used by both contour interpolation and the `numpy.gradient` stencil for B_theta. All such cells must be homogeneous air with zero remanence. The production Maxwell-stress routine then independently checks its two interpolation cells. The script records signed torque, unsigned shear scale, cancellation fraction, contour spread, PCG residual/iterations and inner-to-outer absolute torque ratio.
+
+The inner rotor is set to 0.1 rad while the outer rotor and modulator are at zero. This is an explicit diagnostic off-equilibrium phase scenario, not a source-confirmed operating angle and not a fit to the published torque ratio. A zero-phase exploratory reproduction produced net torque near numerical cancellation despite a large unsigned local shear contribution, making relative torque convergence metrics ill-conditioned. The runner therefore records the unsigned shear scale and the net-to-unsigned cancellation fraction at every contour.
 
 The axial length is set to 1 m solely as a unit-length normalization because the reference source does not specify the active axial length. Absolute torque values are therefore normalized values, not a finite-machine rating.
 
@@ -33,7 +35,7 @@ The axial length is set to 1 m solely as a unit-length normalization because the
 
 - Radial-only and angular-only changes are separate numerical sensitivities.
 - Joint refinement is a consistency check, not a substitute for either separate study.
-- A torque ratio near 0.4 is a diagnostic only. It is **not** a pass criterion at the current assumed zero phase and unconfirmed radial-alternating PM pattern.
+- A torque ratio near 0.4 is diagnostic only. It is **not** a pass criterion at the assumed 0.1 rad phase and unconfirmed radial-alternating PM pattern.
 - Do not infer efficiency, power rating or optimized gear performance.
 - The outer (A_z=0) boundary at 100 mm still requires a separate expansion study.
 - The exact source magnetization pattern, angular origin and load-angle convention remain unresolved.
@@ -51,4 +53,4 @@ If the laptop becomes hot or unresponsive, stop the process. Do not increase the
 
 ## Acceptance review
 
-Review all four solver statuses, all six torque contours per grid, contour spreads, radial-only changes, angular-only changes, joint changes, signed torque values and torque ratio. The output is not a pass merely because the script generated JSON.
+Review all four solver statuses, all six torque contours per grid, contour spreads, radial-only changes, angular-only changes, joint changes, signed torque values and torque ratio. The output is not a pass merely because the script generated JSON. Review cancellation fractions before interpreting relative contour spreads; a near-zero net torque dominated by angular cancellation makes relative errors in net torque ill-conditioned.
