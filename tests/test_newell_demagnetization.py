@@ -189,6 +189,8 @@ class NewellHighPrecisionTests(unittest.TestCase):
             (0.010, 0.010, 0.010),
             (0.010, 0.012, 0.008),
             (0.020, 0.005, 0.0025),
+            (0.020, 0.002, 0.002),
+            (0.020, 0.020, 0.002),
         ):
             switch = _far_field_switch_distance(dimensions)
             for scale in (0.9, 1.1):
