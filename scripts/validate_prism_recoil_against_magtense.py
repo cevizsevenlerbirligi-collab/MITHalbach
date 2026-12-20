@@ -600,6 +600,7 @@ def compare_case(
         "runtime_provenance": runtime_provenance,
         "mithalbach_solver": {
             "interaction_method": result.get("interaction_method"),
+            "quadrature_order_scope": result.get("quadrature_order_scope"),
             "evidence_status": result.get("evidence_status"),
             "iterations": result.get("iterations"),
             "final_relative_constitutive_residual": result.get(
