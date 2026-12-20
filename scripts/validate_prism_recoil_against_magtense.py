@@ -112,8 +112,9 @@ def compare_case(
             "python -m pip install -e \".[magtense-validation]\""
         ) from exc
 
+    material = _material()
     result = solve_prism_recoil_cells(
-        _material(),
+        material,
         (0.0, 0.0, 0.0),
         dimensions_m,
         temperature_K=temperature_K,
@@ -238,6 +239,75 @@ def compare_case(
     )
     point_vs_volume_average_rms = float(
         np.sqrt(np.mean(np.sum(volume_average_vs_point_delta**2, axis=1)))
+    )
+
+    # Independent constitutive fixed point using MagTense's analytical
+    # receiving-cell volume-averaged tensor (tile_type=8). This solves a
+    # different, finite-volume discretization from MITHalbach's point scheme.
+    average_magnetization = np.full(
+        len(centres), material.br_at_temperature(temperature_K) / MU0,
+        dtype=np.float64,
+    )
+    recoil_susceptibility = material.mu_recoil - 1.0
+    applied_external = np.asarray(external_field_A_per_m, dtype=np.float64)
+    average_iteration_history = []
+    average_relaxation = 0.5
+    average_tolerance = 1e-9
+    average_max_iterations = 500
+    average_converged = False
+    for average_iteration in range(1, average_max_iterations + 1):
+        averaged_tiles.M = (
+            average_magnetization[:, None] * easy_axis[None, :]
+        ).tolist()
+        h_average_iter = np.asarray(
+            get_H_field(averaged_tiles, points), dtype=np.float64
+        )
+        if h_average_iter.shape != magnetization.shape or not np.all(
+            np.isfinite(h_average_iter)
+        ):
+            raise RuntimeError(
+                "MagTense volume-average iteration returned invalid field"
+            )
+        h_average_parallel = (
+            h_average_iter + applied_external[None, :]
+        ) @ easy_axis
+        average_target = (
+            material.br_at_temperature(temperature_K) / MU0
+            + recoil_susceptibility * h_average_parallel
+        )
+        average_defect = average_target - average_magnetization
+        average_relative_residual = float(
+            np.max(np.abs(average_defect))
+            / max(1.0, float(np.max(np.abs(average_target))))
+        )
+        average_iteration_history.append(average_relative_residual)
+        if average_relative_residual <= average_tolerance:
+            average_converged = True
+            break
+        average_magnetization += average_relaxation * average_defect
+    if not average_converged:
+        raise RuntimeError(
+            "MagTense volume-averaged constitutive iteration did not converge; "
+            f"last relative residual={average_iteration_history[-1]:.6g}"
+        )
+    averaged_tiles.M = (
+        average_magnetization[:, None] * easy_axis[None, :]
+    ).tolist()
+    h_magtense_volume_average = np.asarray(
+        get_H_field(averaged_tiles, points), dtype=np.float64
+    )
+    h_magtense_volume_average += applied_external[None, :]
+    average_final_target = (
+        material.br_at_temperature(temperature_K) / MU0
+        + recoil_susceptibility
+        * (h_magtense_volume_average @ easy_axis)
+    )
+    average_final_residual = float(
+        np.max(np.abs(average_magnetization - average_final_target))
+        / max(1.0, float(np.max(np.abs(average_final_target))))
+    )
+    average_magnetization_delta = (
+        average_magnetization - scalar_m
     )
 
     # Compare both source discretizations on one fixed physical observation
@@ -457,6 +527,27 @@ def compare_case(
             "reference": "MagTense tile_type=8 volume-averaged receiving-cell demagnetization tensor",
             "point_reference": "MagTense tile_type=2 point-evaluated demagnetization tensor",
             "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
+            "independent_volume_averaged_recoil_solution": {
+                "method": "MagTense analytical tile_type=8 field + MITHalbach source material's scalar linear recoil law",
+                "magnetization_parallel_A_per_m": average_magnetization.tolist(),
+                "max_abs_magnetization_difference_vs_point_collocation_A_per_m": float(
+                    np.max(np.abs(average_magnetization_delta))
+                ),
+                "rms_magnetization_difference_vs_point_collocation_A_per_m": float(
+                    np.sqrt(np.mean(average_magnetization_delta**2))
+                ),
+                "iterations": average_iteration,
+                "relative_constitutive_residual": average_final_residual,
+                "relative_residual_history": average_iteration_history,
+                "relaxation": average_relaxation,
+                "tolerance": average_tolerance,
+                "converged": average_converged,
+                "interpretation": (
+                    "INDEPENDENT_FINITE_VOLUME_REFERENCE: same material law, "
+                    "but cell-volume-averaged analytical demagnetization field; "
+                    "difference from MITHalbach measures collocation discretization effect."
+                ),
+            },
             "point_minus_volume_average_H_global_A_per_m": volume_average_vs_point_delta.tolist(),
             "rms_point_vs_volume_average_difference_A_per_m": point_vs_volume_average_rms,
             "rms_volume_averaged_reference_field_A_per_m": volume_average_reference_rms,
