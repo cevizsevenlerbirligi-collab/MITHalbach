@@ -565,6 +565,8 @@ def compare_case(
         "receiving_cell_average_comparison": {
             "reference": "MagTense get_demag_tensor(tile_type=8, obs_size=receiving_cell_dimensions)",
             "point_reference": "MagTense tile_type=2 point-evaluated field",
+            "receiver_obs_size_per_point_m": observation_cell_sizes.tolist(),
+            "MagTense_tensor_sign_convention": "H_demag = N_magtense @ M; Newell convention is H_demag = -N_newell @ M",
             "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
             "Newell_vs_MagTense_volume_tensor": {
                 "newell_method": newell_result["method"],
