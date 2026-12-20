@@ -51,6 +51,26 @@ def _centre_demag_factors(dimensions):
     ])
 
 
+def fake_get_demag_tensor(tiles, points, obs_size=None):
+    points = np.asarray(points, dtype=float)
+    offsets = np.asarray(tiles.kwargs["offset"], dtype=float).reshape(-1, 3)
+    sizes = np.asarray(tiles.kwargs["size"], dtype=float).reshape(-1, 3)
+    if obs_size is None:
+        raise AssertionError("volume-average reference requires explicit obs_size")
+    obs_size = np.asarray(obs_size, dtype=float)
+    if obs_size.shape != points.shape:
+        raise AssertionError("obs_size must provide one receiving-cell size per point")
+    tensor = np.zeros((len(offsets), len(points), 3, 3), dtype=float)
+    for source_index, source_centre in enumerate(offsets):
+        for point_index, point in enumerate(points):
+            if np.allclose(point, source_centre, rtol=0, atol=1e-12):
+                factors = np.asarray([1.0/3.0]*3)
+            else:
+                factors = np.asarray([0.05]*3)
+            tensor[source_index, point_index] = -np.diag(factors)
+    return tensor
+
+
 def fake_get_h_field(tiles, points):
     points = np.asarray(points, dtype=float)
     magnetization = np.asarray(tiles.M, dtype=float)
@@ -75,6 +95,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         magstatics = types.ModuleType("magtense.magstatics")
         magstatics.Tiles = FakeTiles
         magstatics.get_H_field = fake_get_h_field
+        magstatics.get_demag_tensor = fake_get_demag_tensor
         magtense.magstatics = magstatics
         self.modules = patch.dict(
             sys.modules,
@@ -113,6 +134,14 @@ class MagTenseHarnessTests(unittest.TestCase):
         self.assertEqual(len(FakeTiles.instances), 2)
         self.assertEqual(FakeTiles.instances[0].kwargs["tile_type"], 2)
         self.assertEqual(FakeTiles.instances[1].kwargs["tile_type"], 8)
+        self.assertEqual(
+            report["reference_implementation"]["api"],
+            "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
+        )
+        self.assertIn(
+            "Newell_vs_MagTense_volume_tensor",
+            report["receiving_cell_average_comparison"],
+        )
         np.testing.assert_allclose(
             np.asarray(FakeTiles.instances[0].M), magnetization[None, :]
         )
@@ -151,7 +180,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         self.assertLess(average_solution["relative_constitutive_residual"], 1e-9)
         self.assertEqual(
             average_solution["method"],
-            "MagTense analytical tile_type=8 field + MITHalbach source material's scalar linear recoil law",
+            "MagTense analytical tile_type=8 receiver-volume tensor + MITHalbach scalar linear recoil law",
         )
         runtime = report["runtime_provenance"]
         for key in (
