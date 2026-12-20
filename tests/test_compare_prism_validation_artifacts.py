@@ -46,6 +46,7 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
     ]
     return {
         "case": {
+            "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": [0.020, 0.010, 0.005],
             "subdivisions": list(subdivisions),
             "quadrature_order": quadrature_order,
@@ -151,6 +152,27 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         left["fixed_external_observation_grid"]["point_count"] = 53
         with self.assertRaisesRegex(ValueError, "point_count"):
             COMPARATOR.compare_artifacts(left, right, "mesh")
+
+
+    def test_supports_nonzero_global_prism_centre(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        centre = np.array([0.12, -0.03, 0.07])
+        for artifact in (left, right):
+            artifact["case"]["center_global_m"] = centre.tolist()
+            for entry in artifact["per_cell_comparison"]:
+                entry["centre_global_m"] = (
+                    np.asarray(entry["centre_global_m"]) + centre
+                ).tolist()
+            grid = artifact["fixed_external_observation_grid"]
+            grid["points_global_m"] = (
+                np.asarray(grid["points_global_m"]) + centre[None, :]
+            ).tolist()
+        report = COMPARATOR.compare_artifacts(left, right, "mesh")
+        self.assertEqual(
+            report["cell_magnetization_comparison"]["fine_children_per_coarse_cell"],
+            8,
+        )
 
 
 if __name__ == "__main__":
