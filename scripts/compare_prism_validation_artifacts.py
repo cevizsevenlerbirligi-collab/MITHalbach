@@ -211,6 +211,22 @@ def _validate_shell_labels(grid: dict, points, centre, dimensions, label: str):
                 ))
                 if face_count != shell_counts[shell_index] // 6:
                     raise ValueError(f"{label} offset shell does not have balanced sampling on all six faces")
+                face_mask = outside_axes[:, axis] & (np.sign(shell_points[:, axis]) == sign)
+                face_points = shell_points[face_mask]
+                tangential_axes = [index for index in range(3) if index != axis]
+                first_values = np.unique(face_points[:, tangential_axes[0]])
+                second_values = np.unique(face_points[:, tangential_axes[1]])
+                if len(first_values) != len(second_values):
+                    raise ValueError(f"{label} face sampling must form a square Cartesian grid")
+                samples_per_axis = len(first_values)
+                expected_first = np.linspace(-half[tangential_axes[0]], half[tangential_axes[0]], samples_per_axis)
+                expected_second = np.linspace(-half[tangential_axes[1]], half[tangential_axes[1]], samples_per_axis)
+                if (
+                    not np.allclose(first_values, expected_first, rtol=0.0, atol=1e-12)
+                    or not np.allclose(second_values, expected_second, rtol=0.0, atol=1e-12)
+                    or len(np.unique(face_points[:, tangential_axes], axis=0)) != samples_per_axis**2
+                ):
+                    raise ValueError(f"{label} face points do not form a complete uniform Cartesian sampling grid")
     return indices.astype(int), fractions, shell_fractions, shell_counts
 
 
