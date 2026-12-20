@@ -179,3 +179,26 @@ This is a numerical receiver-volume-averaged operator using the current surface-
 New regression tests cover a cubic self cell, a non-cubic self cell, two-cell reciprocity, global rotation covariance, and invalid inputs. They are registered in the dedicated MagTense validation workflow.
 
 Acceptance remains open until quadrature refinement demonstrates stability of the full tensor, the MagTense tile_type=8 comparison executes, and the mesh-refinement sequence verifies convergence.
+## Production solver upgraded to Newell volume-averaged interactions
+
+The primary recoil interaction operator is now Newell's analytical volume-averaged rectangular-prism tensor, implemented in src/mithalbach/newell_demagnetization.py. The previous point-collocation solver is no longer the constitutive path.
+
+For receiving cell i and source cell j:
+
+    H_demag_average[i] = -sum_j N_ij @ M_j
+
+where each N_ij is a full 3x3 block. The cells are equal-size parallel cuboids with a common orientation, so the standard 27-point Newell second-difference formula applies. A far-field expansion is used only at distances greater than 100 times the largest cell dimension to avoid cancellation in the exact second differences.
+
+The recoil iteration now uses the receiving-cell averaged field. B_internal is reported as the cell-volume-averaged induction mu0*(H_average + M_i). The old surface-charge point field remains a separate diagnostic and is never substituted into the constitutive update.
+
+The discrete demagnetizing energy is now derived from the reciprocal Newell operator:
+
+    E_demag = (mu0/2) * Vcell * sum_ij M_i dot (N_ij @ M_j)
+
+An independent scalar-projection form, -mu0*Vcell/2 * m.T @ K @ m, is evaluated as an internal consistency check. Raw reciprocity defect, eigenvalue bounds and energy-formulation difference remain separately reported.
+
+Limits: uniform cell sizes and common cell orientation are required by this Newell mesh builder; cells are piecewise uniformly magnetized; the constitutive law remains a scalar reversible recoil law constrained to one easy axis. Hysteresis, irreversible demagnetization, transverse magnetization rotation, thermal feedback and soft-steel coupling are outside this solver.
+
+New tests: tests/test_newell_demagnetization.py covers cube and non-cube self tensors, mutual trace-free blocks, parity/symmetry, far-field dipole limit, global rotation covariance, positive-semidefinite energy operator, and 70-digit mpmath references. tests/test_prism_demagnetization.py now validates the Newell-backed recoil solution and energy consistency.
+
+Do not describe this as a continuous-domain FEM/BEM solution. It is an analytical-kernel, piecewise-uniform Galerkin/method-of-moments discretization.
