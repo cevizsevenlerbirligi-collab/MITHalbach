@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
 
@@ -119,6 +120,20 @@ def compare_case(
     )
     parallel_mithalbach = h_mithalbach @ easy_axis
     parallel_magtense = h_magtense @ easy_axis
+    try:
+        magtense_version = version("magtense")
+    except PackageNotFoundError:
+        magtense_version = "UNKNOWN"
+
+    analytic_self_reference = None
+    if len(centres) == 1 and np.allclose(cell_dimensions, cell_dimensions[0]):
+        expected_self_h = -magnetization[0] / 3.0
+        analytic_self_reference = {
+            "expected_H_vector_A_per_m": expected_self_h.tolist(),
+            "magtense_absolute_error_A_per_m": float(
+                np.linalg.norm(h_magtense[0] - np.asarray(external_field_A_per_m) - expected_self_h)
+            ),
+        }
 
     return {
         "case": {
@@ -128,6 +143,11 @@ def compare_case(
             "quadrature_order": quadrature_order,
             "temperature_K": temperature_K,
             "external_field_A_per_m": list(external_field_A_per_m),
+        },
+        "reference_implementation": {
+            "name": "MagTense",
+            "version": magtense_version,
+            "api": "magtense.magstatics.Tiles + get_H_field",
         },
         "material_fixture": {
             "grade": "N50 candidate",
@@ -154,6 +174,7 @@ def compare_case(
                 np.max(np.abs(parallel_mithalbach - parallel_magtense))
             ),
         },
+        "analytic_self_demagnetization_check": analytic_self_reference,
         "iteration": {
             "iterations": result["iterations"],
             "max_constitutive_residual_A_per_m": result[
