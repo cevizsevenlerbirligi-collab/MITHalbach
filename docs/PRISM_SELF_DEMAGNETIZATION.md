@@ -135,3 +135,26 @@ quadrature diagnostic. For unequal cell volumes, the correct reciprocity
 condition is volume-weighted, \(V_i A_{ij}=V_j A_{ji}\), not plain symmetry.
 The symmetric-part eigenvalues are diagnostic only: point-collocation does
 not automatically preserve a variationally consistent energy discretization.
+
+
+## Direct field reconstruction versus interaction-matrix assembly
+
+After convergence, the solver now evaluates the total prism field again by
+direct source-cell superposition and independently reconstructs the easy-axis
+field from the preassembled interaction matrix:
+
+[
+H_{parallel}^{direct}
+=hat ecdotleft(sum_jmathbf H_{j	o i}+mathbf H_{ext}ight),
+qquad
+H_{parallel}^{matrix}=Amathbf M+H_{ext,parallel}mathbf 1.
+]
+
+The solver reports the maximum absolute and relative difference between
+these two paths and rejects the result if the relative discrepancy exceeds
+the requested tolerance. It also rejects a final constitutive residual above
+the same tolerance.
+
+This check detects bookkeeping errors between matrix assembly and final
+field reconstruction. It is not an independent kernel validation: both
+paths use the same MITHalbach finite-prism quadrature kernel.
