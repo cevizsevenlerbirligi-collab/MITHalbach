@@ -45,7 +45,7 @@ def _fixed_external_observation_points(
     center_global_m: np.ndarray,
     dimensions_m: np.ndarray,
     samples_per_axis: int = 3,
-    offset_fraction: float = 0.25,
+    offset_fractions: tuple[float, ...] = (0.02, 0.10, 0.25),
 ) -> np.ndarray:
     """Build one mesh-independent set of points outside all six prism faces."""
     center = np.asarray(center_global_m, dtype=np.float64)
@@ -64,27 +64,35 @@ def _fixed_external_observation_points(
         or samples_per_axis < 2
     ):
         raise ValueError("samples_per_axis must be an integer >= 2")
-    if not np.isfinite(offset_fraction) or offset_fraction <= 0.0:
-        raise ValueError("offset_fraction must be positive and finite")
+    offsets = np.asarray(offset_fractions, dtype=np.float64)
+    if (
+        offsets.ndim != 1
+        or len(offsets) == 0
+        or not np.all(np.isfinite(offsets))
+        or np.any(offsets <= 0.0)
+        or len(np.unique(offsets)) != len(offsets)
+    ):
+        raise ValueError("offset_fractions must be a non-empty sequence of unique positive finite values")
 
     half = dimensions / 2.0
-    offset = offset_fraction * float(np.max(dimensions))
     coordinates = [
         np.linspace(-half[index], half[index], samples_per_axis)
         for index in range(3)
     ]
     points = []
-    for axis in range(3):
-        other = [index for index in range(3) if index != axis]
-        first, second = np.meshgrid(
-            coordinates[other[0]], coordinates[other[1]], indexing="ij"
-        )
-        for sign in (-1.0, 1.0):
-            face_points = np.zeros((first.size, 3), dtype=np.float64)
-            face_points[:, axis] = sign * (half[axis] + offset)
-            face_points[:, other[0]] = first.reshape(-1)
-            face_points[:, other[1]] = second.reshape(-1)
-            points.append(face_points + center[None, :])
+    for offset_fraction in offsets:
+        offset = float(offset_fraction) * float(np.max(dimensions))
+        for axis in range(3):
+            other = [index for index in range(3) if index != axis]
+            first, second = np.meshgrid(
+                coordinates[other[0]], coordinates[other[1]], indexing="ij"
+            )
+            for sign in (-1.0, 1.0):
+                face_points = np.zeros((first.size, 3), dtype=np.float64)
+                face_points[:, axis] = sign * (half[axis] + offset)
+                face_points[:, other[0]] = first.reshape(-1)
+                face_points[:, other[1]] = second.reshape(-1)
+                points.append(face_points + center[None, :])
     return np.concatenate(points, axis=0)
 
 def compare_case(
@@ -405,7 +413,7 @@ def compare_case(
         "fixed_external_observation_grid": {
             "definition": "six offset face planes; same physical coordinates for every subdivision of this prism",
             "point_count": int(len(observation_points)),
-            "offset_fraction_of_maximum_prism_dimension": 0.25,
+            "offset_fractions_of_maximum_prism_dimension": [0.02, 0.10, 0.25],
             "points_global_m": observation_points.tolist(),
             "mithalbach_H_global_A_per_m": h_mithalbach_external.tolist(),
             "magtense_H_global_A_per_m": h_magtense_external.tolist(),
