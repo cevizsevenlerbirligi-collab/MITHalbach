@@ -49,6 +49,37 @@ class PrismRecoilTests(unittest.TestCase):
             )
             self.assertLess(result["max_constitutive_residual_A_per_m"], 0.1)
 
+    def test_non_cubic_prism_self_factor_projects_onto_arbitrary_easy_axis(self):
+        dimensions = (0.020, 0.010, 0.005)
+        a, b, c = dimensions
+        norm = math.sqrt(a*a + b*b + c*c)
+        factors = np.asarray([
+            (2.0 / math.pi) * math.atan((b*c) / (a*norm)),
+            (2.0 / math.pi) * math.atan((a*c) / (b*norm)),
+            (2.0 / math.pi) * math.atan((a*b) / (c*norm)),
+        ])
+        easy_axis = np.asarray([1.0, 1.0, 1.0]) / math.sqrt(3.0)
+        effective_factor = float(np.dot(factors, easy_axis**2))
+        result = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), dimensions,
+            easy_axis_local=easy_axis,
+            temperature_K=293.15, subdivisions=(1, 1, 1),
+            quadrature_order=24, tolerance=1e-8,
+        )
+        expected_m = (1.415 / MU0_H_PER_M) / (
+            1.0 + 0.05 * effective_factor
+        )
+        self.assertAlmostEqual(
+            result["cell_magnetization_parallel_A_per_m"][0],
+            expected_m, delta=expected_m * 2e-4,
+        )
+        self.assertLess(
+            result["linear_system_diagnostic"][
+                "max_abs_diagonal_self_factor_error"
+            ],
+            1e-5,
+        )
+
     def test_two_by_two_cube_cells_preserve_cubic_symmetry(self):
         result = solve_prism_recoil_cells(
             self.material, (0, 0, 0), (0.01, 0.01, 0.01),
