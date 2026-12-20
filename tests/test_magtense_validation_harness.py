@@ -218,7 +218,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         magnetization_scalar = 1.1e6
         magnetization = np.array([[0.0, 0.0, magnetization_scalar]] * 2)
         centres = np.array([[-0.0025, 0.0, 0.0], [0.0025, 0.0, 0.0]])
-        cell_dimensions = np.array([[0.005, 0.01, 0.01]] * 2)
+        cell_dimensions = np.array([0.005, 0.01, 0.01])
         external = np.array([25.0, -10.0, 40.0])
         self_factor = _centre_demag_factors(cell_dimensions[0])[2]
 
@@ -235,8 +235,11 @@ class MagTenseHarnessTests(unittest.TestCase):
         def fake_prism_field(points, centre, dimensions, source_m, **kwargs):
             h_values = source_h(points, centre, source_m)
             # Match prism.field semantics: B includes +mu0*M inside its source.
+            dimensions = np.asarray(dimensions, dtype=float)
+            if dimensions.shape != (3,):
+                raise AssertionError("MITHalbach prism kernel must receive one 3-vector")
             inside = np.all(
-                np.abs((np.asarray(points) - centre)) < np.asarray(dimensions)[None, :] / 2,
+                np.abs((np.asarray(points) - centre)) < dimensions[None, :] / 2,
                 axis=1,
             )
             h_values[inside] += source_m
@@ -247,6 +250,8 @@ class MagTenseHarnessTests(unittest.TestCase):
             offsets = np.asarray(tiles.kwargs["offset"], dtype=float).reshape(-1, 3)
             sizes = np.asarray(tiles.kwargs["size"], dtype=float).reshape(-1, 3)
             vectors = np.asarray(tiles.M, dtype=float).reshape(-1, 3)
+            if sizes.shape != (len(offsets), 3):
+                raise AssertionError("MagTense tile sizes must have shape (n_tiles, 3)")
             total = np.zeros((len(points), 3), dtype=float)
             for centre, _size, vector in zip(offsets, sizes, vectors):
                 total += source_h(points, centre, vector)
