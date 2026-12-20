@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import platform
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 import sys
@@ -258,6 +259,19 @@ def compare_case(
         magtense_version = version("magtense")
     except PackageNotFoundError:
         magtense_version = "UNKNOWN"
+    try:
+        engine_version = version("mithalbach-analysis-engine")
+    except PackageNotFoundError:
+        engine_version = "UNKNOWN"
+
+    runtime_provenance = {
+        "python_version": platform.python_version(),
+        "python_implementation": platform.python_implementation(),
+        "platform": platform.platform(),
+        "numpy_version": np.__version__,
+        "mithalbach_engine_distribution_version": engine_version,
+        "magtense_distribution_version": magtense_version,
+    }
 
     source_decomposition = None
     if decompose_sources:
@@ -387,6 +401,7 @@ def compare_case(
             "version": magtense_version,
             "api": "magtense.magstatics.Tiles + get_H_field",
         },
+        "runtime_provenance": runtime_provenance,
         "material_fixture": {
             "grade": "N50 candidate",
             "Br_reference_T": 1.415,
