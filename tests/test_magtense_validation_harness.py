@@ -130,7 +130,7 @@ class MagTenseHarnessTests(unittest.TestCase):
                 "demagnetizing_energy_J": 1.0,
                 "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
-            "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+            "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_WITH_FAR_FIELD_ASYMPTOTIC",
             "evidence_status": "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
             "final_relative_constitutive_residual": 1e-10,
         }
@@ -156,7 +156,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         )
         self.assertEqual(
             report["mithalbach_solver"]["interaction_method"],
-            "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+            "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_WITH_FAR_FIELD_ASYMPTOTIC",
         )
         self.assertEqual(
             report["mithalbach_solver"]["evidence_status"],
