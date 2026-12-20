@@ -241,10 +241,11 @@ def compare_case(
             f"shape/value: {magtense_volume_demag_tensor.shape}; "
             f"expected {expected_tensor_shape}"
         )
-    h_magtense_volume_average = np.einsum(
+    h_magtense_volume_average_demag_only = np.einsum(
         "spab,sb->pa", magtense_volume_demag_tensor, magnetization,
         optimize=True,
     )
+    h_magtense_volume_average = h_magtense_volume_average_demag_only.copy()
     h_magtense_volume_average += np.asarray(
         external_field_A_per_m, dtype=float
     )[None, :]
@@ -260,6 +261,24 @@ def compare_case(
         magtense_volume_demag_tensor, (1, 0, 2, 3)
     )
     tensor_difference = newell_tensor - magtense_positive_tensor
+    magtense_demagnetizing_energy_J = float(
+        -0.5 * MU0 * float(np.prod(cell_dimensions))
+        * np.einsum(
+            "ia,ia->", magnetization,
+            h_magtense_volume_average_demag_only,
+            optimize=True,
+        )
+    )
+    newell_demagnetizing_energy_J = float(
+        result["linear_system_diagnostic"]["demagnetizing_energy_J"]
+    )
+    energy_difference_J = abs(
+        newell_demagnetizing_energy_J - magtense_demagnetizing_energy_J
+    )
+    energy_relative_difference = (
+        energy_difference_J / magtense_demagnetizing_energy_J
+        if magtense_demagnetizing_energy_J > 0.0 else None
+    )
     tensor_reference_rms = float(
         np.sqrt(np.mean(np.sum(magtense_positive_tensor**2, axis=(2, 3))))
     )
@@ -568,6 +587,16 @@ def compare_case(
             "receiver_obs_size_per_point_m": observation_cell_sizes.tolist(),
             "MagTense_tensor_sign_convention": "H_demag = N_magtense @ M; Newell convention is H_demag = -N_newell @ M",
             "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
+            "energy_crosscheck": {
+                "Newell_demagnetizing_energy_J": newell_demagnetizing_energy_J,
+                "MagTense_demagnetizing_energy_J": magtense_demagnetizing_energy_J,
+                "absolute_difference_J": energy_difference_J,
+                "relative_difference": energy_relative_difference,
+                "MagTense_energy_definition": (
+                    "-mu0/2 * Vcell * sum_i dot(M_i, H_demag_avg_i); "
+                    "applied external field excluded"
+                ),
+            },
             "Newell_vs_MagTense_volume_tensor": {
                 "newell_method": newell_result["method"],
                 "MagTense_API": "get_demag_tensor(..., obs_size=receiving_cell_dimensions)",
