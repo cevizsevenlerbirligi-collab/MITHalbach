@@ -177,6 +177,11 @@ try {
         }
     $PythonVersion = (& $Python -c "import platform; print(platform.python_version())").Trim()
     $MagTenseVersion = (& $Python -c "from importlib.metadata import version; print(version('magtense'))").Trim()
+    $ValidationProfile = if ($FullMesh) {
+        "FULL_MESH_64_CELL"
+    } else {
+        "STANDARD_8_CELL"
+    }
     $Manifest = [ordered]@{
         manifest_schema_version = 1
         generated_utc = [DateTime]::UtcNow.ToString("o")
@@ -187,7 +192,7 @@ try {
         python_executable = $Python
         python_version = $PythonVersion
         magtense_version = $MagTenseVersion
-        validation_profile = if ($FullMesh) { "FULL_MESH_64_CELL" } else { "STANDARD_8_CELL" }
+        validation_profile = $ValidationProfile
         artifact_sha256 = $ArtifactHashes
     }
     $Manifest |
