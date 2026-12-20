@@ -108,9 +108,6 @@ class NewellPrismTensorTests(unittest.TestCase):
             build_newell_prism_mesh_tensor((0.01, 0.01, 0.01), (2, 2, 2), max_cells=7)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 try:
     import mpmath as mp
@@ -232,3 +229,6 @@ class NewellHighPrecisionTests(unittest.TestCase):
                 np.testing.assert_allclose(
                     actual, reference, rtol=2e-12, atol=3e-14
                 )
+
+if __name__ == "__main__":
+    unittest.main()
