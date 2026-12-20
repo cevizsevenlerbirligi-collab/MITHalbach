@@ -154,7 +154,7 @@ def compare_case(
                 n=1,
                 tile_type=2,
                 size=cell_dimensions[source_index].tolist(),
-                offset=centres[source_index].tolist(),
+                offset=[centres[source_index].tolist()],
                 M_rem=[source_magnitude],
                 easy_axis=[source_direction.tolist()],
                 mu_r_ea=1.0,
