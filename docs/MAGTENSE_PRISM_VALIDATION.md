@@ -546,3 +546,21 @@ Software commits:
 - 08d5d68518de843ace52a6975fbd9b66c89d67c7: test point and volume-average harness setup.
 
 C20 remains OPEN. The new reference has not yet been executed against the pinned MagTense runtime in this environment.
+## Independent volume-averaged constitutive fixed point
+
+The validation harness now goes beyond evaluating tile_type=8 at the magnetization obtained from the point-collocation solver. It also solves an independent finite-volume constitutive fixed point using MagTense's analytical receiving-cell volume-averaged field and the same selected scalar linear recoil law:
+
+    M_i = Br(T)/mu0 + (mu_recoil - 1) * dot(H_app + H_demag_avg,i, easy_axis)
+
+The iteration uses under-relaxation 0.5, a relative constitutive residual target of 1e-9, and a maximum of 500 iterations. It fails explicitly if it does not converge. After convergence, the final field is recomputed and the constitutive residual is independently evaluated.
+
+The artifact records the volume-averaged magnetization vector, difference from the point-collocation MITHalbach magnetization, iteration count, full residual history, final residual, relaxation and convergence flag. This is a stronger independent discretization reference because it solves the same material law with a different, analytical finite-volume demagnetization operator.
+
+Interpretation limits:
+- This is an independent numerical discretization, not an experimental validation.
+- It shares the provisional material fixture and scalar recoil law with MITHalbach; it is independent in the magnetostatic field operator, not in material provenance.
+- It still constrains all cells to one common easy-axis direction and does not model transverse rotation, anisotropy energy minimization, hysteresis or irreversible demagnetization.
+- The point-collocation and volume-averaged solutions are not expected to be identical at finite mesh resolution. Their difference is a discretization diagnostic; mesh refinement must establish whether it decreases.
+- The MagTense tile_type=8 call and fixed-point loop have not yet been observed executing successfully in CI.
+
+The harness mock tests now check that the volume-averaged fixed point converges under a deterministic fake field operator and that its final residual meets the declared threshold. These tests validate iteration bookkeeping only, not MagTense's implementation.
