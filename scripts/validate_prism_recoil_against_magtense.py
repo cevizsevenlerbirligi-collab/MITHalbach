@@ -116,7 +116,7 @@ def compare_case(
     reference_rms = float(np.sqrt(np.mean(np.sum(h_magtense**2, axis=1))))
     difference_rms = float(np.sqrt(np.mean(np.sum(delta**2, axis=1))))
     relative_rms = (
-        difference_rms / reference_rms if reference_rms > 0.0 else float("inf")
+        difference_rms / reference_rms if reference_rms > 0.0 else None
     )
     parallel_mithalbach = h_mithalbach @ easy_axis
     parallel_magtense = h_magtense @ easy_axis
