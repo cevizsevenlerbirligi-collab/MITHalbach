@@ -207,3 +207,12 @@ New tests: tests/test_newell_demagnetization.py covers cube and non-cube self te
 
 Do not describe this as a continuous-domain FEM/BEM solution. It is an analytical-kernel, piecewise-uniform Galerkin/method-of-moments discretization.
 The Newell regression suite also assembles the maximum supported 4x4x4 (64-cell) mesh and checks block reciprocity, self-block trace, self-block symmetry and the sign of the full vector energy operator. This protects the actual laptop-safe production cap rather than validating only tiny meshes.
+### Explicit applicability limits of the current Newell recoil solver
+
+- All subcells must be equal-size, parallel rectangular cuboids with one common local-to-global rotation.
+- The magnetization in every cell is constrained to one common easy-axis direction; transverse rotation is not solved.
+- The constitutive law is reversible linear recoil only. No hysteresis knee, irreversible demagnetization, thermal feedback or soft-steel nonlinearity is included.
+- The applied external field is spatially uniform across the prism. Separate neighbouring magnets are not explicitly included in this single-prism recoil solve; they can only be represented by a prescribed uniform applied field.
+- The solver's output induction is cell-volume-averaged, not a point value at the cell centre.
+
+These restrictions are deliberate. The Newell operator is exact for the ideal cuboid cell geometry under the piecewise-uniform magnetization approximation; the constitutive and system-level physics remain reduced.
