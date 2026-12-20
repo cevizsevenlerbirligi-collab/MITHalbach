@@ -132,6 +132,12 @@ class MagTenseHarnessTests(unittest.TestCase):
             report["evidence_status"],
             "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         )
+        self.assertEqual(
+            report["linear_system_diagnostic"][
+                "direct_solution_max_abs_M_difference_A_per_m"
+            ],
+            0.0,
+        )
 
     def test_one_cell_non_cubic_prism_uses_exact_centre_demag_factors(self):
         dimensions = (0.020, 0.010, 0.005)
