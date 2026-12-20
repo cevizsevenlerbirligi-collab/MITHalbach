@@ -70,7 +70,7 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
             (dimensions[2], dimensions[0], dimensions[1]),
             (dimensions[2], dimensions[1], dimensions[0]),
         ):
-            factors = centre_demagnetizing_factors(permuted)
+            factors = volume_averaged_demagnetizing_factors(permuted)
             self.assertTrue(np.all(factors > 0.0))
             self.assertAlmostEqual(float(np.sum(factors)), 1.0, places=14)
 
