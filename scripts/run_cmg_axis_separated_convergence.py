@@ -38,8 +38,8 @@ STUDIES = (
 # Three stress contours per physical air gap. All are strictly inside the
 # published 1 mm air gaps and outside PM / modulator material.
 CONTOURS_M = {
-    "inner": (0.029375, 0.029500, 0.029625),
-    "outer": (0.035375, 0.035500, 0.035625),
+    "inner": (0.029400, 0.029500, 0.029600),
+    "outer": (0.035400, 0.035500, 0.035600),
 }
 
 
