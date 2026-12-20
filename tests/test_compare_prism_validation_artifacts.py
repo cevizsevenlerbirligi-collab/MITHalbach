@@ -114,6 +114,13 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         self.assertIn("Newell_vs_MagTense_volume_tensor", kernel["left"])
         self.assertIn("energy_crosscheck", kernel["right"])
 
+    def test_rejects_unversioned_legacy_artifacts(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left.pop("artifact_schema_version")
+        with self.assertRaisesRegex(ValueError, "schema version 2"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
     def test_rejects_inconsistent_tensor_relative_error_diagnostic(self):
         left = _artifact()
         right = _artifact(subdivisions=(8, 4, 2))
