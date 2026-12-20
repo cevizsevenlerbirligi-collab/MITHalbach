@@ -66,10 +66,11 @@ def fake_get_demag_tensor(tiles, points, obs_size=None):
     for source_index, source_centre in enumerate(offsets):
         for point_index, point in enumerate(points):
             if np.allclose(point, source_centre, rtol=0, atol=1e-12):
-                factors = np.asarray([1.0/3.0]*3)
+                tensor[source_index, point_index] = -newell_prism_block(
+                    (0.0, 0.0, 0.0), sizes[source_index]
+                )
             else:
-                factors = np.asarray([0.05]*3)
-            tensor[source_index, point_index] = -np.diag(factors)
+                tensor[source_index, point_index] = -0.05 * np.eye(3)
     return tensor
 
 
