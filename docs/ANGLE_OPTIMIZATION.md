@@ -47,3 +47,5 @@ These tests have not yet been confirmed by a successful exact-head repository CI
 - No mutual demagnetization, nonlinear recoil, steel saturation, temperature or rotor-phase coupling.
 - The current gradient is exact only for the prescribed-uniform-magnetization linear field model.
 - Before design use, add deterministic multi-start, uncertainty-aware robust objectives, physically derived angle bounds and a torque objective with independent verification.
+
+Optimizer-control parsing is strict: booleans, malformed strings, nonfinite values and invalid line-search intervals are rejected with ValueError rather than leaking conversion exceptions. Regression coverage includes malformed numeric controls.
