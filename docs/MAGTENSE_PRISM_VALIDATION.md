@@ -410,3 +410,25 @@ and global +z easy axis. If the workflow is extended to rotated prisms or
 other easy-axis directions, rotate the analytical demagnetization tensor and
 project the expected self-field onto the actual global easy axis before
 accepting those cases.
+
+
+## Reproducible MagTense reference version
+
+The optional validation extra pins `magtense==3.0.1`. This release is
+published on PyPI with Python 3.12, 3.13 and 3.14 wheels. Its PyPI publishing
+attestation identifies the upstream source commit
+`a5cd4588d30714dfa14d736d7882d7178d4cd487`, which is also the upstream
+source revision previously inspected for the `Tiles.size` API contract.
+This aligns the dependency version with the source revision used in the API
+audit.
+
+- PyPI release and provenance:
+  https://pypi.org/project/magtense/3.0.1/
+- Upstream source revision:
+  https://github.com/cmt-dtu-energy/MagTense/tree/a5cd4588d30714dfa14d736d7882d7178d4cd487
+
+The pin makes future installations reproducible at the package-version level.
+It does not replace artifact-level environment capture: every JSON result
+continues to record the installed MagTense version. Platform-specific wheel
+hash locking is deferred until the CI execution environment is actually
+available and the corresponding wheel can be verified in a successful run.
