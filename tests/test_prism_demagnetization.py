@@ -64,7 +64,7 @@ class PrismRecoilTests(unittest.TestCase):
             self.material, (0, 0, 0), dimensions,
             easy_axis_local=easy_axis,
             temperature_K=293.15, subdivisions=(1, 1, 1),
-            quadrature_order=24, tolerance=1e-8,
+            quadrature_order=32, tolerance=1e-8,
         )
         expected_m = (1.415 / MU0_H_PER_M) / (
             1.0 + 0.05 * effective_factor
@@ -77,7 +77,7 @@ class PrismRecoilTests(unittest.TestCase):
             result["linear_system_diagnostic"][
                 "max_abs_diagonal_self_factor_error"
             ],
-            1e-5,
+            1e-6,
         )
 
     def test_two_by_two_cube_cells_preserve_cubic_symmetry(self):
