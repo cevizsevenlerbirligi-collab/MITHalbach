@@ -19,7 +19,7 @@ import numpy as np
 
 _WEIGHTS = (1.0, -2.0, 1.0)
 _OFFSETS = (-1.0, 0.0, 1.0)
-_FAR_FIELD_C = 1.0e15
+_FAR_FIELD_C = 1.0e16
 
 
 def _safe(value):
