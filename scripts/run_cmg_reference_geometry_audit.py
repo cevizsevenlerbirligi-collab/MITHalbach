@@ -165,7 +165,7 @@ def main() -> None:
     report = {
         "schema_version": 1,
         "study": "Javanmardi 2024 CMG reference geometry preflight",
-        "evidence_status": "GEOMETRY_PREFLIGHT_EXECUTION_REQUIRED",
+        "evidence_status": "GEOMETRY_PREFLIGHT_EXECUTED_NOT_YET_REVIEWED",
         "case_sha256": hashlib.sha256(case_bytes).hexdigest(),
         "builder_sha256": sha256(ROOT / "src" / "mithalbach" / "gear_benchmarks.py"),
         "solver_map_sha256": sha256(ROOT / "src" / "mithalbach" / "polar_field_2d.py"),
