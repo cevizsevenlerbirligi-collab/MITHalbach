@@ -582,6 +582,6 @@ MagTense API source audit:
 - source/DemagField/DemagFieldGetSolution.f90: getAvgFieldFromRPT selects getAvgN_prism_3D and forwards Obs_size.
 - source/TileDemagTensor/TileRectangularPrismAvgTensor.f90: analytical receiving-volume average implementation, referencing Fukushima, Nakatani & Hayashi (2002), DOI 10.1109/20.650225.
 
-New reference: Newell, Williams & Dunlop (1993), DOI 10.1029/93JB00694. The Newell formula is implemented in src/mithalbach/newell_demagnetization.py and uses the published 27-point second-difference form with f and g auxiliary functions. The far-field expansion is activated only beyond 100 source-cell lengths; near-field calculations use the analytical expression.
+New reference: Newell, Williams & Dunlop (1993), DOI 10.1029/93JB00694. The Newell formula is implemented in src/mithalbach/newell_demagnetization.py and uses the published 27-point second-difference form with f and g auxiliary functions. The far-field expansion is activated using r_switch=(5e15*h_max^4*V_source*V_receiver)^(1/10), with equal source and receiver cell volumes in the current mesh; near-field calculations use the analytical expression. The switch is tested against 70-digit references for cubes, moderate aspect ratios, 10:1 rods and thin plates.
 
 The comparison is independent in implementation, but both MagTense and MITHalbach represent the same ideal uniformly magnetized cuboid physics. It is not an experimental validation.
