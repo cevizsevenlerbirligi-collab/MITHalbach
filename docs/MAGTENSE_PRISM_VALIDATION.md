@@ -57,7 +57,7 @@ MagTense returns the total demagnetizing field from all prescribed prism tiles a
 
 The magnetization vectors are prescribed identically to both solvers. MagTense's own material/magnetization iteration is not invoked. This isolates the field-kernel comparison from differences in constitutive models.
 
-For a single cubic cell at its centre, the analytic self-demagnetizing reference is `H = -M/3`. The script reports this check when the case is a one-cell cube.
+For a single cubic cell at its centre, the analytic self-demagnetizing reference is `H = -M/3`. The script reports separate absolute errors for both MITHalbach and MagTense against this reference, after subtracting the applied external field.
 
 ## Limits
 
