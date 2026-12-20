@@ -610,3 +610,17 @@ For a non-cubic prism, point-centre factors and magnetometric volume-average fac
 ## Validation artifact schema version 2
 
 Validation JSON now includes artifact_schema_version=2. The comparator rejects unversioned or older artifacts because version 2 requires full Newell-versus-MagTense block-tensor and energy diagnostics. This avoids silently treating older point-collocation artifacts as if they contained the new volume-average evidence.
+## Local Windows validation fallback
+
+GitHub Actions has repeatedly failed before runner step creation (steps=null), including on windows-latest. A laptop-safe PowerShell runner is provided at scripts/run_c20_validation.ps1. It requires an activated Python 3.12+ virtual environment and never invokes WSL.
+
+From the repository root in PowerShell:
+
+    .\\.venv\\Scripts\\Activate.ps1
+    .\\scripts\\run_c20_validation.ps1 -InstallDependencies
+
+The default run executes the relevant unit suites, one-cell and 2x2x2 MagTense/Newell comparisons, and point-field quadrature diagnostics. To include the full 64-cell 4x4x4 mesh and source decomposition:
+
+    .\\scripts\\run_c20_validation.ps1 -FullMesh
+
+If dependencies are already installed in the active environment, omit -InstallDependencies. The script refuses to overwrite its output directory and writes JSON evidence plus run.log under artifacts/c20-validation-local. It does not declare C20 accepted; the JSON values still require scientific review.
