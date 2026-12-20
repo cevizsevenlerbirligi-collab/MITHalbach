@@ -71,3 +71,28 @@ For a single cubic cell at its centre, the analytic self-demagnetizing reference
 ## Evidence status
 
 The harness and CI workflow are implemented. Scientific comparison results remain pending until the optional dependency is installed and the workflow or local run produces JSON artifacts. Do not infer a pass from successful installation or script completion alone.
+
+
+## Exact one-cell rectangular-prism self-field check
+
+For a single uniformly magnetized rectangular cell evaluated at its centre, the
+analytic diagonal demagnetizing factors are
+
+\[
+N_x=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{bc}{a\sqrt{a^2+b^2+c^2}}\right),
+\quad
+N_y=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{ac}{b\sqrt{a^2+b^2+c^2}}\right),
+\quad
+N_z=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{ab}{c\sqrt{a^2+b^2+c^2}}\right).
+\]
+
+They satisfy \(N_x+N_y+N_z=1\). With the current harness's local +z
+magnetization, the expected self-demagnetizing field is
+\(\mathbf H_d=-N_z\mathbf M\). The harness now reports all three factors
+and compares both implementations against this exact centre reference for
+every one-cell rectangular geometry, not only cubes. This remains a pointwise
+kernel check, not a proof of multi-cell mesh convergence or continuous-domain
+accuracy.
