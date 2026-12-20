@@ -121,6 +121,26 @@ class PrismRecoilTests(unittest.TestCase):
                 temperature_K=293.15, easy_axis_local=(0, 0, 0),
             )
 
+    def test_iterative_recoil_matches_direct_discrete_linear_system(self):
+        result = solve_prism_recoil_cells(
+            self.material, (0, 0, 0), (0.01, 0.012, 0.008),
+            temperature_K=293.15, subdivisions=(2, 2, 2),
+            quadrature_order=10, tolerance=1e-9, relaxation=0.35,
+        )
+        diagnostic = result["linear_system_diagnostic"]
+        self.assertLess(
+            diagnostic["direct_solution_max_abs_M_difference_A_per_m"],
+            0.1,
+        )
+        self.assertLess(
+            diagnostic["direct_solution_max_abs_system_residual_A_per_m"],
+            1e-6,
+        )
+        self.assertTrue(math.isfinite(diagnostic["system_condition_number_2"]))
+        self.assertGreaterEqual(
+            diagnostic["unrelaxed_fixed_point_spectral_radius"], 0.0
+        )
+
     def test_convergence_uses_constitutive_residual_not_relaxed_update(self):
         # A tiny relaxation can make the numerical step arbitrarily small
         # without satisfying the material recoil equation.
