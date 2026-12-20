@@ -21,13 +21,13 @@ class CmgOuterBoundaryStudyDefinitionTests(unittest.TestCase):
         for item in RUNNER.STUDIES:
             dr = item["r_max_m"] / item["nr"]
             families.setdefault(item["family"], []).append(dr)
-        self.assertEqual(set(families), {"fine_dr_0p25mm", "coarse_dr_0p5mm"})
+        self.assertEqual(set(families), {"fixed_dr_0p25mm"})
         for family, spacings in families.items():
             with self.subTest(family=family):
                 self.assertLess(max(spacings) - min(spacings), 1e-12)
 
     def test_boundary_radii_are_ordered_and_air_buffer_is_positive(self):
-        for family in ("fine_dr_0p25mm", "coarse_dr_0p5mm"):
+        for family in ("fixed_dr_0p25mm",):
             items = [x for x in RUNNER.STUDIES if x["family"] == family]
             radii = [x["r_max_m"] for x in items]
             self.assertEqual(radii, sorted(radii))
