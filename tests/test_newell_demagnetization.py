@@ -106,6 +106,10 @@ class NewellPrismTensorTests(unittest.TestCase):
             newell_prism_block((0.0, 0.0, 0.0), (0.01, 0.0, 0.01))
         with self.assertRaises(ValueError):
             build_newell_prism_mesh_tensor((0.01, 0.01, 0.01), (2, 2, 2), max_cells=7)
+        with self.assertRaises(ValueError):
+            build_newell_prism_mesh_tensor(
+                (0.01, 0.01, 0.01), (1, 1, 1), max_cells=65
+            )
 
 
 
