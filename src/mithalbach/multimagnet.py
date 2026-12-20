@@ -148,6 +148,77 @@ def field_contributions(points_global_m, magnets, solver="analytic", order=16):
     }
 
 
+def field_angle_gradients(points_global_m, magnets, solver="analytic", order=16):
+    """Return exact dB/dtheta_i for each magnet's local in-plane angle.
+
+    The prescribed-uniform-magnetization prism field is linear in M. For a
+    magnet with local transverse components (Mx, My), dM/dtheta=(-My, Mx, 0).
+    This derivative is evaluated by the same field solver, avoiding finite
+    differences in angle. Any local axial magnetization component is held fixed.
+    """
+    points = np.asarray(points_global_m, dtype=float)
+    if points.ndim != 2 or points.shape[1] != 3 or len(points) == 0 or not np.all(np.isfinite(points)):
+        raise ValueError("points_global_m must be a non-empty finite (N, 3) array")
+    normalized = validate_system(magnets)
+    solvers = {
+        "analytic": analytic_field,
+        "surface_quadrature": surface_quadrature_field,
+        "volume_integral": volume_integral_field,
+    }
+    if solver not in solvers:
+        raise ValueError("solver must be analytic, surface_quadrature or volume_integral")
+
+    gradients = {}
+    angles = {}
+    for magnet in normalized:
+        rotation = magnet["rotation_global_from_local"]
+        local_magnetization = rotation.T @ magnet["magnetization_global_Am"]
+        transverse_magnitude = float(np.linalg.norm(local_magnetization[:2]))
+        if transverse_magnitude <= np.finfo(float).tiny:
+            raise ValueError(
+                f"Magnet {magnet['magnet_id']} has no transverse magnetization; "
+                "its local in-plane angle is undefined"
+            )
+        derivative_local = np.asarray([
+            -local_magnetization[1], local_magnetization[0], 0.0
+        ])
+        derivative_global = rotation @ derivative_local
+        evaluator = solvers[solver]
+        if solver == "analytic":
+            derivative_field = evaluator(
+                points,
+                magnet["center_m"],
+                magnet["dimensions_m"],
+                derivative_global,
+                rotation,
+            )
+        else:
+            derivative_field = evaluator(
+                points,
+                magnet["center_m"],
+                magnet["dimensions_m"],
+                derivative_global,
+                rotation,
+                order,
+            )
+        gradients[magnet["magnet_id"]] = derivative_field
+        angles[magnet["magnet_id"]] = float(
+            np.arctan2(local_magnetization[1], local_magnetization[0])
+        )
+    return {
+        "dB_dtheta_T_per_rad": gradients,
+        "local_magnetization_angles_rad": angles,
+        "solver": solver,
+        "magnet_ids": [item["magnet_id"] for item in normalized],
+        "derivative": "exact_for_uniform_magnetization_linearity",
+        "physical_assumption": (
+            "Each prism has prescribed uniform magnetization; angle changes rotate "
+            "only the local transverse magnetization while holding magnitude and "
+            "local axial component fixed. Mutual demagnetization is not modeled."
+        ),
+    }
+
+
 def field(points_global_m, magnets, solver="analytic", order=16):
     """Return total field [T] from a non-overlapping rectangular-prism system."""
     return field_contributions(points_global_m, magnets, solver, order)["total_B_T"]
