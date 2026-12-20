@@ -582,6 +582,7 @@ def compare_case(
         }
 
     return {
+        "artifact_schema_version": 2,
         "case": {
             "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": list(dimensions_m),
