@@ -374,6 +374,7 @@ def solve_prism_recoil_cells(
         },
         "convergence_history": history,
         "quadrature_order": quadrature_order,
+        "quadrature_order_scope": "POINT_FIELD_DIAGNOSTIC_ONLY; NOT_USED_BY_NEWELL_CONSTITUTIVE_OPERATOR",
         "temperature_K": float(temperature_K),
         "reverse_internal_field_to_HcJ_min_ratio": reverse_ratio,
         "irreversible_demagnetization_assessment": (
