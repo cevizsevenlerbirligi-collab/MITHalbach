@@ -77,6 +77,40 @@ class PrismRecoilTests(unittest.TestCase):
             1e-6,
         )
 
+    def test_constitutive_solution_is_independent_of_point_diagnostic_quadrature(self):
+        low_order = solve_prism_recoil_cells(
+            self.material,
+            (0.020, 0.010, 0.005),
+            subdivisions=(2, 2, 2),
+            quadrature_order=8,
+        )
+        high_order = solve_prism_recoil_cells(
+            self.material,
+            (0.020, 0.010, 0.005),
+            subdivisions=(2, 2, 2),
+            quadrature_order=24,
+        )
+        np.testing.assert_allclose(
+            low_order["cell_magnetization_parallel_A_per_m"],
+            high_order["cell_magnetization_parallel_A_per_m"],
+            rtol=0,
+            atol=1e-8,
+        )
+        np.testing.assert_allclose(
+            low_order["cell_B_internal_global_T"],
+            high_order["cell_B_internal_global_T"],
+            rtol=0,
+            atol=1e-12,
+        )
+        self.assertEqual(
+            low_order["quadrature_order_scope"],
+            "POINT_FIELD_DIAGNOSTIC_ONLY; NOT_USED_BY_NEWELL_CONSTITUTIVE_OPERATOR",
+        )
+        self.assertEqual(
+            high_order["interaction_method"],
+            "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_WITH_FAR_FIELD_ASYMPTOTIC",
+        )
+
     def test_two_by_two_cube_cells_preserve_cubic_symmetry(self):
         result = solve_prism_recoil_cells(
             self.material, (0, 0, 0), (0.01, 0.01, 0.01),
