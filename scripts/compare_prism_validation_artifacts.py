@@ -89,16 +89,32 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
             raise ValueError(f"{label} row count does not match observation coordinates")
         comparisons[key] = _field_metrics(left_field, right_field)
 
-    left_cross = left.get("fixed_external_observation_grid", {}).get(
-        "difference_H_global_A_per_m"
+    left_mith = _finite_array(
+        left_grid.get("mithalbach_H_global_A_per_m"), (3,), "left MITHalbach field"
     )
-    right_cross = right.get("fixed_external_observation_grid", {}).get(
-        "difference_H_global_A_per_m"
+    left_mag = _finite_array(
+        left_grid.get("magtense_H_global_A_per_m"), (3,), "left MagTense field"
     )
-    left_cross = _finite_array(left_cross, (3,), "left MITHalbach-MagTense difference")
-    right_cross = _finite_array(right_cross, (3,), "right MITHalbach-MagTense difference")
-    if left_cross.shape != left_points.shape or right_cross.shape != right_points.shape:
-        raise ValueError("cross-kernel difference row count does not match observation grid")
+    right_mith = _finite_array(
+        right_grid.get("mithalbach_H_global_A_per_m"), (3,), "right MITHalbach field"
+    )
+    right_mag = _finite_array(
+        right_grid.get("magtense_H_global_A_per_m"), (3,), "right MagTense field"
+    )
+    for artifact, grid, mith, mag in (
+        ("left", left_grid, left_mith, left_mag),
+        ("right", right_grid, right_mith, right_mag),
+    ):
+        stored_difference = _finite_array(
+            grid.get("difference_H_global_A_per_m"), (3,),
+            f"{artifact} stored cross-kernel difference",
+        )
+        if stored_difference.shape != left_points.shape or not np.allclose(
+            stored_difference, mith - mag, rtol=1e-12, atol=1e-12
+        ):
+            raise ValueError(
+                f"{artifact} stored cross-kernel difference does not match field arrays"
+            )
 
     return {
         "comparison_mode": mode,
@@ -111,12 +127,8 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
         },
         "field_change_between_artifacts": comparisons,
         "kernel_agreement_within_each_artifact": {
-            "left": _field_metrics(
-                np.zeros_like(left_cross), left_cross
-            ),
-            "right": _field_metrics(
-                np.zeros_like(right_cross), right_cross
-            ),
+            "left": _field_metrics(left_mith, left_mag),
+            "right": _field_metrics(right_mith, right_mag),
         },
         "interpretation": (
             "Metrics quantify changes and cross-kernel disagreement only. "
