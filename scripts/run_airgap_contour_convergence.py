@@ -27,8 +27,9 @@ MESHES = ((64, 128), (128, 256), (256, 512))
 SECTORS = (
     {
         "sector_id": "inner_rotor_sector",
-        "r_inner_m": 0.012,
-        "r_outer_m": 0.022,
+        # These radial boundaries align with cell faces on every study mesh.
+        "r_inner_m": 0.0125,
+        "r_outer_m": 0.0225,
         "theta_center_rad": 0.0,
         "angular_width_rad": math.pi / 2.0,
         "mu_r": 1.05,
@@ -46,9 +47,11 @@ SECTORS = (
         "magnetization_angle_rad": 1.13,
     },
 )
+SOLVER_RELATIVE_TOLERANCE = 1e-9
 
 
 def _relative_spread(values: list[float]) -> float | None:
+    """Scale-aware contour spread; None only when every torque is exactly zero."""
     scale = max((abs(value) for value in values), default=0.0)
     if scale == 0.0:
         return None
@@ -62,14 +65,62 @@ def _relative_change(current: float, previous: float) -> float | None:
     return abs(current - previous) / scale
 
 
+def _assert_same_geometry_on_all_meshes() -> None:
+    """Require every sector boundary to coincide with grid faces at each level."""
+    for radial_cells, angular_cells in MESHES:
+        dr = R_MAX_M / radial_cells
+        dtheta = 2.0 * math.pi / angular_cells
+        for sector in SECTORS:
+            for key in ("r_inner_m", "r_outer_m"):
+                face_index = sector[key] / dr
+                if not math.isclose(face_index, round(face_index), rel_tol=0.0, abs_tol=1e-10):
+                    raise ValueError(
+                        f"{sector['sector_id']} {key} is not a radial cell face "
+                        f"for mesh {radial_cells}x{angular_cells}"
+                    )
+            for angle in (
+                sector["theta_center_rad"] - sector["angular_width_rad"] / 2.0,
+                sector["theta_center_rad"] + sector["angular_width_rad"] / 2.0,
+            ):
+                face_index = angle / dtheta
+                if not math.isclose(face_index, round(face_index), rel_tol=0.0, abs_tol=1e-10):
+                    raise ValueError(
+                        f"{sector['sector_id']} angular boundary is not an angular "
+                        f"cell face for mesh {radial_cells}x{angular_cells}"
+                    )
+
+
+def _source_hashes() -> dict[str, str]:
+    root = Path(__file__).resolve().parents[1]
+    paths = {
+        "runner_sha256": Path(__file__).resolve(),
+        "solver_sha256": root / "src" / "mithalbach" / "polar_field_2d.py",
+    }
+    return {
+        key: hashlib.sha256(path.read_bytes()).hexdigest()
+        for key, path in paths.items()
+    }
+
+
 def main() -> None:
+    _assert_same_geometry_on_all_meshes()
+    source_hashes = _source_hashes()
+    air_annulus = (
+        max(sector["r_outer_m"] for sector in SECTORS if sector["r_outer_m"] < min(CONTOUR_RADII_M)),
+        min(sector["r_inner_m"] for sector in SECTORS if sector["r_inner_m"] > max(CONTOUR_RADII_M)),
+    )
+    if not air_annulus[0] < min(CONTOUR_RADII_M) <= max(CONTOUR_RADII_M) < air_annulus[1]:
+        raise ValueError("all comparison contours must lie in one continuous source-free air annulus")
+
     input_payload = {
         "r_max_m": R_MAX_M,
         "axial_length_m": AXIAL_LENGTH_M,
         "contour_radii_m": CONTOUR_RADII_M,
+        "comparison_air_annulus_m": air_annulus,
         "meshes": MESHES,
         "sectors": SECTORS,
-        "solver_relative_tolerance": 1e-9,
+        "solver_relative_tolerance": SOLVER_RELATIVE_TOLERANCE,
+        "geometry_cell_face_alignment_required": True,
     }
     input_hash = hashlib.sha256(
         json.dumps(input_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -86,15 +137,21 @@ def main() -> None:
             material["remanence_radial_t"],
             material["remanence_tangential_t"],
             R_MAX_M,
-            relative_tolerance=1e-9,
+            relative_tolerance=SOLVER_RELATIVE_TOLERANCE,
         )
         torque_by_radius = {}
         for radius in CONTOUR_RADII_M:
             torque = maxwell_stress_torque(
                 solution, radius, AXIAL_LENGTH_M
             )["torque_z_Nm"]
+            nearest_sector_boundary = min(
+                abs(radius - boundary)
+                for sector in SECTORS
+                for boundary in (sector["r_inner_m"], sector["r_outer_m"])
+            )
             torque_by_radius[str(radius)] = {
                 "torque_Nm": torque,
+                "minimum_radial_clearance_to_sector_boundary_m": nearest_sector_boundary,
                 "relative_change_from_previous_mesh": (
                     _relative_change(torque, previous_by_radius[radius])
                     if radius in previous_by_radius else None
@@ -119,7 +176,7 @@ def main() -> None:
         })
 
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "study": "2D Maxwell-stress air-gap contour and mesh convergence",
         "evidence_status": "NUMERICAL_STUDY_OUTPUT_NOT_YET_REVIEWED",
         "model_scope": (
@@ -127,6 +184,8 @@ def main() -> None:
             "geometry; no 3D end effects, nonlinear B-H, recoil coupling, "
             "eddy currents, motion, or experimental validation"
         ),
+        "geometry_alignment_verified": True,
+        "source_hashes": source_hashes,
         "input_sha256": input_hash,
         "input": input_payload,
         "results": results,
@@ -137,6 +196,7 @@ def main() -> None:
     print(json.dumps({
         "output": str(output),
         "input_sha256": input_hash,
+        "source_hashes": source_hashes,
         "mesh_results": [
             {
                 "mesh": f"{item['radial_cells']}x{item['angular_cells']}",
