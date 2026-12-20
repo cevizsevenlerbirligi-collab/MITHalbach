@@ -235,8 +235,8 @@ def solve_prism_recoil_cells(
             f"{final_relative_constitutive_residual:.6g} > {tolerance:.6g}"
         )
 
-    # Algebraically independent solve of the same quadrature-defined linear
-    # system. This checks iteration/relaxation bookkeeping, not the field kernel.
+    # Algebraically independent solve of the same Newell-defined linear
+    # system. This checks iteration/relaxation bookkeeping, not the tensor kernel.
     system_matrix = np.eye(cell_count) - chi_recoil * interaction_matrix
     right_hand_side = np.full(
         cell_count, br / MU0 + chi_recoil * h_external_parallel, dtype=float
@@ -298,6 +298,13 @@ def solve_prism_recoil_cells(
     demagnetizing_energy_density_J_per_m3 = (
         demagnetizing_energy_J / float(np.prod(dimensions))
     )
+    scalar_operator_energy_J = float(
+        -0.5 * MU0 * cell_volume
+        * magnetization @ symmetric_interaction @ magnetization
+    )
+    energy_formulation_difference_J = abs(
+        demagnetizing_energy_J - scalar_operator_energy_J
+    )
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
 
@@ -329,8 +336,8 @@ def solve_prism_recoil_cells(
             "direct_solution_max_abs_system_residual_A_per_m": float(
                 np.max(np.abs(direct_system_residual))
             ),
-            "interaction_matrix_vs_direct_field_max_abs_residual_A_per_m": interaction_matrix_field_residual,
-            "interaction_matrix_vs_direct_field_relative_residual": relative_interaction_matrix_field_residual,
+            "interaction_matrix_vs_tensor_contraction_max_abs_residual_A_per_m": interaction_matrix_field_residual,
+            "interaction_matrix_vs_tensor_contraction_relative_residual": relative_interaction_matrix_field_residual,
             "system_condition_number_2": system_condition_number,
             "unrelaxed_fixed_point_spectral_radius": fixed_point_spectral_radius,
             "relaxed_iteration_spectral_radius": relaxed_iteration_spectral_radius,
@@ -346,6 +353,8 @@ def solve_prism_recoil_cells(
             "cell_volume_m3": cell_volume,
             "demagnetizing_energy_J": demagnetizing_energy_J,
             "demagnetizing_energy_density_J_per_m3": demagnetizing_energy_density_J_per_m3,
+            "scalar_projection_energy_J": scalar_operator_energy_J,
+            "energy_formulation_absolute_difference_J": energy_formulation_difference_J,
             "energy_interpretation": (
                 "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_THE_PIECEWISE_UNIFORM "
                 "MODEL: derived from Newell's reciprocal volume-averaged prism operator"
