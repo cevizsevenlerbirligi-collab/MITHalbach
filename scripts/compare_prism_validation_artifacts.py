@@ -194,9 +194,6 @@ def _validate_shell_labels(grid: dict, points, centre, dimensions, label: str):
         outside_axes = np.abs(shell_points) > half[None, :] + 1e-12
         if np.any(np.sum(outside_axes, axis=1) != 1):
             raise ValueError(f"{label} each observation point must lie beyond exactly one prism face")
-        normal_distance = np.max(np.abs(shell_points), axis=1) - np.max(
-            np.where(outside_axes, half[None, :], 0.0), axis=1
-        )
         # The outside coordinate identifies the unique face-normal axis.
         normal_axis = np.argmax(outside_axes, axis=1)
         normal_distance = (
