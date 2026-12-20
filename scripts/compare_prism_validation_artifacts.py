@@ -154,6 +154,50 @@ def _same_mesh_magnetization_comparison(left: dict, right: dict) -> dict:
     right_ordered[right_linear] = right_m
     return _magnetization_metrics(left_ordered, right_ordered)
 
+
+def _validate_shell_labels(grid: dict, point_count: int, label: str):
+    raw_indices = grid.get("offset_shell_index")
+    raw_fractions = grid.get("offset_fraction_per_point")
+    indices = np.asarray(raw_indices)
+    fractions = np.asarray(raw_fractions, dtype=np.float64)
+    if (
+        indices.shape != (point_count,)
+        or not np.issubdtype(indices.dtype, np.integer)
+        or np.any(indices < 0)
+    ):
+        raise ValueError(f"{label} offset_shell_index must contain one non-negative integer per point")
+    if fractions.shape != (point_count,) or not np.all(np.isfinite(fractions)) or np.any(fractions <= 0.0):
+        raise ValueError(f"{label} offset_fraction_per_point must contain one positive finite value per point")
+    unique_indices = np.unique(indices)
+    if not np.array_equal(unique_indices, np.arange(len(unique_indices))):
+        raise ValueError(f"{label} offset shell indices must be contiguous from zero")
+    shell_fractions = []
+    shell_counts = []
+    for shell_index in unique_indices:
+        mask = indices == shell_index
+        values = np.unique(fractions[mask])
+        if len(values) != 1:
+            raise ValueError(f"{label} each offset shell must have exactly one offset fraction")
+        shell_fractions.append(float(values[0]))
+        shell_counts.append(int(np.count_nonzero(mask)))
+    if len(np.unique(shell_fractions)) != len(shell_fractions):
+        raise ValueError(f"{label} offset fractions must be unique between shells")
+    if len(set(shell_counts)) != 1:
+        raise ValueError(f"{label} each offset shell must contain the same number of points")
+    return indices.astype(int), fractions, shell_fractions, shell_counts
+
+
+def _field_metrics_by_shell(left, right, shell_indices, shell_fractions):
+    result = {}
+    for shell_index, fraction in enumerate(shell_fractions):
+        mask = shell_indices == shell_index
+        result[str(shell_index)] = {
+            "offset_fraction_of_maximum_dimension": fraction,
+            "point_count": int(np.count_nonzero(mask)),
+            **_field_metrics(left[mask], right[mask]),
+        }
+    return result
+
 def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     if mode not in {"mesh", "quadrature"}:
         raise ValueError("mode must be 'mesh' or 'quadrature'")
@@ -202,6 +246,13 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     )
     if not np.all(outside_full_prism):
         raise ValueError("observation grid contains points inside or on the full prism")
+    left_shells = _validate_shell_labels(left_grid, expected_point_count, "left")
+    right_shells = _validate_shell_labels(right_grid, expected_point_count, "right")
+    if (
+        not np.array_equal(left_shells[0], right_shells[0])
+        or not np.array_equal(left_shells[1], right_shells[1])
+    ):
+        raise ValueError("artifacts use different observation offset-shell assignments")
 
     comparisons = {}
     for key, label in (
@@ -256,6 +307,22 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
             "coordinates_identical": True,
         },
         "field_change_between_artifacts": comparisons,
+        "field_change_by_offset_shell": {
+            key: _field_metrics_by_shell(
+                _finite_array(left_grid[key], (3,), f"left {key}"),
+                _finite_array(right_grid[key], (3,), f"right {key}"),
+                left_shells[0],
+                left_shells[2],
+            )
+            for key in (
+                "mithalbach_H_global_A_per_m",
+                "magtense_H_global_A_per_m",
+            )
+        },
+        "kernel_agreement_by_offset_shell": {
+            "left": _field_metrics_by_shell(left_mith, left_mag, left_shells[0], left_shells[2]),
+            "right": _field_metrics_by_shell(right_mith, right_mag, left_shells[0], left_shells[2]),
+        },
         "cell_magnetization_comparison": magnetization_comparison,
         "kernel_agreement_within_each_artifact": {
             "left": _field_metrics(left_mith, left_mag),
