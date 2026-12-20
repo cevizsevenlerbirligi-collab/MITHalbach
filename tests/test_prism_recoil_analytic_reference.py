@@ -118,14 +118,10 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
             places=12,
         )
         self.assertAlmostEqual(float(np.sum(factors)), 1.0, places=14)
-        energy = result["linear_system_diagnostic"]["demagnetizing_energy_J"]
-        energy_density = result["linear_system_diagnostic"][
-            "demagnetizing_energy_density_J_per_m3"
-        ]
-        self.assertTrue(math.isfinite(energy))
-        self.assertTrue(math.isfinite(energy_density))
-        self.assertGreater(energy, 0.0)
-        self.assertGreater(energy_density, 0.0)
+        diagnostic = result["linear_system_diagnostic"]
+        proxy = diagnostic["point_collocation_quadratic_proxy_J"]
+        self.assertTrue(math.isfinite(proxy))
+        self.assertIn("NOT_PHYSICAL_DISCRETE_ENERGY", diagnostic["energy_interpretation"])
 
     def test_reversing_parallel_external_field_changes_recoil_by_closed_form(self):
         dimensions = (0.020, 0.010, 0.005)
