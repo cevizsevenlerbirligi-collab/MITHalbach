@@ -2,9 +2,10 @@
 
 This is a 2-D linear magnetostatic scenario study. The PM magnetization
 pattern remains radial-alternating and is not confirmed as the exact paper case.
-The script caps the largest grid at 800 x 1024; monitor memory and runtime on constrained machines.
-The 0.1 rad inner-rotor offset is a declared diagnostic off-equilibrium scenario,
-not a source-confirmed operating phase or a fit to the published torque ratio.
+The maximum grid contains 1.12 million cells. Angular resolutions are chosen to align
+all sector edges exactly with cell faces. Monitor memory and runtime on constrained machines.
+The inner-rotor phase is 22 angular cells on the 1400-cell grid (about 0.098736 rad):
+a diagnostic off-equilibrium scenario, not a source-confirmed operating phase.
 """
 from __future__ import annotations
 
@@ -29,14 +30,13 @@ R_MAX_M = 0.100
 AXIAL_LENGTH_M = 1.0  # unit-length normalization; source active length is unknown
 SOLVER_TOLERANCE = 1e-8
 MAX_ITERATIONS = 15000
-PHASE_SCENARIO_RAD = {"inner": 0.1, "outer": 0.0, "modulator": 0.0}
+PHASE_SCENARIO_RAD = {"inner": 22.0 * 2.0 * math.pi / 1400.0, "outer": 0.0, "modulator": 0.0}
 
 # One baseline, radial-only, angular-only, and joint refinement.
 STUDIES = (
-    {"label": "baseline", "nr": 400, "nt": 512},
-    {"label": "radial_only", "nr": 800, "nt": 512},
-    {"label": "angular_only", "nr": 400, "nt": 1024},
-    {"label": "joint_refined", "nr": 800, "nt": 1024},
+    {"label": "baseline", "nr": 400, "nt": 1400},
+    {"label": "radial_only", "nr": 800, "nt": 1400},
+    {"label": "angular_only", "nr": 400, "nt": 2800},
 )
 
 # Three stress contours per physical air gap. All are strictly inside the
@@ -100,6 +100,27 @@ def air_gradient_stencil_indices(material: dict, radius_m: float) -> list[int]:
     return sorted(indices)
 
 
+def angular_boundary_alignment_residuals(
+    sectors: list[dict],
+    angular_cells: int,
+) -> dict[str, float]:
+    """Measure each non-full-circle sector edge's distance to an angular cell face."""
+    dtheta = 2.0 * math.pi / angular_cells
+    residuals = {}
+    for sector in sectors:
+        width = float(sector["angular_width_rad"])
+        if width >= 2.0 * math.pi - 1e-12:
+            continue
+        center = float(sector["theta_center_rad"])
+        for side, edge in (
+            ("lower", center - width / 2.0),
+            ("upper", center + width / 2.0),
+        ):
+            q = (edge % (2.0 * math.pi)) / dtheta
+            residuals[f"{sector['sector_id']}:{side}"] = abs(q - round(q))
+    return residuals
+
+
 def unsigned_shear_torque_scale(
     solution: dict,
     radius_m: float,
@@ -156,6 +177,15 @@ def main() -> None:
                     f"radial interface {radius} m not aligned for {study['label']}")
         alignment[study["label"]] = residuals
 
+    angular_alignment = {}
+    for study in STUDIES:
+        residuals = angular_boundary_alignment_residuals(sectors, study["nt"])
+        require(
+            all(value <= 1e-10 for value in residuals.values()),
+            f"one or more angular sector boundaries are not cell-face aligned for {study['label']}",
+        )
+        angular_alignment[study["label"]] = residuals
+
     input_payload = {
         "benchmark_id": case["benchmark_id"],
         "case_sha256": hashlib.sha256(case_bytes).hexdigest(),
@@ -168,12 +198,13 @@ def main() -> None:
         "stress_contours_m": CONTOURS_M,
         "rotor_and_modulator_phases_rad": PHASE_SCENARIO_RAD,
         "phase_scenario_note": (
-            "0.1 rad inner-rotor offset is a diagnostic off-equilibrium scenario "
-            "chosen to avoid zero-torque cancellation; it is not source-confirmed "
-            "and was not fitted to the published torque ratio."
+            "Inner-rotor phase is 22 angular cells on the 1400-cell grid "
+            "(about 0.098736 rad) so sector boundaries align exactly; this is a "
+            "diagnostic off-equilibrium scenario, not source-confirmed."
         ),
         "magnetization_scenario": metadata["magnetization_scenario"],
         "radial_interface_alignment": alignment,
+        "angular_boundary_alignment": angular_alignment,
     }
     input_hash = hashlib.sha256(
         json.dumps(input_payload, sort_keys=True, separators=(",", ":")).encode()
@@ -267,7 +298,7 @@ def main() -> None:
 
     baseline = by_label["baseline"]
     comparisons = {}
-    for label in ("radial_only", "angular_only", "joint_refined"):
+    for label in ("radial_only", "angular_only"):
         current = by_label[label]
         comparisons[label] = {}
         for gap in ("inner", "outer"):
@@ -295,13 +326,16 @@ def main() -> None:
         "model_scope": [
             "2-D linear isotropic magnetostatic model",
             "radial-alternating PM magnetization is assumed, not source-confirmed",
-            "inner rotor phase 0.1 rad, outer rotor and modulator phase zero are diagnostic scenario inputs, not source-confirmed",
+            "inner rotor phase about 0.098736 rad, outer rotor and modulator phase zero are diagnostic scenario inputs, not source-confirmed",
             "outer Az=0 boundary at 100 mm requires a separate sensitivity study",
             "axial length is normalized to 1 m; source active length is unspecified",
             "no nonlinear B-H, recoil coupling, eddy currents, axial end effects or motion",
             "no experimental validation",
         ],
-        "grid_alignment": alignment,
+        "grid_alignment": {
+            "radial_interface_cell_faces": alignment,
+            "angular_sector_cell_faces": angular_alignment,
+        },
         "air_only_radial_derivative_stencil_preflight": stencil_preflight,
         "results": results,
         "relative_changes_from_baseline": comparisons,
