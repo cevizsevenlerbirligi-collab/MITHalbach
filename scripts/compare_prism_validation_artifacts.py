@@ -48,9 +48,12 @@ def _field_metrics(left, reference):
 def _cell_data(artifact: dict, label: str):
     case = artifact.get("case", {})
     dimensions = np.asarray(case.get("dimensions_m"), dtype=np.float64)
+    centre = np.asarray(case.get("center_global_m"), dtype=np.float64)
     subdivisions_raw = case.get("subdivisions")
     if dimensions.shape != (3,) or not np.all(np.isfinite(dimensions)) or np.any(dimensions <= 0):
         raise ValueError(f"{label} case dimensions_m must be three positive finite lengths")
+    if centre.shape != (3,) or not np.all(np.isfinite(centre)):
+        raise ValueError(f"{label} case center_global_m must be a finite 3-vector")
     if (
         not isinstance(subdivisions_raw, list)
         or len(subdivisions_raw) != 3
@@ -70,11 +73,11 @@ def _cell_data(artifact: dict, label: str):
     )
     cell_size = dimensions / subdivisions
     half = dimensions / 2.0
-    fractional = (centres + half[None, :]) / cell_size[None, :]
+    fractional = (centres - centre[None, :] + half[None, :]) / cell_size[None, :]
     indices = np.floor(fractional + 1e-10).astype(int)
     if np.any(indices < 0) or np.any(indices >= subdivisions[None, :]):
         raise ValueError(f"{label} cell centres fall outside declared physical prism")
-    expected_centres = -half[None, :] + (indices + 0.5) * cell_size[None, :]
+    expected_centres = centre[None, :] - half[None, :] + (indices + 0.5) * cell_size[None, :]
     if not np.allclose(centres, expected_centres, rtol=0.0, atol=1e-12):
         raise ValueError(f"{label} cell centres do not match declared regular grid")
     linear = np.ravel_multi_index(indices.T, tuple(subdivisions))
@@ -159,7 +162,7 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     if not isinstance(left_case, dict) or not isinstance(right_case, dict):
         raise ValueError("both artifacts must contain a case object")
 
-    for key in ("dimensions_m", "temperature_K", "external_field_A_per_m"):
+    for key in ("center_global_m", "dimensions_m", "temperature_K", "external_field_A_per_m"):
         if left_case.get(key) != right_case.get(key):
             raise ValueError(f"artifacts differ in required common case field: {key}")
     if left.get("material_fixture") != right.get("material_fixture"):
@@ -192,8 +195,9 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
                 f"{label} observation-grid point_count does not match stored coordinates"
             )
     dimensions = np.asarray(left_case["dimensions_m"], dtype=np.float64)
+    centre = np.asarray(left_case["center_global_m"], dtype=np.float64)
     outside_full_prism = np.any(
-        np.abs(left_points) > (dimensions / 2.0)[None, :] + 1e-12,
+        np.abs(left_points - centre[None, :]) > (dimensions / 2.0)[None, :] + 1e-12,
         axis=1,
     )
     if not np.all(outside_full_prism):
