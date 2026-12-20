@@ -260,6 +260,18 @@ def solve_prism_recoil_cells(
     symmetric_interaction_eigenvalues = np.linalg.eigvalsh(
         0.5 * (interaction_matrix + interaction_matrix.T)
     )
+    # Magnetostatic demagnetizing energy for equal-volume cells. The
+    # symmetric part is used explicitly so any reciprocity defect remains
+    # separately visible rather than being hidden in the energy scalar.
+    symmetric_interaction = 0.5 * (interaction_matrix + interaction_matrix.T)
+    cell_volume = float(np.prod(cell_dimensions))
+    demagnetizing_energy_J = float(
+        -0.5 * MU0 * cell_volume
+        * magnetization @ symmetric_interaction @ magnetization
+    )
+    demagnetizing_energy_density_J_per_m3 = (
+        demagnetizing_energy_J / float(np.prod(dimensions))
+    )
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
 
@@ -302,6 +314,14 @@ def solve_prism_recoil_cells(
             ),
             "symmetric_interaction_max_eigenvalue": float(
                 np.max(symmetric_interaction_eigenvalues)
+            ),
+            "cell_volume_m3": cell_volume,
+            "demagnetizing_energy_J": demagnetizing_energy_J,
+            "demagnetizing_energy_density_J_per_m3": demagnetizing_energy_density_J_per_m3,
+            "energy_interpretation": (
+                "demagnetizing self-energy from the symmetric part of the "
+                "discretized interaction matrix; reciprocity defect and "
+                "eigenvalue signs must be inspected separately"
             ),
             "analytic_axis_projected_self_factor_expected_A_per_m_per_A_per_m": float(-exact_centre_self_factor),
             "max_abs_diagonal_self_factor_error": self_factor_diagonal_error,
