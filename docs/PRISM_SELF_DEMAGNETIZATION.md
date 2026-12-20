@@ -158,3 +158,24 @@ the same tolerance.
 This check detects bookkeeping errors between matrix assembly and final
 field reconstruction. It is not an independent kernel validation: both
 paths use the same MITHalbach finite-prism quadrature kernel.
+
+## Volume-averaged vector interaction tensor prototype
+
+A stronger finite-volume reference is implemented in src/mithalbach/volume_averaged_demagnetization.py. It builds the full vector block tensor N[i,j,a,b], where the receiving-cell volume average obeys
+
+    H_demag_average[i,a] = -sum_j,b N[i,j,a,b] * M[j,b].
+
+Each source prism is evaluated for three independent global unit magnetization vectors. The field is integrated over each receiving cell with tensor-product Gauss-Legendre quadrature. Source-prism surface integration and receiver-volume integration have separate orders. The self-source +M induction term returned by prism.field is removed only for quadrature points inside that source cell.
+
+The returned diagnostics include:
+- full 3x3 self and mutual interaction blocks;
+- block reciprocity defect N_ij - transpose(N_ji);
+- self-block symmetry defect;
+- trace range of the self blocks (magnetometric trace should be 1);
+- minimum eigenvalue of the globally symmetrized 3N x 3N operator.
+
+This is a numerical receiver-volume-averaged operator using the current surface-charge quadrature kernel. It is not the exact Newell closed-form mutual tensor and must not be described as such. Its purpose is to provide a better finite-volume formulation and a route to vector magnetization, while MagTense tile_type=8 remains the independent analytical reference.
+
+New regression tests cover a cubic self cell, a non-cubic self cell, two-cell reciprocity, global rotation covariance, and invalid inputs. They are registered in the dedicated MagTense validation workflow.
+
+Acceptance remains open until quadrature refinement demonstrates stability of the full tensor, the MagTense tile_type=8 comparison executes, and the mesh-refinement sequence verifies convergence.
