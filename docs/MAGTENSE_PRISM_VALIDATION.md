@@ -254,3 +254,13 @@ matches the stored coordinate array and that every coordinate is strictly
 outside the complete physical prism. This prevents an artifact from passing
 the external-field comparison while silently including interior or on-surface
 points, where the field convention and singularity handling differ.
+
+
+## Explicit global prism centre in comparison artifacts
+
+Each validation artifact now records `case.center_global_m` explicitly.
+The artifact comparator uses that centre when validating cell-centre grids and
+when checking that all observation points lie outside the full prism. It also
+requires both artifacts to use the same global centre. This removes an
+implicit origin-at-zero assumption from the comparison utility, even though
+the current validation harness cases remain centred at the global origin.
