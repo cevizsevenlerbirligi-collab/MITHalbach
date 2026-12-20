@@ -200,7 +200,28 @@ def solve_prism_recoil_cells(
     fixed_point_spectral_radius = float(
         np.max(np.abs(np.linalg.eigvals(fixed_point_operator)))
     )
+    relaxed_iteration_matrix = (
+        (1.0 - relaxation) * np.eye(cell_count)
+        + relaxation * fixed_point_operator
+    )
+    relaxed_iteration_spectral_radius = float(
+        np.max(np.abs(np.linalg.eigvals(relaxed_iteration_matrix)))
+    )
     system_condition_number = float(np.linalg.cond(system_matrix))
+
+    a, b, c = cell_dimensions
+    exact_centre_nz = (2.0 / np.pi) * np.arctan(
+        (a * b) / (c * np.sqrt(a*a + b*b + c*c))
+    )
+    self_factor_diagonal_error = float(
+        np.max(np.abs(np.diag(interaction_matrix) + exact_centre_nz))
+    )
+    reciprocity_max_abs_defect = float(
+        np.max(np.abs(interaction_matrix - interaction_matrix.T))
+    )
+    symmetric_interaction_eigenvalues = np.linalg.eigvalsh(
+        0.5 * (interaction_matrix + interaction_matrix.T)
+    )
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
 
@@ -234,6 +255,16 @@ def solve_prism_recoil_cells(
             ),
             "system_condition_number_2": system_condition_number,
             "unrelaxed_fixed_point_spectral_radius": fixed_point_spectral_radius,
+            "relaxed_iteration_spectral_radius": relaxed_iteration_spectral_radius,
+            "max_abs_reciprocity_defect": reciprocity_max_abs_defect,
+            "symmetric_interaction_min_eigenvalue": float(
+                np.min(symmetric_interaction_eigenvalues)
+            ),
+            "symmetric_interaction_max_eigenvalue": float(
+                np.max(symmetric_interaction_eigenvalues)
+            ),
+            "analytic_self_factor_expected_A_per_m_per_A_per_m": float(-exact_centre_nz),
+            "max_abs_diagonal_self_factor_error": self_factor_diagonal_error,
             "scope": "algebraic cross-check of the same quadrature-defined interaction matrix; not an independent field-kernel validation",
         },
         "convergence_history": history,
