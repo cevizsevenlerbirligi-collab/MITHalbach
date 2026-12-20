@@ -593,3 +593,8 @@ The harness now evaluates the discrete demagnetizing energy twice:
 - MagTense: E = -(mu0/2) * Vcell * sum_i M_i dot H_demag_avg,i, where H_demag_avg is obtained from the independently returned MagTense volume-averaged tensor. Applied external field is excluded.
 
 The JSON artifact reports both energies, absolute difference and relative difference. This is an independent implementation-level energy comparison, not an experimental measurement. The test harness also verifies that the MagTense energy is finite and positive for its deterministic cube fixture.
+## Refinement artifact comparator now carries tensor and energy evidence
+
+scripts/compare_prism_validation_artifacts.py now validates and includes each artifact's Newell-versus-MagTense block-tensor error and independent demagnetizing-energy difference. It checks that the reported relative tensor RMS is consistent with the absolute RMS and reference norm, and that energy absolute/relative differences are arithmetically consistent. Mesh and quadrature comparisons therefore report not only changes in cell magnetization and external fields, but also the independent analytical-kernel agreement and energy consistency at both refinement levels.
+
+This remains diagnostic-only. No universal pass threshold is invented; tolerances must be tied to a downstream field/torque/power error budget.
