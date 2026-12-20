@@ -164,6 +164,47 @@ class MagTenseHarnessTests(unittest.TestCase):
         self.assertLess(check["mithalbach_absolute_error_A_per_m"], 1e-7)
         self.assertLess(check["magtense_absolute_error_A_per_m"], 1e-7)
 
+    def test_one_cell_source_decomposition_reconstructs_both_total_fields(self):
+        magnetization_scalar = 1.1e6
+        magnetization = np.array([0.0, 0.0, magnetization_scalar])
+        external = np.array([120.0, -75.0, 40.0])
+        h_demag = -magnetization / 3.0
+        b_internal = MU0 * (h_demag + external + magnetization)
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": [0.01, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar],
+            "cell_B_internal_global_T": [b_internal.tolist()],
+            "iterations": 3,
+            "max_constitutive_residual_A_per_m": 1e-8,
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            with patch.object(
+                HARNESS, "prism_field",
+                return_value=(MU0 * h_demag).reshape(1, 3),
+            ):
+                report = HARNESS.compare_case(
+                    (0.01, 0.01, 0.01), (1, 1, 1), 16, 293.15,
+                    tuple(external), decompose_sources=True,
+                )
+        decomposition = report["source_decomposition"]
+        self.assertIsNotNone(decomposition)
+        self.assertLess(
+            decomposition["mithalbach_source_sum_max_abs_residual_A_per_m"],
+            1e-7,
+        )
+        self.assertLess(
+            decomposition["magtense_source_sum_max_abs_residual_A_per_m"],
+            1e-7,
+        )
+        self.assertLess(
+            decomposition["source_field_difference_max_abs_component_A_per_m"],
+            1e-7,
+        )
+
     def test_zero_reference_field_uses_json_safe_null_relative_error(self):
         magnetization_scalar = 1.0e6
         magnetization = np.array([0.0, 0.0, magnetization_scalar])
