@@ -96,3 +96,6 @@ and compares both implementations against this exact centre reference for
 every one-cell rectangular geometry, not only cubes. This remains a pointwise
 kernel check, not a proof of multi-cell mesh convergence or continuous-domain
 accuracy.
+
+
+**Analytical reference:** F. L. Durhuus, A. R. Insinga and R. Bjørk, “Exact demagnetisation field for periodic one-dimensional array of rectangular prisms,” *Journal of Physics D: Applied Physics* 59 (2026) 485003, DOI: [10.1088/1361-6463/aec45e](https://doi.org/10.1088/1361-6463/aec45e), Eqs. (20)–(21). Evaluating their point demagnetization tensor at the prism centre gives the three factors above. This is a pointwise centre tensor, not Aharoni's magnetometric volume-average factor (1998).
