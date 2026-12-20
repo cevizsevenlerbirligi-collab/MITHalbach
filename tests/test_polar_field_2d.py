@@ -157,6 +157,28 @@ class PolarVectorPotentialTests(unittest.TestCase):
         self.assertAlmostEqual(moved_force["force_x_N"], expected_x, places=7)
         self.assertAlmostEqual(moved_force["force_y_N"], expected_y, places=7)
 
+    def test_sector_ids_and_cell_masks_are_stable_and_unique(self):
+        sectors = [
+            {
+                "sector_id": "rotor_A",
+                "r_inner_m": 0.02,
+                "r_outer_m": 0.04,
+                "theta_center_rad": 0.0,
+                "angular_width_rad": math.pi / 3,
+                "mu_r": 1.05,
+                "remanence_t": 0.8,
+                "magnetization_angle_rad": 0.2,
+            },
+        ]
+        material = build_polar_material_map(0.08, 64, 128, sectors)
+        self.assertEqual(material["sector_ids"], ["rotor_A"])
+        mask = material["sector_masks"]["rotor_A"]
+        self.assertEqual(mask.shape, material["mu_r"].shape)
+        self.assertGreater(np.count_nonzero(mask), 0)
+        duplicate = [dict(sectors[0]), dict(sectors[0])]
+        with self.assertRaisesRegex(ValueError, "duplicate sector_id"):
+            build_polar_material_map(0.08, 64, 128, duplicate)
+
     def test_exact_sector_angle_torque_gradient_matches_finite_difference(self):
         nr, nt, rmax = 64, 128, 0.08
         sectors = [
