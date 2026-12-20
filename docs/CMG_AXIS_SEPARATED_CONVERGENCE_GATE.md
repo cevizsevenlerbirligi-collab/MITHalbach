@@ -12,18 +12,18 @@ The Day 2 synthetic study doubled radial and angular grid dimensions together. I
 
 | Label | Radial cells | Angular cells | Interpretation |
 |---|---:|---:|---|
-| Baseline | 200 | 512 | reference |
-| Radial only | 400 | 512 | halve radial spacing only |
-| Angular only | 200 | 1024 | halve angular spacing only |
-| Joint refined | 400 | 1024 | halve both spacings |
+| Baseline | 400 | 512 | reference |
+| Radial only | 800 | 512 | halve radial spacing only |
+| Angular only | 400 | 1024 | halve angular spacing only |
+| Joint refined | 800 | 1024 | halve both spacings |
 
-The largest grid is 400×1024 (409,600 cells), intentionally capped for the user's 8 GB Windows laptop. All published radial interfaces align with radial cell faces on all four grids. Angular sector boundaries are cell-centre rasterized; the angular-only refinement measures that representation's sensitivity.
+The largest grid is 800×1024 (819,200 cells), intentionally capped for the user's 8 GB Windows laptop. All published radial interfaces align with radial cell faces on all four grids. Angular sector boundaries are cell-centre rasterized; the angular-only refinement measures that representation's sensitivity.
 
 ## Torque contours
 
-Three contours are evaluated inside each nominal 1 mm air gap:
-- Inner: 29.25, 29.50, 29.75 mm.
-- Outer: 35.25, 35.50, 35.75 mm.
+Three contours are evaluated inside each nominal 1 mm air gap, away from material interfaces so the radial derivative stencil and contour interpolation remain in air:
+- Inner: 29.375, 29.500, 29.625 mm.
+- Outer: 35.375, 35.500, 35.625 mm.
 
 Each contour is checked by the production Maxwell-stress routine, which requires air and zero remanence in the adjacent radial cells. The script records signed torque, contour spread, PCG residual/iterations and inner-to-outer absolute torque ratio.
 
