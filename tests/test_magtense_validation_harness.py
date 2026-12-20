@@ -144,6 +144,15 @@ class MagTenseHarnessTests(unittest.TestCase):
             report["evidence_status"],
             "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         )
+        average_solution = report["receiving_cell_average_comparison"][
+            "independent_volume_averaged_recoil_solution"
+        ]
+        self.assertTrue(average_solution["converged"])
+        self.assertLess(average_solution["relative_constitutive_residual"], 1e-9)
+        self.assertEqual(
+            average_solution["method"],
+            "MagTense analytical tile_type=8 field + MITHalbach source material's scalar linear recoil law",
+        )
         runtime = report["runtime_provenance"]
         for key in (
             "python_version",
