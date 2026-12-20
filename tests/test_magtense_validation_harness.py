@@ -136,6 +136,16 @@ class MagTenseHarnessTests(unittest.TestCase):
             report["evidence_status"],
             "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         )
+        runtime = report["runtime_provenance"]
+        for key in (
+            "python_version",
+            "python_implementation",
+            "platform",
+            "numpy_version",
+            "mithalbach_engine_distribution_version",
+            "magtense_distribution_version",
+        ):
+            self.assertTrue(runtime[key])
         self.assertEqual(
             report["linear_system_diagnostic"][
                 "direct_solution_max_abs_M_difference_A_per_m"
