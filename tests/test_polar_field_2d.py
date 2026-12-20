@@ -249,6 +249,30 @@ class PolarVectorPotentialTests(unittest.TestCase):
             sensitivity["evidence_status"],
             "EXACT_FOR_DISCRETIZED_LINEAR_FIXED_PERMEABILITY_MODEL",
         )
+        wrong_grid_solution = dict(solution)
+        wrong_grid_solution["r_max_m"] = rmax + 1e-3
+        with self.assertRaisesRegex(ValueError, "radial domain"):
+            maxwell_stress_torque_angle_gradients(
+                material, wrong_grid_solution, radius, length
+            )
+        non_boolean_masks = dict(material)
+        non_boolean_masks["sector_masks"] = {
+            key: value.astype(float)
+            for key, value in material["sector_masks"].items()
+        }
+        with self.assertRaisesRegex(ValueError, "boolean array"):
+            maxwell_stress_torque_angle_gradients(
+                non_boolean_masks, solution, radius, length
+            )
+        overlapping_masks = dict(material)
+        overlapping_masks["sector_masks"] = {
+            "first": material["sector_masks"]["inner"],
+            "second": material["sector_masks"]["inner"],
+        }
+        with self.assertRaisesRegex(ValueError, "must not overlap"):
+            maxwell_stress_torque_angle_gradients(
+                overlapping_masks, solution, radius, length
+            )
 
     def test_face_coefficient_uses_harmonic_mean_of_reluctivity(self):
         mu_left = np.array([1.0, 2000.0, 50.0])
