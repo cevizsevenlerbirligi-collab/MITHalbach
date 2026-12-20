@@ -124,6 +124,18 @@ prescribed-magnetization kernel comparison; it does not independently solve
 MagTense's material fixed point.
 
 
+## Solver-output contract checks
+
+Before constructing MagTense tiles, the harness now validates the solver result as a strict numerical contract:
+
+- exactly prod(subdivisions) finite cell centres;
+- one finite positive three-component cell-dimension vector equal to dimensions_m / subdivisions;
+- one finite normalized global easy-axis vector;
+- one finite scalar magnetization value per cell;
+- one finite three-component internal-induction vector per cell.
+
+Malformed or inconsistent solver output is rejected before any MagTense object is created. Mocked regression tests cover wrong cell counts and cell-dimension/mesh mismatches. These are interface-integrity tests only; they do not establish field-kernel accuracy.
+
 ## Cell-dimension shape contract
 
 The recoil solver returns one three-component cell-size vector because all
