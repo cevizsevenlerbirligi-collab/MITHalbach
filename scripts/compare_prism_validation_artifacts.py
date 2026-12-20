@@ -155,7 +155,8 @@ def _same_mesh_magnetization_comparison(left: dict, right: dict) -> dict:
     return _magnetization_metrics(left_ordered, right_ordered)
 
 
-def _validate_shell_labels(grid: dict, point_count: int, label: str):
+def _validate_shell_labels(grid: dict, points, centre, dimensions, label: str):
+    point_count = len(points)
     raw_indices = grid.get("offset_shell_index")
     raw_fractions = grid.get("offset_fraction_per_point")
     indices = np.asarray(raw_indices)
@@ -184,6 +185,35 @@ def _validate_shell_labels(grid: dict, point_count: int, label: str):
         raise ValueError(f"{label} offset fractions must be unique between shells")
     if len(set(shell_counts)) != 1:
         raise ValueError(f"{label} each offset shell must contain the same number of points")
+    relative = points - centre[None, :]
+    half = dimensions / 2.0
+    max_dimension = float(np.max(dimensions))
+    for shell_index, fraction in enumerate(shell_fractions):
+        mask = indices == shell_index
+        shell_points = relative[mask]
+        outside_axes = np.abs(shell_points) > half[None, :] + 1e-12
+        if np.any(np.sum(outside_axes, axis=1) != 1):
+            raise ValueError(f"{label} each observation point must lie beyond exactly one prism face")
+        normal_distance = np.max(np.abs(shell_points), axis=1) - np.max(
+            np.where(outside_axes, half[None, :], 0.0), axis=1
+        )
+        # The outside coordinate identifies the unique face-normal axis.
+        normal_axis = np.argmax(outside_axes, axis=1)
+        normal_distance = (
+            np.abs(shell_points[np.arange(len(shell_points)), normal_axis])
+            - half[normal_axis]
+        )
+        expected_distance = fraction * max_dimension
+        if not np.allclose(normal_distance, expected_distance, rtol=0.0, atol=1e-12):
+            raise ValueError(f"{label} observation coordinates do not match their declared offset fraction")
+        for axis in range(3):
+            for sign in (-1.0, 1.0):
+                face_count = int(np.count_nonzero(
+                    outside_axes[:, axis]
+                    & (np.sign(shell_points[:, axis]) == sign)
+                ))
+                if face_count != shell_counts[shell_index] // 6:
+                    raise ValueError(f"{label} offset shell does not have balanced sampling on all six faces")
     return indices.astype(int), fractions, shell_fractions, shell_counts
 
 
@@ -246,8 +276,12 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     )
     if not np.all(outside_full_prism):
         raise ValueError("observation grid contains points inside or on the full prism")
-    left_shells = _validate_shell_labels(left_grid, expected_point_count, "left")
-    right_shells = _validate_shell_labels(right_grid, expected_point_count, "right")
+    left_shells = _validate_shell_labels(
+        left_grid, left_points, centre, dimensions, "left"
+    )
+    right_shells = _validate_shell_labels(
+        right_grid, right_points, centre, dimensions, "right"
+    )
     if (
         not np.array_equal(left_shells[0], right_shells[0])
         or not np.array_equal(left_shells[1], right_shells[1])
