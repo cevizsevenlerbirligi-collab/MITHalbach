@@ -15,7 +15,7 @@ mithalbach = "mithalbach.cli:main"
 [project.optional-dependencies]
 dev = []
 benchmark = ["psutil>=5.9"]
-magtense-validation = ["magtense"]
+magtense-validation = ["magtense==3.0.1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
