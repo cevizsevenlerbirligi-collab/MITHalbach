@@ -457,3 +457,66 @@ separately installed validation reference and is not a base dependency of
 MITHalbach. Before redistributing an environment or bundle that includes
 MagTense, review the upstream license obligations; do not silently package
 its wheel into a MITHalbach release.
+
+
+## Closed-form one-cell recoil reference with an applied field
+
+The one-cell case admits a stronger analytical check than the zero-field cube
+special case. At the prism centre, the point-demagnetization tensor is
+diagonal in the prism's local principal axes:
+
+\[
+\mathbf N_c=\operatorname{diag}(N_x,N_y,N_z).
+\]
+
+For a constrained local easy-axis unit vector \(\hat{\mathbf e}\), its
+effective scalar factor is
+
+\[
+N_{\mathrm{eff}}=
+\hat{\mathbf e}^{\mathsf T}\mathbf N_c\hat{\mathbf e}
+= N_x e_x^2+N_y e_y^2+N_z e_z^2.
+\]
+
+Let \(\mathbf R\) rotate local vectors into the global frame and let
+\(\mathbf H_{\mathrm{app}}\) be the global applied field. The scalar model
+uses only its easy-axis projection:
+
+\[
+H_{\mathrm{app},\parallel}
+=\mathbf H_{\mathrm{app}}\cdot
+(\mathbf R\hat{\mathbf e}).
+\]
+
+With \(\chi_{\mathrm{rec}}=\mu_{\mathrm{rec}}-1\), the one-cell
+self-consistent recoil equation is
+
+\[
+M=\frac{B_r}{\mu_0}
++\chi_{\mathrm{rec}}
+\left(H_{\mathrm{app},\parallel}-N_{\mathrm{eff}}M\right).
+\]
+
+Solving algebraically gives the exact point-centre reference for this
+one-cell, scalar, linear-recoil model:
+
+\[
+M=
+\frac{B_r/\mu_0+
+\chi_{\mathrm{rec}}H_{\mathrm{app},\parallel}}
+{1+\chi_{\mathrm{rec}}N_{\mathrm{eff}}},
+\qquad
+H_{\parallel}=H_{\mathrm{app},\parallel}
+-N_{\mathrm{eff}}M.
+\]
+
+The added regression suite checks all six permutations of a non-cubic prism's
+side lengths, an arbitrarily oriented easy axis, a rotated body, and applied
+fields containing both parallel and transverse components. Reversing the
+parallel applied field is checked against the same closed form.
+
+This is deliberately a constrained scalar model: transverse applied-field
+components do not rotate the magnetization, and no vector recoil, anisotropy
+energy minimization, hysteresis, or irreversible knee is represented. The
+tests are authored and included in the dedicated workflow; they are not
+reported as passed until a runner executes them and records the test steps.
