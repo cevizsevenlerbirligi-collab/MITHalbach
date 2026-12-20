@@ -41,7 +41,7 @@ A non-cubic example within the 64-cell production cap:
 python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 20 20 4 --subdivisions 4 4 2 --quadrature-order 16 --output artifacts\magtense-validation\thin-4x4x2.json
 ```
 
-The output JSON records the MagTense version, fixed material fixture, cell geometry, vector-field RMS and maximum component differences, easy-axis projection differences, and MITHalbach constitutive residual.
+The output JSON records the MagTense version, fixed material fixture, cell geometry, vector-field RMS and maximum component differences, easy-axis projection differences, and MITHalbach constitutive residual. It also includes the discrete recoil-system direct/iterative magnetization difference, linear-system residual, condition number, interaction-matrix reciprocity defect, exact self-factor error, and fixed-point spectral-radius diagnostics.
 
 The script refuses to overwrite an existing output file. Use a new filename for each run.
 
