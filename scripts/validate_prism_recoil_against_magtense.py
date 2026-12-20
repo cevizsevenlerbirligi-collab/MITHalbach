@@ -71,6 +71,14 @@ def compare_case(
 
     centres = np.asarray(result["cell_centres_global_m"], dtype=np.float64)
     cell_dimensions = np.asarray(result["cell_dimensions_m"], dtype=np.float64)
+    if (
+        cell_dimensions.shape != (3,)
+        or not np.all(np.isfinite(cell_dimensions))
+        or np.any(cell_dimensions <= 0.0)
+    ):
+        raise RuntimeError(
+            "Solver must return one finite positive 3-vector in cell_dimensions_m"
+        )
     easy_axis = np.asarray(result["easy_axis_global"], dtype=np.float64)
     scalar_m = np.asarray(
         result["cell_magnetization_parallel_A_per_m"], dtype=np.float64
@@ -84,7 +92,7 @@ def compare_case(
     tiles = Tiles(
         n=len(centres),
         tile_type=2,
-        size=cell_dimensions.tolist(),
+        size=np.repeat(cell_dimensions[None, :], len(centres), axis=0).tolist(),
         offset=centres.tolist(),
         M_rem=magnitudes.tolist(),
         easy_axis=directions.tolist(),
@@ -138,7 +146,7 @@ def compare_case(
             source_b = prism_field(
                 centres,
                 centres[source_index],
-                cell_dimensions[source_index],
+                cell_dimensions,
                 source_m,
                 rotation_global_from_local=None,
                 order=quadrature_order,
@@ -153,7 +161,7 @@ def compare_case(
             source_tile = Tiles(
                 n=1,
                 tile_type=2,
-                size=cell_dimensions[source_index].tolist(),
+                size=[cell_dimensions.tolist()],
                 offset=[centres[source_index].tolist()],
                 M_rem=[source_magnitude],
                 easy_axis=[source_direction.tolist()],
