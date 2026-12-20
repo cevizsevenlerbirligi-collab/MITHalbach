@@ -379,3 +379,34 @@ Using one cell isolates the source-prism surface quadrature from changes in
 cell subdivision and avoids the much larger pairwise interaction workload of
 a 64-cell, high-order study. This is a quadrature diagnostic, not a universal
 claim that order 24 is sufficient for every geometry or observation location.
+
+
+## Field convention and self-field accounting
+
+The harness compares the internal/demagnetizing field **H** in A/m, not
+induction **B** in tesla.
+
+- MITHalbach's prism kernel returns **B**. At a point inside a source prism,
+  it includes the (+\mu_0\mathbf M) induction term. The harness converts
+  to **H** by dividing by (mu_0) and subtracting only the target cell's
+  own (mathbf M). The target cell's demagnetizing contribution and every
+  other source-cell contribution remain in the result.
+- MagTense `get_H_field(tiles, points)` returns the demagnetizing **H**
+  field in A/m in global coordinates. The harness uses tile type 2
+  (point-evaluated prism), not type 8 (`avgPrism`, which averages over the
+  receiving cell volume).
+- The harness does not add a MagTense uniform-field tile (type 102). It adds
+  the declared external **H** vector manually and exactly once to each
+  implementation. Do not add a second applied-field source without removing
+  this manual addition.
+
+These details follow the upstream MagTense TechManual:
+- [Calculations / H-field and applied field](https://cmt-dtu-energy.github.io/MagTense/calculations.html)
+- [Geometry / prism tile types](https://cmt-dtu-energy.github.io/MagTense/geometry.html)
+- [Demagnetization field](https://cmt-dtu-energy.github.io/MagTense/micromag_demag.html)
+
+The one-cell analytic check assumes the current workflow's identity rotation
+and global +z easy axis. If the workflow is extended to rotated prisms or
+other easy-axis directions, rotate the analytical demagnetization tensor and
+project the expected self-field onto the actual global easy axis before
+accepting those cases.
