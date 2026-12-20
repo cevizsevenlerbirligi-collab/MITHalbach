@@ -23,6 +23,23 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
     points = np.arange(54 * 3, dtype=float).reshape(54, 3) * 1e-4
     mith = np.ones((54, 3), dtype=float) * scale
     mag = np.ones((54, 3), dtype=float) * (scale + 0.01)
+    dimensions = np.array([0.020, 0.010, 0.005])
+    cell_size = dimensions / np.asarray(subdivisions)
+    axes = [
+        -dimensions[index] / 2.0
+        + (np.arange(subdivisions[index]) + 0.5) * cell_size[index]
+        for index in range(3)
+    ]
+    gx, gy, gz = np.meshgrid(*axes, indexing="ij")
+    centres = np.column_stack((gx.ravel(), gy.ravel(), gz.ravel()))
+    per_cell = [
+        {
+            "cell_index": index,
+            "centre_global_m": centre.tolist(),
+            "magnetization_global_A_per_m": [0.0, 0.0, 1.0e6 * scale],
+        }
+        for index, centre in enumerate(centres)
+    ]
     return {
         "case": {
             "dimensions_m": [0.020, 0.010, 0.005],
@@ -32,6 +49,7 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
             "external_field_A_per_m": [0.0, 0.0, 0.0],
         },
         "material_fixture": {"grade": "N50 candidate", "Br_reference_T": 1.415},
+        "per_cell_comparison": per_cell,
         "fixed_external_observation_grid": {
             "points_global_m": points.tolist(),
             "mithalbach_H_global_A_per_m": mith.tolist(),
@@ -83,6 +101,33 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         right = _artifact(subdivisions=(8, 4, 2), quadrature_order=16)
         with self.assertRaisesRegex(ValueError, "identical quadrature"):
             COMPARATOR.compare_artifacts(left, right, "mesh")
+
+
+    def test_mesh_comparison_aggregates_eight_fine_children_per_coarse_cell(self):
+        coarse = _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0)
+        fine = _artifact(subdivisions=(8, 4, 2), quadrature_order=16, scale=1.0)
+        report = COMPARATOR.compare_artifacts(coarse, fine, "mesh")
+        comparison = report["cell_magnetization_comparison"]
+        self.assertEqual(comparison["fine_children_per_coarse_cell"], 8)
+        self.assertEqual(comparison["refinement_ratio_per_axis"], [2, 2, 2])
+        self.assertLess(
+            comparison["comparison"]["rms_vector_difference_A_per_m"], 1e-8
+        )
+
+    def test_mesh_comparison_rejects_non_nested_refinement(self):
+        coarse = _artifact(subdivisions=(4, 2, 1), quadrature_order=16)
+        non_nested = _artifact(subdivisions=(6, 4, 2), quadrature_order=16)
+        with self.assertRaisesRegex(ValueError, "integer multiples"):
+            COMPARATOR.compare_artifacts(coarse, non_nested, "mesh")
+
+    def test_quadrature_comparison_checks_cell_magnetization(self):
+        low = _artifact(subdivisions=(4, 2, 1), quadrature_order=12, scale=1.0)
+        high = _artifact(subdivisions=(4, 2, 1), quadrature_order=24, scale=1.001)
+        report = COMPARATOR.compare_artifacts(low, high, "quadrature")
+        self.assertGreater(
+            report["cell_magnetization_comparison"]["rms_vector_difference_A_per_m"],
+            0.0,
+        )
 
 
 if __name__ == "__main__":
