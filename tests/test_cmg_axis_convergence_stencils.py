@@ -17,6 +17,36 @@ RUNNER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(RUNNER)
 
 
+class CmgAngularBoundaryAlignmentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        case = __import__("json").loads(RUNNER.CASE_PATH.read_text(encoding="utf-8"))
+        cls.sectors, _ = RUNNER.build_javanmardi_2024_sectors(
+            case,
+            RUNNER.R_MAX_M,
+            inner_rotor_angle_rad=RUNNER.PHASE_SCENARIO_RAD["inner"],
+            outer_rotor_angle_rad=RUNNER.PHASE_SCENARIO_RAD["outer"],
+            modulator_phase_rad=RUNNER.PHASE_SCENARIO_RAD["modulator"],
+        )
+
+    def test_all_sector_edges_align_on_declared_angular_meshes(self):
+        for nt in (1400, 2800):
+            with self.subTest(nt=nt):
+                residuals = RUNNER.angular_boundary_alignment_residuals(
+                    self.sectors, nt
+                )
+                self.assertTrue(residuals)
+                self.assertLessEqual(max(residuals.values()), 1e-10)
+
+    def test_previous_power_of_two_meshes_do_not_claim_exact_alignment(self):
+        for nt in (512, 1024, 2048):
+            with self.subTest(nt=nt):
+                residuals = RUNNER.angular_boundary_alignment_residuals(
+                    self.sectors, nt
+                )
+                self.assertGreater(max(residuals.values()), 0.1)
+
+
 class CmgAirGradientStencilTests(unittest.TestCase):
     def test_all_declared_contours_have_air_only_gradient_stencils_on_all_meshes(self):
         radial_interfaces = (0.015, 0.025, 0.029, 0.030, 0.035, 0.036, 0.040, 0.050)
@@ -30,7 +60,7 @@ class CmgAirGradientStencilTests(unittest.TestCase):
             (0.036, 0.040, 1.0),
             (0.040, 0.050, 2000.0),
         )
-        for nr, nt in ((400, 512), (800, 512), (400, 1024), (800, 1024)):
+        for nr, nt in ((400, 1400), (800, 1400), (400, 2800)):
             with self.subTest(nr=nr, nt=nt):
                 dr = RUNNER.R_MAX_M / nr
                 for interface in radial_interfaces:
