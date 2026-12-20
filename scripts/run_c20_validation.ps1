@@ -5,8 +5,39 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# Fail closed if invoked from the wrong clone/worktree or branch.
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$ExpectedRepoRoot = (Join-Path $HOME "MITHalbach-agent")
+if ($RepoRoot -ine $ExpectedRepoRoot) {
+    throw "Wrong MITHalbach worktree. Expected '$ExpectedRepoRoot', got '$RepoRoot'."
+}
+$GitRoot = (& git -C $RepoRoot rev-parse --show-toplevel 2>$null)
+if ($LASTEXITCODE -ne 0 -or (Resolve-Path $GitRoot.Trim()).Path -ine $RepoRoot) {
+    throw "Script is not running inside the expected Git repository."
+}
+$Branch = (& git -C $RepoRoot branch --show-current).Trim()
+if ($LASTEXITCODE -ne 0 -or $Branch -ne "virtual-lab-development") {
+    throw "Refusing C20 validation on branch '$Branch'; expected virtual-lab-development."
+}
+$GitCommit = (& git -C $RepoRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0) { throw "Could not read current Git commit." }
+$RemoteCommit = (& git -C $RepoRoot rev-parse origin/virtual-lab-development 2>$null)
+if ($LASTEXITCODE -ne 0) {
+    throw "Remote-tracking branch is missing. Run 'git fetch origin' first."
+}
+$RemoteCommit = $RemoteCommit.Trim()
+if ($GitCommit -ne $RemoteCommit) {
+    throw "Local HEAD ($GitCommit) differs from origin/virtual-lab-development ($RemoteCommit). Pull the latest branch first."
+}
+$Dirty = (& git -C $RepoRoot status --porcelain)
+if ($LASTEXITCODE -ne 0) { throw "Could not inspect Git working-tree state." }
+if ($Dirty) {
+    throw "Working tree is not clean. Commit or stash changes before producing reproducible C20 evidence."
+}
+Set-Location $RepoRoot
 $Python = (Get-Command python -ErrorAction Stop).Source
-$OutputDir = Join-Path (Get-Location) "artifacts/c20-validation-local"
+$OutputDir = Join-Path $RepoRoot "artifacts/c20-validation-local"
 
 function Invoke-PythonStep {
     param(
@@ -136,9 +167,37 @@ try {
         )
     }
 
+    # Record exact source identity and hashes so artifacts remain auditable
+    # when copied away from the repository.
+    $ArtifactHashes = [ordered]@{}
+    Get-ChildItem -Path $OutputDir -Filter "*.json" -File |
+        Sort-Object Name |
+        ForEach-Object {
+            $ArtifactHashes[$_.Name] = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+    $PythonVersion = (& $Python -c "import platform; print(platform.python_version())").Trim()
+    $MagTenseVersion = (& $Python -c "from importlib.metadata import version; print(version('magtense'))").Trim()
+    $Manifest = [ordered]@{
+        manifest_schema_version = 1
+        generated_utc = [DateTime]::UtcNow.ToString("o")
+        repository_root = $RepoRoot
+        branch = $Branch
+        commit = $GitCommit
+        remote_tracking_commit = $RemoteCommit
+        python_executable = $Python
+        python_version = $PythonVersion
+        magtense_version = $MagTenseVersion
+        validation_profile = if ($FullMesh) { "FULL_MESH_64_CELL" } else { "STANDARD_8_CELL" }
+        artifact_sha256 = $ArtifactHashes
+    }
+    $Manifest |
+        ConvertTo-Json -Depth 8 |
+        Set-Content -Path (Join-Path $OutputDir "manifest.json") -Encoding UTF8
+
     Write-Host ""
     Write-Host "C20 validation commands completed. Inspect every JSON artifact; this script does not declare C20 accepted." -ForegroundColor Green
     Write-Host "Artifacts: $OutputDir"
+    Write-Host "Manifest: $(Join-Path $OutputDir 'manifest.json')"
     Stop-Transcript | Out-Null
     exit 0
 }
