@@ -216,3 +216,8 @@ The Newell regression suite also assembles the maximum supported 4x4x4 (64-cell)
 - The solver's output induction is cell-volume-averaged, not a point value at the cell centre.
 
 These restrictions are deliberate. The Newell near-field operator is analytical for the ideal cuboid cell geometry; a high-precision-checked far-field expansion is used beyond the cancellation threshold. The constitutive and system-level physics remain reduced.
+### Retired numerical volume-quadrature prototype
+
+src/mithalbach/volume_averaged_demagnetization.py is retained only as an experimental diagnostic. It averages the surface-charge point-field kernel over receiving-cell quadrature points. Near the source-cell surfaces this nested quadrature converges slowly and produces a measurable self-tensor trace deficit at practical orders. It is not used by solve_prism_recoil_cells and must not be used as a constitutive operator or as an acceptance reference. The corresponding tests now assert its known limitations rather than falsely asserting trace-one accuracy.
+
+Newell's analytical volume-averaged tensor is the production interaction method; MagTense get_demag_tensor(obs_size=...) is the independent analytical cross-check.
