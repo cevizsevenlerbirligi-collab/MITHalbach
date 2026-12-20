@@ -202,6 +202,44 @@ def compare_case(
         )
     h_magtense += np.asarray(external_field_A_per_m, dtype=float)[None, :]
 
+    # Second reference: volume-average the demagnetizing field over each
+    # receiving prism cell. This is physically distinct from point collocation
+    # and is the appropriate finite-volume comparison for cell constitutive
+    # updates. Keep both results; never compare them as if they were identical.
+    averaged_tiles = Tiles(
+        n=len(centres),
+        tile_type=8,
+        size=np.repeat(cell_dimensions[None, :], len(centres), axis=0).tolist(),
+        offset=centres.tolist(),
+        M_rem=magnitudes.tolist(),
+        easy_axis=directions.tolist(),
+        mu_r_ea=1.0,
+        mu_r_oa=1.0,
+        magnet_type=1,
+    )
+    averaged_tiles.M = magnetization.tolist()
+    h_magtense_volume_average = np.asarray(
+        get_H_field(averaged_tiles, points), dtype=np.float64
+    )
+    if (
+        h_magtense_volume_average.shape != magnetization.shape
+        or not np.all(np.isfinite(h_magtense_volume_average))
+    ):
+        raise RuntimeError(
+            "Unexpected MagTense volume-averaged field output shape/value: "
+            f"{h_magtense_volume_average.shape}"
+        )
+    h_magtense_volume_average += np.asarray(
+        external_field_A_per_m, dtype=float
+    )[None, :]
+    volume_average_vs_point_delta = h_magtense_volume_average - h_magtense
+    volume_average_reference_rms = float(
+        np.sqrt(np.mean(np.sum(h_magtense_volume_average**2, axis=1)))
+    )
+    point_vs_volume_average_rms = float(
+        np.sqrt(np.mean(np.sum(volume_average_vs_point_delta**2, axis=1)))
+    )
+
     # Compare both source discretizations on one fixed physical observation
     # grid outside the complete magnet. The grid depends only on the physical
     # prism geometry, never on the cell subdivision.
@@ -414,6 +452,23 @@ def compare_case(
             ),
             "mithalbach_min_A_per_m": float(np.min(scalar_m)),
             "mithalbach_max_A_per_m": float(np.max(scalar_m)),
+        },
+        "receiving_cell_average_comparison": {
+            "reference": "MagTense tile_type=8 volume-averaged receiving-cell demagnetization tensor",
+            "point_reference": "MagTense tile_type=2 point-evaluated demagnetization tensor",
+            "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
+            "point_minus_volume_average_H_global_A_per_m": volume_average_vs_point_delta.tolist(),
+            "rms_point_vs_volume_average_difference_A_per_m": point_vs_volume_average_rms,
+            "rms_volume_averaged_reference_field_A_per_m": volume_average_reference_rms,
+            "relative_rms_difference_to_volume_average": (
+                point_vs_volume_average_rms / volume_average_reference_rms
+                if volume_average_reference_rms > 0.0 else None
+            ),
+            "interpretation": (
+                "DISCRETIZATION_SENSITIVITY: point-centred and receiver-volume-averaged "
+                "fields are different observables; the difference quantifies the "
+                "collocation-versus-finite-volume effect and is not a solver error."
+            ),
         },
         "per_cell_comparison": [
             {
