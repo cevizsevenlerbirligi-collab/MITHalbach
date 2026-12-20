@@ -269,7 +269,7 @@ def solve_prism_recoil_cells(
         np.zeros(3, dtype=np.float64), cell_dimensions
     )
     exact_volume_average_self_factor = float(
-        easy_global @ exact_volume_average_self_tensor @ easy_global
+        easy_local @ exact_volume_average_self_tensor @ easy_local
     )
     self_factor_diagonal_error = float(
         np.max(np.abs(
