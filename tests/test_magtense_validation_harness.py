@@ -39,13 +39,26 @@ class FakeTiles:
         FakeTiles.last_instance = self
 
 
+def _centre_demag_factors(dimensions):
+    a, b, c = np.asarray(dimensions, dtype=float)
+    total = np.sqrt(a*a + b*b + c*c)
+    return np.asarray([
+        (2.0 / np.pi) * np.arctan((b*c) / (a*total)),
+        (2.0 / np.pi) * np.arctan((a*c) / (b*total)),
+        (2.0 / np.pi) * np.arctan((a*b) / (c*total)),
+    ])
+
+
 def fake_get_h_field(tiles, points):
     points = np.asarray(points, dtype=float)
     magnetization = np.asarray(tiles.M, dtype=float)
     if points.shape != magnetization.shape:
         raise AssertionError("test fake expects one target point per tile")
-    # Exact centre field for a uniformly magnetized cube, with no interactions.
-    return -magnetization / 3.0
+    dimensions = np.asarray(tiles.kwargs["size"], dtype=float)
+    if dimensions.ndim == 2:
+        dimensions = dimensions[0]
+    factors = _centre_demag_factors(dimensions)
+    return -magnetization * factors[None, :]
 
 
 class MagTenseHarnessTests(unittest.TestCase):
@@ -118,6 +131,38 @@ class MagTenseHarnessTests(unittest.TestCase):
             report["evidence_status"],
             "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         )
+
+    def test_one_cell_non_cubic_prism_uses_exact_centre_demag_factors(self):
+        dimensions = (0.020, 0.010, 0.005)
+        factors = _centre_demag_factors(dimensions)
+        self.assertAlmostEqual(float(np.sum(factors)), 1.0, places=14)
+        magnetization_scalar = 1.1e6
+        magnetization = np.array([0.0, 0.0, magnetization_scalar])
+        external = np.array([120.0, -75.0, 40.0])
+        h_internal = np.array([0.0, 0.0, -factors[2] * magnetization_scalar]) + external
+        b_internal = MU0 * (h_internal + magnetization)
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": list(dimensions),
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar],
+            "cell_B_internal_global_T": [b_internal.tolist()],
+            "iterations": 3,
+            "max_constitutive_residual_A_per_m": 1e-8,
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            report = HARNESS.compare_case(
+                dimensions, (1, 1, 1), 16, 293.15, tuple(external)
+            )
+        check = report["analytic_self_demagnetization_check"]
+        np.testing.assert_allclose(
+            check["centre_demagnetizing_factors_local_xyz"], factors,
+            rtol=0, atol=1e-14,
+        )
+        self.assertLess(check["mithalbach_absolute_error_A_per_m"], 1e-7)
+        self.assertLess(check["magtense_absolute_error_A_per_m"], 1e-7)
 
     def test_zero_reference_field_uses_json_safe_null_relative_error(self):
         magnetization_scalar = 1.0e6
