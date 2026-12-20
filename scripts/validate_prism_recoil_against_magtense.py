@@ -595,7 +595,7 @@ def compare_case(
         "reference_implementation": {
             "name": "MagTense",
             "version": magtense_version,
-            "api": "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
+            "api": "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + explicit tensor-vector contraction",
         },
         "runtime_provenance": runtime_provenance,
         "mithalbach_solver": {
