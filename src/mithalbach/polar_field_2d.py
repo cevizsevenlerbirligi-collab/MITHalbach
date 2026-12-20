@@ -402,6 +402,133 @@ def maxwell_stress_torque(
     }
 
 
+def maxwell_stress_torque_angle_gradients(
+    material_map: dict,
+    solution: dict,
+    airgap_radius_m: float,
+    axial_length_m: float,
+    *,
+    relative_tolerance: float = 1e-9,
+    max_iterations: int = 10000,
+) -> dict:
+    """Return exact dTz/d(alpha_sector) for each remanence sector.
+
+    The permeability map is held fixed. Since the current 2D magnetostatic
+    operator is linear in the prescribed remanence source, the derivative of
+    each sector's remanence components is:
+        d(Brem_r)/d(alpha) = -Brem_theta
+        d(Brem_theta)/d(alpha) = Brem_r
+    within that sector and zero elsewhere.
+
+    A derivative field solve is performed per sector using the same prepared
+    permeability operator. Maxwell-stress torque is then differentiated:
+        dTz/d(alpha) = L*r^2/mu0 * integral(
+            dBr/d(alpha)*Btheta + Br*dBtheta/d(alpha)
+        ) dtheta.
+
+    This is exact for the discretized linear solver and fixed cell-sector masks.
+    It is not valid when permeability depends on field/angle (e.g. nonlinear
+    steel saturation), and it excludes eddy currents and axial end effects.
+    """
+    radius = _finite_scalar("airgap_radius_m", airgap_radius_m)
+    length = _finite_scalar("axial_length_m", axial_length_m)
+    if radius <= 0.0 or length <= 0.0:
+        raise ValueError("airgap radius and axial length must be positive")
+    if not isinstance(material_map, dict) or not isinstance(solution, dict):
+        raise ValueError("material_map and solution must be dictionaries")
+
+    required_map = (
+        "mu_r", "remanence_radial_t", "remanence_tangential_t",
+        "sector_masks", "r_max_m",
+    )
+    if any(key not in material_map for key in required_map):
+        raise ValueError("material_map is missing required sector or material data")
+    mu = np.asarray(material_map["mu_r"], dtype=float)
+    brm = np.asarray(material_map["remanence_radial_t"], dtype=float)
+    btm = np.asarray(material_map["remanence_tangential_t"], dtype=float)
+    if mu.ndim != 2 or brm.shape != mu.shape or btm.shape != mu.shape:
+        raise ValueError("material_map arrays must have matching two-dimensional shapes")
+    if not np.all(np.isfinite(mu)) or np.any(mu <= 0.0):
+        raise ValueError("material_map permeability must be positive and finite")
+    if not np.all(np.isfinite(brm)) or not np.all(np.isfinite(btm)):
+        raise ValueError("material_map remanence arrays must be finite")
+    if not np.array_equal(np.asarray(solution.get("mu_r")), mu):
+        raise ValueError("solution permeability does not match material_map")
+    if not np.array_equal(np.asarray(solution.get("remanence_radial_t")), brm):
+        raise ValueError("solution radial remanence does not match material_map")
+    if not np.array_equal(np.asarray(solution.get("remanence_tangential_t")), btm):
+        raise ValueError("solution tangential remanence does not match material_map")
+
+    masks = material_map["sector_masks"]
+    if not isinstance(masks, dict):
+        raise ValueError("material_map sector_masks must be a dictionary")
+    base_torque = maxwell_stress_torque(solution, radius, length)
+    r = np.asarray(solution["r_centers_m"], dtype=float)
+    theta = np.asarray(solution["theta_centers_rad"], dtype=float)
+    base_br = np.asarray([
+        np.interp(radius, r, solution["B_r_T"][:, j])
+        for j in range(len(theta))
+    ])
+    base_btheta = np.asarray([
+        np.interp(radius, r, solution["B_theta_T"][:, j])
+        for j in range(len(theta))
+    ])
+    dtheta = TAU / len(theta)
+    operator = prepare_polar_operator(mu, float(material_map["r_max_m"]))
+    gradients = {}
+
+    for sector_id, raw_mask in masks.items():
+        mask = np.asarray(raw_mask, dtype=bool)
+        if mask.shape != mu.shape:
+            raise ValueError(f"sector mask {sector_id} has an invalid shape")
+        derivative_brm = np.zeros_like(brm)
+        derivative_btm = np.zeros_like(btm)
+        derivative_brm[mask] = -btm[mask]
+        derivative_btm[mask] = brm[mask]
+        derivative_solution = solve_polar_vector_potential(
+            mu,
+            derivative_brm,
+            derivative_btm,
+            float(material_map["r_max_m"]),
+            relative_tolerance=relative_tolerance,
+            max_iterations=max_iterations,
+            prepared_operator=operator,
+        )
+        # The derivative source must also be zero on the selected air-gap contour.
+        maxwell_stress_torque(derivative_solution, radius, length)
+        derivative_br = np.asarray([
+            np.interp(radius, r, derivative_solution["B_r_T"][:, j])
+            for j in range(len(theta))
+        ])
+        derivative_btheta = np.asarray([
+            np.interp(radius, r, derivative_solution["B_theta_T"][:, j])
+            for j in range(len(theta))
+        ])
+        gradients[str(sector_id)] = (
+            length * radius * radius / MU0
+            * float(np.sum(
+                derivative_br * base_btheta + base_br * derivative_btheta
+            ) * dtheta)
+        )
+
+    return {
+        "base_torque_z_Nm": float(base_torque["torque_z_Nm"]),
+        "torque_angle_gradients_Nm_per_rad": gradients,
+        "airgap_radius_m": radius,
+        "axial_length_m": length,
+        "method": "linear_remanence_sensitivity_of_maxwell_stress_torque",
+        "permeability_held_fixed": True,
+        "derivative_solve_count": len(gradients),
+        "evidence_status": "EXACT_FOR_DISCRETIZED_LINEAR_FIXED_PERMEABILITY_MODEL",
+        "model_limits": [
+            "linear isotropic permeability; nonlinear steel saturation omitted",
+            "prescribed sector remanence; mutual magnet recoil/demagnetization omitted",
+            "2D cross-section; axial end effects omitted",
+            "magnetostatic; eddy-current and motion-induced effects omitted",
+        ],
+    }
+
+
 
 def maxwell_stress_force(
     solution: dict,
