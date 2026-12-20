@@ -1,8 +1,8 @@
-"""Independent closed-form checks for one-cell rectangular-prism recoil.
+"""Analytical one-cell checks for Newell volume-averaged prism recoil.
 
-These tests validate the cell-centred solver against the exact point-centre
-demagnetization tensor for a uniformly magnetized rectangular prism. They do
-not validate multi-cell mesh convergence or the external field kernel.
+The Newell kernel itself is independently checked against arbitrary precision
+in test_newell_demagnetization.py. These tests verify the constitutive solve,
+axis projection, and energy accounting for a single uniformly magnetized cell.
 """
 from __future__ import annotations
 
@@ -14,17 +14,14 @@ import numpy as np
 from mithalbach.dipole import MU0
 from mithalbach.material import PermanentMagnetMaterial
 from mithalbach.prism_demagnetization import solve_prism_recoil_cells
+from mithalbach.newell_demagnetization import newell_prism_block
 
 
-def centre_demagnetizing_factors(dimensions_m):
-    """Exact diagonal point-demagnetization factors at a prism centre."""
-    a, b, c = np.asarray(dimensions_m, dtype=float)
-    radius = math.sqrt(a*a + b*b + c*c)
-    return np.asarray([
-        (2.0 / math.pi) * math.atan((b*c) / (a*radius)),
-        (2.0 / math.pi) * math.atan((a*c) / (b*radius)),
-        (2.0 / math.pi) * math.atan((a*b) / (c*radius)),
-    ])
+def volume_averaged_demagnetizing_factors(dimensions_m):
+    """Newell self-tensor factors averaged over the receiving prism volume."""
+    return np.diag(newell_prism_block(
+        (0.0, 0.0, 0.0), dimensions_m
+    ))
 
 
 class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
@@ -47,7 +44,7 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
         )
 
     def _closed_form(self, dimensions, easy_local, external_global, rotation):
-        factors = centre_demagnetizing_factors(dimensions)
+        factors = volume_averaged_demagnetizing_factors(dimensions)
         easy_local = np.asarray(easy_local, dtype=float)
         easy_local /= np.linalg.norm(easy_local)
         easy_global = rotation @ easy_local
@@ -63,7 +60,7 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
         h_internal_parallel = h_external_parallel - effective_factor * magnetization
         return factors, effective_factor, magnetization, h_internal_parallel
 
-    def test_centre_factors_sum_to_unity_under_axis_permutations(self):
+    def test_volume_averaged_self_factors_sum_to_unity_under_axis_permutations(self):
         dimensions = (0.020, 0.010, 0.005)
         for permuted in (
             dimensions,
@@ -119,9 +116,17 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
         )
         self.assertAlmostEqual(float(np.sum(factors)), 1.0, places=14)
         diagnostic = result["linear_system_diagnostic"]
-        proxy = diagnostic["point_collocation_quadratic_proxy_J"]
-        self.assertTrue(math.isfinite(proxy))
-        self.assertIn("NOT_PHYSICAL_DISCRETE_ENERGY", diagnostic["energy_interpretation"])
+        energy = diagnostic["demagnetizing_energy_J"]
+        self.assertTrue(math.isfinite(energy))
+        self.assertGreater(energy, 0.0)
+        self.assertIn(
+            "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY",
+            diagnostic["energy_interpretation"],
+        )
+        self.assertLess(
+            diagnostic["energy_formulation_absolute_difference_J"],
+            energy * 1e-10,
+        )
 
     def test_reversing_parallel_external_field_changes_recoil_by_closed_form(self):
         dimensions = (0.020, 0.010, 0.005)
