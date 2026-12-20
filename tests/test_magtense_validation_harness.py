@@ -374,5 +374,74 @@ class MagTenseHarnessTests(unittest.TestCase):
         )
 
 
+    def test_fixed_external_observation_grid_is_independent_of_mesh(self):
+        centre = np.array([0.12, -0.03, 0.07])
+        dimensions = np.array([0.020, 0.010, 0.005])
+        points = HARNESS._fixed_external_observation_points(centre, dimensions)
+        self.assertEqual(points.shape, (54, 3))
+        self.assertTrue(np.all(np.isfinite(points)))
+        half = dimensions / 2.0
+        # Every point lies outside the complete physical prism, not merely
+        # outside a particular cell-centred mesh.
+        self.assertTrue(
+            np.all(np.any(np.abs(points - centre[None, :]) > half[None, :], axis=1))
+        )
+        repeated = HARNESS._fixed_external_observation_points(centre, dimensions)
+        np.testing.assert_array_equal(points, repeated)
+
+    def test_compare_case_reports_fixed_external_grid_field_comparison(self):
+        magnetization_scalar = 1.1e6
+        magnetization = np.array([0.0, 0.0, magnetization_scalar])
+        h_internal = -magnetization / 3.0
+        b_internal = MU0 * (h_internal + magnetization)
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": [0.01, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar],
+            "cell_B_internal_global_T": [b_internal.tolist()],
+            "iterations": 3,
+            "max_constitutive_residual_A_per_m": 1e-8,
+            "linear_system_diagnostic": {
+                "direct_solution_max_abs_M_difference_A_per_m": 0.0
+            },
+        }
+
+        def fake_field_for_both_domains(tiles, points):
+            points = np.asarray(points, dtype=float)
+            if len(points) == 1:
+                return fake_get_h_field(tiles, points)
+            return np.zeros((len(points), 3), dtype=float)
+
+        sys.modules["magtense.magstatics"].get_H_field = fake_field_for_both_domains
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            with patch.object(
+                HARNESS,
+                "prism_field",
+                side_effect=lambda points, *_args, **_kwargs: np.zeros(
+                    (len(points), 3), dtype=float
+                ),
+            ):
+                report = HARNESS.compare_case(
+                    (0.01, 0.01, 0.01),
+                    (1, 1, 1),
+                    16,
+                    293.15,
+                    (0.0, 0.0, 0.0),
+                )
+
+        external = report["fixed_external_observation_grid"]
+        self.assertEqual(external["point_count"], 54)
+        self.assertEqual(len(external["points_global_m"]), 54)
+        self.assertLess(
+            external["rms_vector_difference_A_per_m"], 1e-12
+        )
+        self.assertLess(
+            external["max_abs_component_difference_A_per_m"], 1e-12
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
