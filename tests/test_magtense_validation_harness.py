@@ -220,7 +220,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         centres = np.array([[-0.0025, 0.0, 0.0], [0.0025, 0.0, 0.0]])
         cell_dimensions = np.array([0.005, 0.01, 0.01])
         external = np.array([25.0, -10.0, 40.0])
-        self_factor = _centre_demag_factors(cell_dimensions[0])[2]
+        self_factor = _centre_demag_factors(cell_dimensions)[2]
 
         def source_h(points, source_centre, source_m):
             points = np.asarray(points, dtype=float)
