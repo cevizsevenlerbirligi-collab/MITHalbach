@@ -205,6 +205,19 @@ class PrismRecoilTests(unittest.TestCase):
             result["final_relative_constitutive_residual"],
             result["relative_constitutive_residual_history"][-1] + 1e-15,
         )
+        field_consistency = result["linear_system_diagnostic"]
+        self.assertLessEqual(
+            field_consistency[
+                "interaction_matrix_vs_direct_field_relative_residual"
+            ],
+            tolerance,
+        )
+        self.assertLess(
+            field_consistency[
+                "interaction_matrix_vs_direct_field_max_abs_residual_A_per_m"
+            ],
+            1e-5,
+        )
 
     def test_nonconvergence_is_explicit(self):
         with self.assertRaisesRegex(RuntimeError, "did not converge"):
