@@ -99,6 +99,22 @@ jobs:
             artifacts/magtense-validation/noncubic-1x1x1-q16.json \
             artifacts/magtense-validation/noncubic-1x1x1-q24.json \
             --output artifacts/magtense-validation/noncubic-quadrature-q16-to-q24.json
+      - name: Verify high-order point quadrature on adjacent non-cubic cells
+        run: |
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 20 10 5 \
+            --subdivisions 2 2 2 \
+            --quadrature-order 48 \
+            --output artifacts/magtense-validation/noncubic-2x2x2-q48.json
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 20 10 5 \
+            --subdivisions 2 2 2 \
+            --quadrature-order 64 \
+            --output artifacts/magtense-validation/noncubic-2x2x2-q64.json
+          python scripts/compare_prism_validation_artifacts.py --mode quadrature \
+            artifacts/magtense-validation/noncubic-2x2x2-q48.json \
+            artifacts/magtense-validation/noncubic-2x2x2-q64.json \
+            --output artifacts/magtense-validation/noncubic-2x2x2-q48-to-q64.json
       - name: Run three-level non-cubic mesh refinement within 64-cell cap
         run: |
           python scripts/validate_prism_recoil_against_magtense.py \
