@@ -29,7 +29,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[magtense-validation]"
       - name: Test comparison harness plumbing with a mocked API
-        run: python -m unittest tests/test_magtense_validation_harness.py -v
+        run: python tests/test_magtense_validation_harness.py -v
       - name: Compare one-cell cube self-demagnetization
         run: |
           mkdir -p artifacts/magtense-validation
