@@ -39,11 +39,10 @@ MAX_ITERATIONS = 15000
 
 # Compare boundaries at identical dr and dtheta within each family.
 STUDIES = (
-    {"family": "fine_dr_0p25mm", "label": "fine_100mm", "r_max_m": 0.100, "nr": 400},
-    {"family": "fine_dr_0p25mm", "label": "fine_120mm", "r_max_m": 0.120, "nr": 480},
-    {"family": "coarse_dr_0p5mm", "label": "coarse_100mm", "r_max_m": 0.100, "nr": 200},
-    {"family": "coarse_dr_0p5mm", "label": "coarse_150mm", "r_max_m": 0.150, "nr": 300},
-    {"family": "coarse_dr_0p5mm", "label": "coarse_200mm", "r_max_m": 0.200, "nr": 400},
+    {"family": "fixed_dr_0p25mm", "label": "boundary_100mm", "r_max_m": 0.100, "nr": 400},
+    {"family": "fixed_dr_0p25mm", "label": "boundary_120mm", "r_max_m": 0.120, "nr": 480},
+    {"family": "fixed_dr_0p25mm", "label": "boundary_150mm", "r_max_m": 0.150, "nr": 600},
+    {"family": "fixed_dr_0p25mm", "label": "boundary_200mm", "r_max_m": 0.200, "nr": 800},
 )
 
 
@@ -65,7 +64,7 @@ def main() -> None:
         nr = int(study["nr"])
         dr = r_max / nr
         require = AXIS.require
-        require(abs(dr - (0.00025 if study["family"].startswith("fine") else 0.0005)) < 1e-12,
+        require(abs(dr - 0.00025) < 1e-12,
                 f"unexpected radial spacing in {study['label']}")
 
         sectors, metadata = AXIS.build_javanmardi_2024_sectors(
@@ -163,8 +162,7 @@ def main() -> None:
         })
 
     family_baselines = {
-        "fine_dr_0p25mm": next(x for x in all_results if x["label"] == "fine_100mm"),
-        "coarse_dr_0p5mm": next(x for x in all_results if x["label"] == "coarse_100mm"),
+        "fixed_dr_0p25mm": next(x for x in all_results if x["label"] == "boundary_100mm"),
     }
     comparisons = []
     for item in all_results:
