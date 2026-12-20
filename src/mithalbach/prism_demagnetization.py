@@ -1,7 +1,9 @@
-"""Cell-centred, self-consistent recoil solve for a finite rectangular prism.
+"""Volume-averaged, self-consistent recoil solve for a finite rectangular prism.
 
-This is a reduced spatial discretization using the existing finite-prism
-surface-charge field kernel. It is not a full nonlinear hysteresis solver.
+The primary interaction operator is Newell's analytical volume-averaged
+rectangular-prism demagnetization tensor. A separate surface-charge
+point-collocation calculation is retained as a diagnostic, not as the
+constitutive field used by the solver.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import numpy as np
 from .dipole import MU0
 from .material import PermanentMagnetMaterial
 from .prism import field as prism_field
+from .newell_demagnetization import build_newell_prism_mesh_tensor, newell_prism_block
 
 
 def _proper_rotation(value):
@@ -39,16 +42,16 @@ def solve_prism_recoil_cells(
     relaxation: float = 0.8,
     max_cells: int = 64,
 ) -> dict[str, object]:
-    """Solve M_j = Br/mu0 + (mu_recoil-1) H_parallel,j at cell centres.
+    """Solve the reversible recoil law using Newell volume-averaged interactions.
 
-    Each cell is a uniformly magnetized rectangular sub-prism. Its field is
-    evaluated at every cell centre using the existing six-face surface-charge
-    quadrature. The target cell's own M is removed from B/mu0 to recover H;
-    external H is then added before the local easy-axis recoil update.
+    Each cell carries a uniform magnetization vector constrained to the common
+    easy axis. The constitutive field is the average over the receiving cell,
+    assembled from Newell's analytical prism interaction blocks. A separate
+    surface-charge point-field evaluation is reported as a discretization
+    diagnostic only; it does not drive the constitutive update.
 
-    The method is a cell-centred collocation approximation. Results require
-    mesh/quadrature convergence checks and are not a substitute for FEM or
-    a boundary-element solution of the continuous nonuniform magnetization.
+    This is a piecewise-uniform Galerkin/method-of-moments discretization, not
+    a continuous nonlinear FEM/BEM solution or a hysteresis model.
     """
     center = np.asarray(center_global_m, dtype=float)
     dimensions = np.asarray(dimensions_m, dtype=float)
@@ -106,39 +109,55 @@ def solve_prism_recoil_cells(
     magnetization = np.full(cell_count, initial_m, dtype=float)
     history = []
 
+    newell_result = build_newell_prism_mesh_tensor(
+        dimensions,
+        subdivisions,
+        rotation_global_from_local=rotation,
+        max_cells=max_cells,
+    )
+    interaction_tensor = np.asarray(
+        newell_result["interaction_tensor"], dtype=np.float64
+    )
+    # N maps source-cell M to minus the receiving-cell averaged H.
+    interaction_matrix = -np.einsum(
+        "a,ijab,b->ij", easy_global, interaction_tensor, easy_global,
+        optimize=True,
+    )
+    cell_centres_from_tensor = np.asarray(
+        newell_result["cell_centres_global_m"], dtype=np.float64
+    )
+    if not np.allclose(
+        centres, center[None, :] + cell_centres_from_tensor,
+        rtol=0.0, atol=1e-13,
+    ):
+        raise RuntimeError("Newell tensor cell centres disagree with solver mesh")
+
     def evaluate_internal_h(current_m):
-        total_b = np.zeros((cell_count, 3), dtype=float)
+        magnetization_vectors = current_m[:, None] * easy_global[None, :]
+        h_demag_average = -np.einsum(
+            "ijab,jb->ia", interaction_tensor, magnetization_vectors,
+            optimize=True,
+        )
+        return h_demag_average + external[None, :]
+
+    def evaluate_point_collocation_h(current_m):
+        # Independent diagnostic only. This field is evaluated at cell centres
+        # and must not be substituted for the receiving-cell volume average.
+        total_b = np.zeros((cell_count, 3), dtype=np.float64)
         for source_index in range(cell_count):
-            source_m = current_m[source_index] * easy_global
             total_b += prism_field(
                 centres,
                 centres[source_index],
                 cell_dimensions,
-                source_m,
+                current_m[source_index] * easy_global,
                 rotation_global_from_local=rotation,
                 order=quadrature_order,
             )
-        # Inside each target cell, B includes only that cell's own +mu0*M
-        # contribution in addition to all demagnetizing fields from every cell.
-        return total_b / MU0 - current_m[:, None] * easy_global[None, :] + external[None, :]
-
-    # Build the dimensionless cell-to-cell interaction matrix once.
-    # Column j is the easy-axis H field at every target from a unit A/m
-    # magnetization in source cell j, with its own +M induction term removed.
-    interaction_matrix = np.zeros((cell_count, cell_count), dtype=float)
-    for source_index in range(cell_count):
-        unit_source_m = easy_global
-        source_b = prism_field(
-            centres,
-            centres[source_index],
-            cell_dimensions,
-            unit_source_m,
-            rotation_global_from_local=rotation,
-            order=quadrature_order,
+        return (
+            total_b / MU0
+            - current_m[:, None] * easy_global[None, :]
+            + external[None, :]
         )
-        source_h = source_b / MU0
-        source_h[source_index] -= unit_source_m
-        interaction_matrix[:, source_index] = source_h @ easy_global
 
     converged = False
     relative_constitutive_residual_history = []
@@ -189,12 +208,20 @@ def solve_prism_recoil_cells(
     relative_interaction_matrix_field_residual = (
         interaction_matrix_field_residual / field_scale
     )
-    if relative_interaction_matrix_field_residual > tolerance:
+    if relative_interaction_matrix_field_residual > max(tolerance, 1e-12):
         raise RuntimeError(
-            "direct prism-field reconstruction disagrees with the "
-            "cell-interaction matrix: relative residual="
+            "Newell tensor contraction disagrees with its projected scalar "
+            "interaction matrix: relative residual="
             f"{relative_interaction_matrix_field_residual:.6g}"
         )
+    h_point_collocation = evaluate_point_collocation_h(magnetization)
+    point_vs_volume_average = h_point_collocation - h_internal
+    point_vs_volume_average_rms = float(
+        np.sqrt(np.mean(np.sum(point_vs_volume_average**2, axis=1)))
+    )
+    volume_average_h_rms = float(
+        np.sqrt(np.mean(np.sum(h_internal**2, axis=1)))
+    )
 
     constitutive_target = br / MU0 + chi_recoil * h_parallel
     constitutive_residual = magnetization - constitutive_target
@@ -233,25 +260,20 @@ def solve_prism_recoil_cells(
 
     a, b, c = cell_dimensions
     dimension_norm = np.sqrt(a*a + b*b + c*c)
-    exact_centre_factors = np.asarray([
-        (2.0 / np.pi) * np.arctan(
-            (b * c) / (a * dimension_norm)
-        ),
-        (2.0 / np.pi) * np.arctan(
-            (a * c) / (b * dimension_norm)
-        ),
-        (2.0 / np.pi) * np.arctan(
-            (a * b) / (c * dimension_norm)
-        ),
+    exact_point_centre_factors = np.asarray([
+        (2.0 / np.pi) * np.arctan((b*c) / (a*dimension_norm)),
+        (2.0 / np.pi) * np.arctan((a*c) / (b*dimension_norm)),
+        (2.0 / np.pi) * np.arctan((a*b) / (c*dimension_norm)),
     ])
-    # For an arbitrary local easy axis, project the diagonal centre
-    # demagnetization tensor onto that axis: N_eff = e . diag(N) . e.
-    exact_centre_self_factor = float(
-        np.dot(exact_centre_factors, easy_local * easy_local)
+    exact_volume_average_self_tensor = newell_prism_block(
+        np.zeros(3, dtype=np.float64), cell_dimensions
+    )
+    exact_volume_average_self_factor = float(
+        easy_global @ exact_volume_average_self_tensor @ easy_global
     )
     self_factor_diagonal_error = float(
         np.max(np.abs(
-            np.diag(interaction_matrix) + exact_centre_self_factor
+            np.diag(interaction_matrix) + exact_volume_average_self_factor
         ))
     )
     reciprocity_max_abs_defect = float(
@@ -260,19 +282,21 @@ def solve_prism_recoil_cells(
     symmetric_interaction_eigenvalues = np.linalg.eigvalsh(
         0.5 * (interaction_matrix + interaction_matrix.T)
     )
-    # Magnetostatic demagnetizing energy for equal-volume cells. The
-    # symmetric part is used explicitly so any reciprocity defect remains
-    # separately visible rather than being hidden in the energy scalar.
+    # Physical discrete magnetostatic energy for the Newell volume-averaged
+    # operator and piecewise-uniform cell magnetization:
+    # E_demag = (mu0/2) sum_i V_i M_i . sum_j(N_ij M_j).
+    # All cells have equal volume and the exact Newell operator is reciprocal.
     symmetric_interaction = 0.5 * (interaction_matrix + interaction_matrix.T)
     cell_volume = float(np.prod(cell_dimensions))
-    # Point-collocation quadratic proxy only. A physical discrete energy
-    # requires receiving-cell volume-averaged interaction coefficients.
-    point_collocation_quadratic_proxy_J = float(
-        -0.5 * MU0 * cell_volume
-        * magnetization @ symmetric_interaction @ magnetization
+    magnetization_vectors = magnetization[:, None] * easy_global[None, :]
+    demagnetizing_energy_J = float(
+        0.5 * MU0 * cell_volume * np.einsum(
+            "ia,ijab,jb->", magnetization_vectors,
+            interaction_tensor, magnetization_vectors, optimize=True
+        )
     )
-    point_collocation_quadratic_proxy_density_J_per_m3 = (
-        point_collocation_quadratic_proxy_J / float(np.prod(dimensions))
+    demagnetizing_energy_density_J_per_m3 = (
+        demagnetizing_energy_J / float(np.prod(dimensions))
     )
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
@@ -317,17 +341,27 @@ def solve_prism_recoil_cells(
             "symmetric_interaction_max_eigenvalue": float(
                 np.max(symmetric_interaction_eigenvalues)
             ),
+            "full_vector_operator_min_eigenvalue": newell_result["symmetric_operator_min_eigenvalue"],
+            "full_vector_operator_max_eigenvalue": newell_result["symmetric_operator_max_eigenvalue"],
             "cell_volume_m3": cell_volume,
-            "point_collocation_quadratic_proxy_J": point_collocation_quadratic_proxy_J,
-            "point_collocation_quadratic_proxy_density_J_per_m3": point_collocation_quadratic_proxy_density_J_per_m3,
+            "demagnetizing_energy_J": demagnetizing_energy_J,
+            "demagnetizing_energy_density_J_per_m3": demagnetizing_energy_density_J_per_m3,
             "energy_interpretation": (
-                "NOT_PHYSICAL_DISCRETE_ENERGY: quadratic diagnostic from "
-                "point-centred collocation interactions. A physical discrete "
-                "energy requires volume-averaged receiving-cell interactions."
+                "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_THE_PIECEWISE_UNIFORM "
+                "MODEL: derived from Newell's reciprocal volume-averaged prism operator"
             ),
-            "analytic_axis_projected_self_factor_expected_A_per_m_per_A_per_m": float(-exact_centre_self_factor),
+            "analytic_axis_projected_self_factor_expected_A_per_m_per_A_per_m": float(-exact_volume_average_self_factor),
+            "point_centre_axis_projected_self_factor_reference": float(
+                np.dot(exact_point_centre_factors, easy_local*easy_local)
+            ),
+            "point_vs_volume_average_H_rms_A_per_m": point_vs_volume_average_rms,
+            "volume_average_H_rms_A_per_m": volume_average_h_rms,
+            "point_vs_volume_average_relative_rms": (
+                point_vs_volume_average_rms / volume_average_h_rms
+                if volume_average_h_rms > 0 else None
+            ),
             "max_abs_diagonal_self_factor_error": self_factor_diagonal_error,
-            "scope": "algebraic cross-check of the same quadrature-defined interaction matrix; not an independent field-kernel validation",
+            "scope": "Newell analytical volume-averaged Galerkin interaction operator; independent MagTense comparison is performed by the validation harness",
         },
         "convergence_history": history,
         "quadrature_order": quadrature_order,
@@ -342,8 +376,9 @@ def solve_prism_recoil_cells(
             "uniform material grade and temperature in all cells",
             "magnetization is constrained to one local easy axis",
             "linear reversible recoil law only",
-            "cell-centred collocation with piecewise-uniform sub-prism magnetization",
+            "piecewise-uniform sub-prism magnetization with Newell receiver-volume-averaged interactions",
             "no hysteresis knee, irreversible demagnetization or thermal feedback",
         ],
-        "evidence_status": "SIMULATED_CELL_CENTRED_PRISM_RECOIL",
+        "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+        "evidence_status": "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
     }
