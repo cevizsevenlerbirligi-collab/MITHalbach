@@ -184,6 +184,20 @@ def compare_artifacts(left: dict, right: dict, mode: str) -> dict:
     right_points = _finite_array(right_grid.get("points_global_m"), (3,), "right observation points")
     if left_points.shape != right_points.shape or not np.array_equal(left_points, right_points):
         raise ValueError("artifacts do not use exactly the same physical observation coordinates")
+    expected_point_count = len(left_points)
+    for label, grid in (("left", left_grid), ("right", right_grid)):
+        declared_count = grid.get("point_count")
+        if declared_count != expected_point_count:
+            raise ValueError(
+                f"{label} observation-grid point_count does not match stored coordinates"
+            )
+    dimensions = np.asarray(left_case["dimensions_m"], dtype=np.float64)
+    outside_full_prism = np.any(
+        np.abs(left_points) > (dimensions / 2.0)[None, :] + 1e-12,
+        axis=1,
+    )
+    if not np.all(outside_full_prism):
+        raise ValueError("observation grid contains points inside or on the full prism")
 
     comparisons = {}
     for key, label in (
