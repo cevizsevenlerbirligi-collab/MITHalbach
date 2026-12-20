@@ -123,7 +123,8 @@ acceptance criterion for the under-relaxed iteration.
 The solver reports the maximum matrix reciprocity defect
 \(\max_{ij}|A_{ij}-A_{ji}|\), the eigenvalue range of the symmetric part,
 and the diagonal self-interaction error against the exact rectangular-prism
-centre factor \(-N_z\). It also reports the spectral radius of the actual
+centre tensor projected onto the configured local easy axis,
+\(-[N_x e_x^2+N_y e_y^2+N_z e_z^2]\). It also reports the spectral radius of the actual
 under-relaxed iteration matrix
 \((1-\lambda)I+\lambda(\mu_{rec}-1)A\).
 
