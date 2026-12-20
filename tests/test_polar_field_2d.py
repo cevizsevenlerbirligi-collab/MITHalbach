@@ -8,6 +8,7 @@ from mithalbach.polar_field_2d import (
     _harmonic_face_reluctivity,
     maxwell_stress_force,
     maxwell_stress_torque,
+    maxwell_stress_torque_angle_gradients,
     prepare_polar_operator,
     solve_polar_vector_potential,
 )
@@ -155,6 +156,77 @@ class PolarVectorPotentialTests(unittest.TestCase):
         self.assertTrue(math.isfinite(base_force["force_magnitude_N"]))
         self.assertAlmostEqual(moved_force["force_x_N"], expected_x, places=7)
         self.assertAlmostEqual(moved_force["force_y_N"], expected_y, places=7)
+
+    def test_exact_sector_angle_torque_gradient_matches_finite_difference(self):
+        nr, nt, rmax = 64, 128, 0.08
+        sectors = [
+            {
+                "sector_id": "inner",
+                "r_inner_m": 0.012,
+                "r_outer_m": 0.022,
+                "theta_center_rad": 0.0,
+                "angular_width_rad": math.pi / 2,
+                "mu_r": 1.05,
+                "remanence_t": 0.8,
+                "magnetization_angle_rad": 0.17,
+            },
+            {
+                "sector_id": "outer",
+                "r_inner_m": 0.040,
+                "r_outer_m": 0.050,
+                "theta_center_rad": math.pi / 2,
+                "angular_width_rad": math.pi / 2,
+                "mu_r": 1.05,
+                "remanence_t": 0.8,
+                "magnetization_angle_rad": 1.13,
+            },
+        ]
+        material = build_polar_material_map(rmax, nr, nt, sectors)
+        solution = solve_polar_vector_potential(
+            material["mu_r"],
+            material["remanence_radial_t"],
+            material["remanence_tangential_t"],
+            rmax,
+        )
+        radius, length = 0.030, 0.020
+        sensitivity = maxwell_stress_torque_angle_gradients(
+            material, solution, radius, length
+        )
+        step = 1e-4
+        plus_sectors = [dict(item) for item in sectors]
+        minus_sectors = [dict(item) for item in sectors]
+        plus_sectors[0]["magnetization_angle_rad"] += step
+        minus_sectors[0]["magnetization_angle_rad"] -= step
+        plus_map = build_polar_material_map(rmax, nr, nt, plus_sectors)
+        minus_map = build_polar_material_map(rmax, nr, nt, minus_sectors)
+        plus_solution = solve_polar_vector_potential(
+            plus_map["mu_r"], plus_map["remanence_radial_t"],
+            plus_map["remanence_tangential_t"], rmax,
+        )
+        minus_solution = solve_polar_vector_potential(
+            minus_map["mu_r"], minus_map["remanence_radial_t"],
+            minus_map["remanence_tangential_t"], rmax,
+        )
+        plus_torque = maxwell_stress_torque(
+            plus_solution, radius, length
+        )["torque_z_Nm"]
+        minus_torque = maxwell_stress_torque(
+            minus_solution, radius, length
+        )["torque_z_Nm"]
+        finite_difference = (plus_torque - minus_torque) / (2.0 * step)
+        self.assertEqual(
+            set(sensitivity["torque_angle_gradients_Nm_per_rad"]),
+            {"inner", "outer"},
+        )
+        self.assertAlmostEqual(
+            sensitivity["torque_angle_gradients_Nm_per_rad"]["inner"],
+            finite_difference,
+            delta=max(1e-10, abs(finite_difference) * 2e-5),
+        )
+        self.assertEqual(
+            sensitivity["evidence_status"],
+            "EXACT_FOR_DISCRETIZED_LINEAR_FIXED_PERMEABILITY_MODEL",
+        )
 
     def test_face_coefficient_uses_harmonic_mean_of_reluctivity(self):
         mu_left = np.array([1.0, 2000.0, 50.0])
