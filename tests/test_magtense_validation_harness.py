@@ -130,7 +130,11 @@ class MagTenseHarnessTests(unittest.TestCase):
             HARNESS, "solve_prism_recoil_cells", return_value=solver_result
         ):
             report = HARNESS.compare_case(
-                (0.01, 0.01, 0.01), (1, 1, 1), 16, 293.15, (0.0, 0.0, 0.0)
+                (0.01, 0.01, 0.01),
+                (1, 1, 1),
+                16,
+                293.15,
+                (0.0, 0.0, magnetization_scalar / 3.0),
             )
         self.assertIsNone(
             report["field_comparison"]["relative_rms_vector_difference"]
