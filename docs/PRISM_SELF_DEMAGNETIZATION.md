@@ -100,10 +100,19 @@ and the constitutive equations can be written
 This makes clear that the model is a finite-dimensional linear fixed-point
 problem once the geometry and quadrature-defined interaction matrix are fixed.
 The iterative solver is an implementation choice, not a nonlinear material
-law. Its convergence depends on the spectrum of
-\((\mu_{rec}-1)A\) and the relaxation factor. A future acceptance step should
-compare the iterative result against a direct linear solve of this system and
-report the matrix condition number and fixed-point spectral radius. That
-algebraic cross-check would validate the iterative solve against the same
-discretized field operator; it would **not** independently validate the
-surface-charge kernel or the continuous magnet.
+law. The implementation now constructs this matrix once, uses matrix-vector
+products during under-relaxed iteration, and independently solves the same
+discrete linear system with a direct dense solve. It reports the maximum
+magnetization difference, direct-system residual, 2-norm condition number,
+and spectral radius of the unrelaxed fixed-point operator
+\((\mu_{rec}-1)A\).
+
+This direct solve is an algebraic cross-check of iteration, relaxation and
+residual bookkeeping. Both paths use the same quadrature-defined interaction
+matrix, so it does **not** independently validate the surface-charge kernel,
+the MagTense implementation, or the continuous magnet. A spectral radius
+below one is sufficient for convergence of the unrelaxed fixed-point
+iteration; under-relaxation changes the iteration matrix to
+\((1-\lambda)I+\lambda(\mu_{rec}-1)A\), where \(\lambda\) is the relaxation
+factor. The spectral radius is reported as a diagnostic, not as a universal
+acceptance criterion for the under-relaxed iteration.
