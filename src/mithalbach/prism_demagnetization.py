@@ -210,11 +210,27 @@ def solve_prism_recoil_cells(
     system_condition_number = float(np.linalg.cond(system_matrix))
 
     a, b, c = cell_dimensions
-    exact_centre_nz = (2.0 / np.pi) * np.arctan(
-        (a * b) / (c * np.sqrt(a*a + b*b + c*c))
+    dimension_norm = np.sqrt(a*a + b*b + c*c)
+    exact_centre_factors = np.asarray([
+        (2.0 / np.pi) * np.arctan(
+            (b * c) / (a * dimension_norm)
+        ),
+        (2.0 / np.pi) * np.arctan(
+            (a * c) / (b * dimension_norm)
+        ),
+        (2.0 / np.pi) * np.arctan(
+            (a * b) / (c * dimension_norm)
+        ),
+    ])
+    # For an arbitrary local easy axis, project the diagonal centre
+    # demagnetization tensor onto that axis: N_eff = e . diag(N) . e.
+    exact_centre_self_factor = float(
+        np.dot(exact_centre_factors, easy_local * easy_local)
     )
     self_factor_diagonal_error = float(
-        np.max(np.abs(np.diag(interaction_matrix) + exact_centre_nz))
+        np.max(np.abs(
+            np.diag(interaction_matrix) + exact_centre_self_factor
+        ))
     )
     reciprocity_max_abs_defect = float(
         np.max(np.abs(interaction_matrix - interaction_matrix.T))
@@ -263,7 +279,7 @@ def solve_prism_recoil_cells(
             "symmetric_interaction_max_eigenvalue": float(
                 np.max(symmetric_interaction_eigenvalues)
             ),
-            "analytic_self_factor_expected_A_per_m_per_A_per_m": float(-exact_centre_nz),
+            "analytic_axis_projected_self_factor_expected_A_per_m_per_A_per_m": float(-exact_centre_self_factor),
             "max_abs_diagonal_self_factor_error": self_factor_diagonal_error,
             "scope": "algebraic cross-check of the same quadrature-defined interaction matrix; not an independent field-kernel validation",
         },
