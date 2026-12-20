@@ -247,3 +247,10 @@ The dedicated validation workflow now runs the comparator's unit tests and is
 triggered by changes to the comparator or its tests. The tests have not yet
 been observed running successfully because the repository's recent Actions
 jobs have not exposed executed step records.
+
+
+The artifact comparator also verifies that the declared observation-point count
+matches the stored coordinate array and that every coordinate is strictly
+outside the complete physical prism. This prevents an artifact from passing
+the external-field comparison while silently including interior or on-surface
+points, where the field convention and singularity handling differ.
