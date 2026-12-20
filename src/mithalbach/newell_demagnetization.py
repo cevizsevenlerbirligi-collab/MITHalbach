@@ -222,7 +222,7 @@ def build_newell_prism_mesh_tensor(
         "symmetric_operator_min_eigenvalue": float(eigenvalues[0]),
         "symmetric_operator_max_eigenvalue": float(eigenvalues[-1]),
         "symmetric_operator_eigenvalue_min_abs": float(np.min(np.abs(eigenvalues))),
-        "method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_PRISM_TENSOR",
+        "method": "NEWELL_1993_ANALYTICAL_NEAR_FIELD_WITH_FAR_FIELD_ASYMPTOTIC",
         "far_field_switch_distance_m": _far_field_switch_distance(cell_dimensions),
         "far_field_switch_ratio_to_largest_cell_side": (
             _far_field_switch_distance(cell_dimensions)
