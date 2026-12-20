@@ -392,6 +392,6 @@ def solve_prism_recoil_cells(
             "no explicit separate-magnet mutual demagnetization; other magnets may only enter through the prescribed uniform external field",
             "no hysteresis knee, irreversible demagnetization or thermal feedback",
         ],
-        "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
+        "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED_WITH_FAR_FIELD_ASYMPTOTIC",
         "evidence_status": "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
     }
