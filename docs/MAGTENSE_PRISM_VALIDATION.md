@@ -154,3 +154,40 @@ single flat three-vector only when the setter receives that exact flat form.
 The harness now avoids relying on that broadcast special case. See the
 upstream implementation at
 https://github.com/cmt-dtu-energy/MagTense/blob/a5cd4588d30714dfa14d736d7882d7178d4cd487/python/src/magtense/magstatics.py
+
+
+## Fixed external observation grid for mesh-to-mesh comparison
+
+Every comparison case now evaluates the discretized magnet's external field on
+the same 54 physical observation points for a given full-prism geometry:
+three-by-three samples on each of six planes, each plane offset outward by
+0.25 times the largest full-prism dimension. The grid is constructed from the
+full physical prism dimensions and is independent of cell subdivisions.
+
+Both implementations evaluate the same prescribed cell magnetizations:
+
+- MITHalbach sums the finite-prism field of every source cell and converts
+  exterior induction to (H=B/\mu_0);
+- MagTense evaluates the complete set of source tiles at the identical
+  observation coordinates;
+- the same uniform applied external field is added to both results.
+
+The JSON artifact stores the coordinates, both vector fields, their vector
+RMS difference, relative RMS difference when defined, and maximum absolute
+component difference. Because every observation point lies outside the full
+magnet, no interior (+M) term is involved.
+
+For the controlled non-cubic mesh pair documented in the research roadmap,
+run both cases with identical physical dimensions and quadrature order:
+
+```powershell
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 20 10 5 --subdivisions 4 2 1 --quadrature-order 16 --output artifacts\magtense-validation\noncubic-4x2x1-q16.json
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 20 10 5 --subdivisions 8 4 2 --quadrature-order 16 --output artifacts\magtense-validation\noncubic-8x4x2-q16.json
+```
+
+The two JSON files contain exactly the same observation coordinates. Compare
+their MITHalbach external fields to assess discretization change, and compare
+each against its MagTense field to assess kernel agreement. Do not use the
+cell-centre field RMS as a substitute for this fixed-grid comparison. The
+54-point grid is a reproducible diagnostic, not a claim that the chosen
+offset or sampling density is sufficient for every application.
