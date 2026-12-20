@@ -153,6 +153,11 @@ class MagTenseHarnessTests(unittest.TestCase):
             "Newell_vs_MagTense_volume_tensor",
             report["receiving_cell_average_comparison"],
         )
+        energy_check = report["receiving_cell_average_comparison"][
+            "energy_crosscheck"
+        ]
+        self.assertGreater(energy_check["MagTense_demagnetizing_energy_J"], 0.0)
+        self.assertTrue(np.isfinite(energy_check["relative_difference"]))
         np.testing.assert_allclose(
             np.asarray(FakeTiles.instances[0].M), magnetization[None, :]
         )
