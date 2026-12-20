@@ -131,12 +131,30 @@ def _mesh_magnetization_comparison(left: dict, right: dict) -> dict:
     # Reorder coarse magnetization by canonical grid index, not JSON row order.
     coarse_ordered = np.empty_like(left_m)
     coarse_ordered[coarse_linear] = left_m
+    child_deviation = right_m - aggregated[fine_linear]
+    child_deviation_magnitude = np.linalg.norm(child_deviation, axis=1)
+    child_spread = {
+        "rms_vector_deviation_from_parent_average_A_per_m": float(
+            np.sqrt(np.mean(np.sum(child_deviation**2, axis=1)))
+        ),
+        "max_vector_deviation_from_parent_average_A_per_m": float(
+            np.max(child_deviation_magnitude)
+        ),
+        "max_abs_component_deviation_from_parent_average_A_per_m": float(
+            np.max(np.abs(child_deviation))
+        ),
+        "interpretation": (
+            "Within-parent fine-cell heterogeneity around the fine children "
+            "volume average; this is separate from coarse-versus-fine average error."
+        ),
+    }
     return {
         "coarse_subdivisions": left_n.tolist(),
         "fine_subdivisions": right_n.tolist(),
         "refinement_ratio_per_axis": ratios.tolist(),
         "fine_children_per_coarse_cell": expected_children,
         "comparison": _magnetization_metrics(coarse_ordered, aggregated),
+        "fine_child_spread_within_coarse_cells": child_spread,
         "interpretation": "Each coarse-cell vector is compared with the volume average of its nested fine children.",
     }
 
