@@ -304,6 +304,48 @@ class MagTenseHarnessTests(unittest.TestCase):
         for target in decomposition["per_target_source_contributions"]:
             self.assertEqual(len(target["sources"]), 2)
 
+    def test_rejects_solver_output_with_wrong_cell_count_before_magtense_call(self):
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": [0.005, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [1.0e6],
+            "cell_B_internal_global_T": [[0.0, 0.0, 1.0]],
+            "iterations": 1,
+            "max_constitutive_residual_A_per_m": 0.0,
+            "linear_system_diagnostic": {},
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            with self.assertRaisesRegex(RuntimeError, "finite"):
+                HARNESS.compare_case(
+                    (0.01, 0.01, 0.01), (2, 1, 1), 16, 293.15,
+                    (0.0, 0.0, 0.0),
+                )
+        self.assertIsNone(FakeTiles.last_instance)
+
+    def test_rejects_solver_cell_dimensions_inconsistent_with_requested_mesh(self):
+        solver_result = {
+            "cell_centres_global_m": [[-0.0025, 0.0, 0.0], [0.0025, 0.0, 0.0]],
+            "cell_dimensions_m": [0.01, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [1.0e6, 1.0e6],
+            "cell_B_internal_global_T": [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]],
+            "iterations": 1,
+            "max_constitutive_residual_A_per_m": 0.0,
+            "linear_system_diagnostic": {},
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            with self.assertRaisesRegex(RuntimeError, "do not match"):
+                HARNESS.compare_case(
+                    (0.01, 0.01, 0.01), (2, 1, 1), 16, 293.15,
+                    (0.0, 0.0, 0.0),
+                )
+        self.assertIsNone(FakeTiles.last_instance)
+
     def test_zero_reference_field_uses_json_safe_null_relative_error(self):
         magnetization_scalar = 1.0e6
         magnetization = np.array([0.0, 0.0, magnetization_scalar])
