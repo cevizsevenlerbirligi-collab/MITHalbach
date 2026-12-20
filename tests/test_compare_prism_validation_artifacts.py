@@ -59,6 +59,7 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
         for index, centre in enumerate(centres)
     ]
     return {
+        "artifact_schema_version": 2,
         "case": {
             "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": [0.020, 0.010, 0.005],
