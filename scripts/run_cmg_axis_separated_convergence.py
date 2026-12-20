@@ -3,6 +3,8 @@
 This is a 2-D linear magnetostatic scenario study. The PM magnetization
 pattern remains radial-alternating and is not confirmed as the exact paper case.
 The script caps the largest grid at 800 x 1024; monitor memory and runtime on constrained machines.
+The 0.1 rad inner-rotor offset is a declared diagnostic off-equilibrium scenario,
+not a source-confirmed operating phase or a fit to the published torque ratio.
 """
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ import numpy as np
 
 from mithalbach.gear_benchmarks import build_javanmardi_2024_sectors
 from mithalbach.polar_field_2d import (
+    MU0,
     build_polar_material_map,
     maxwell_stress_torque,
     solve_polar_vector_potential,
@@ -26,6 +29,7 @@ R_MAX_M = 0.100
 AXIAL_LENGTH_M = 1.0  # unit-length normalization; source active length is unknown
 SOLVER_TOLERANCE = 1e-8
 MAX_ITERATIONS = 15000
+PHASE_SCENARIO_RAD = {"inner": 0.1, "outer": 0.0, "modulator": 0.0}
 
 # One baseline, radial-only, angular-only, and joint refinement.
 STUDIES = (
@@ -96,14 +100,41 @@ def air_gradient_stencil_indices(material: dict, radius_m: float) -> list[int]:
     return sorted(indices)
 
 
+def unsigned_shear_torque_scale(
+    solution: dict,
+    radius_m: float,
+    axial_length_m: float,
+) -> float:
+    """Return the unsigned integral of local Maxwell shear contributions.
+
+    Unlike net torque, this scale does not vanish through angular cancellation.
+    It is used to expose whether a small net torque is cancellation-dominated.
+    """
+    r = np.asarray(solution["r_centers_m"], dtype=float)
+    theta = np.asarray(solution["theta_centers_rad"], dtype=float)
+    br = np.asarray([
+        np.interp(radius_m, r, solution["B_r_T"][:, j])
+        for j in range(len(theta))
+    ])
+    btheta = np.asarray([
+        np.interp(radius_m, r, solution["B_theta_T"][:, j])
+        for j in range(len(theta))
+    ])
+    dtheta = 2.0 * math.pi / len(theta)
+    return (
+        axial_length_m * radius_m * radius_m / MU0
+        * float(np.sum(np.abs(br * btheta)) * dtheta)
+    )
+
+
 def main() -> None:
     case_bytes = CASE_PATH.read_bytes()
     case = json.loads(case_bytes)
     sectors, metadata = build_javanmardi_2024_sectors(
         case, R_MAX_M,
-        inner_rotor_angle_rad=0.0,
-        outer_rotor_angle_rad=0.0,
-        modulator_phase_rad=0.0,
+        inner_rotor_angle_rad=PHASE_SCENARIO_RAD["inner"],
+        outer_rotor_angle_rad=PHASE_SCENARIO_RAD["outer"],
+        modulator_phase_rad=PHASE_SCENARIO_RAD["modulator"],
     )
 
     # Radial interfaces must be cell faces on every grid. Angular boundaries
@@ -135,9 +166,12 @@ def main() -> None:
         "max_iterations": MAX_ITERATIONS,
         "studies": STUDIES,
         "stress_contours_m": CONTOURS_M,
-        "rotor_and_modulator_phases_rad": {
-            "inner": 0.0, "outer": 0.0, "modulator": 0.0
-        },
+        "rotor_and_modulator_phases_rad": PHASE_SCENARIO_RAD,
+        "phase_scenario_note": (
+            "0.1 rad inner-rotor offset is a diagnostic off-equilibrium scenario "
+            "chosen to avoid zero-torque cancellation; it is not source-confirmed "
+            "and was not fitted to the published torque ratio."
+        ),
         "magnetization_scenario": metadata["magnetization_scenario"],
         "radial_interface_alignment": alignment,
     }
@@ -179,16 +213,33 @@ def main() -> None:
                     solution, radius, AXIAL_LENGTH_M
                 )["torque_z_Nm"])
                 require(math.isfinite(value), f"{study['label']} {gap} torque is non-finite")
+                shear_scale = unsigned_shear_torque_scale(
+                    solution, radius, AXIAL_LENGTH_M
+                )
+                cancellation_fraction = (
+                    abs(value) / shear_scale if shear_scale > 0.0 else None
+                )
                 torques.append(value)
                 contour_results.append({
                     "radius_m": radius,
                     "torque_Nm": value,
+                    "unsigned_shear_torque_scale_Nm": shear_scale,
+                    "torque_cancellation_fraction": cancellation_fraction,
                 })
             mean_torque = sum(torques) / len(torques)
+            mean_shear_scale = sum(
+                item["unsigned_shear_torque_scale_Nm"]
+                for item in contour_results
+            ) / len(contour_results)
             gap_results[gap] = {
                 "contours": contour_results,
                 "mean_signed_torque_Nm": mean_torque,
                 "mean_abs_torque_Nm": abs(mean_torque),
+                "mean_unsigned_shear_torque_scale_Nm": mean_shear_scale,
+                "mean_torque_cancellation_fraction": (
+                    abs(mean_torque) / mean_shear_scale
+                    if mean_shear_scale > 0.0 else None
+                ),
                 "relative_contour_spread": relative_spread(torques),
             }
 
@@ -244,7 +295,7 @@ def main() -> None:
         "model_scope": [
             "2-D linear isotropic magnetostatic model",
             "radial-alternating PM magnetization is assumed, not source-confirmed",
-            "zero rotor and modulator phases are scenario inputs",
+            "inner rotor phase 0.1 rad, outer rotor and modulator phase zero are diagnostic scenario inputs, not source-confirmed",
             "outer Az=0 boundary at 100 mm requires a separate sensitivity study",
             "axial length is normalized to 1 m; source active length is unspecified",
             "no nonlinear B-H, recoil coupling, eddy currents, axial end effects or motion",
