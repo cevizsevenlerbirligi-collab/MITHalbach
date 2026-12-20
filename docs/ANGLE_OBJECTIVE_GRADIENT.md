@@ -59,3 +59,12 @@ These values are from an independent reproduction, not repository runtime.
 The spatial weights are now validated as real numeric (boolean/object arrays are rejected), finite and nonnegative. Normalization first scales by the largest weight, then sums the scaled values. This avoids overflow when all individual weights are finite but their direct floating-point sum would overflow (for example, three weights of \(10^{308}\)).
 
 Regression tests cover boolean rejection and overflow-safe normalization. These tests have been added but exact repository CI execution remains unconfirmed.
+
+## 6. Cross-solver derivative regression coverage
+
+The multi-magnet derivative regression now checks the analytic derivative against central finite differences for all three implemented field evaluators:
+- closed-form analytic exterior prism field;
+- six-face surface-charge quadrature;
+- volume-integral quadrature.
+
+The regression uses the same evaluator for the analytic derivative and the perturbed-angle finite-difference fields, so it isolates differentiation consistency from differences between the field formulations. This is test coverage only until the exact branch tests execute successfully.
