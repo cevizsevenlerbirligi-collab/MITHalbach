@@ -523,11 +523,11 @@ def compare_case(
 
     analytic_self_reference = None
     if len(centres) == 1:
-        # Exact centre demagnetizing factors for a uniformly magnetized
-        # rectangular prism. The solver's easy axis is local +z by default.
+        # Distinguish point-centre factors from receiver-volume-averaged
+        # factors. They are different observables for a non-cubic prism.
         a, b, c = cell_dimensions
         dimensions_squared = a*a + b*b + c*c
-        factors = np.asarray([
+        point_factors = np.asarray([
             (2.0 / np.pi) * np.arctan(
                 (b*c) / (a * np.sqrt(dimensions_squared))
             ),
@@ -538,17 +538,33 @@ def compare_case(
                 (a*b) / (c * np.sqrt(dimensions_squared))
             ),
         ])
-        expected_self_h = np.asarray([0.0, 0.0, -factors[2] * scalar_m[0]])
         applied_h = np.asarray(external_field_A_per_m, dtype=float)
+        expected_point_h = (
+            -np.diag(point_factors) @ magnetization[0] + applied_h
+        )
+        expected_newell_average_h = (
+            -newell_tensor[0, 0] @ magnetization[0] + applied_h
+        )
+        expected_magtense_average_h = (
+            -magtense_positive_tensor[0, 0] @ magnetization[0] + applied_h
+        )
         analytic_self_reference = {
-            "centre_demagnetizing_factors_local_xyz": factors.tolist(),
-            "demagnetizing_factor_sum": float(np.sum(factors)),
-            "expected_demagnetizing_H_vector_A_per_m": expected_self_h.tolist(),
-            "mithalbach_absolute_error_A_per_m": float(
-                np.linalg.norm(h_mithalbach[0] - applied_h - expected_self_h)
+            "point_centre_demagnetizing_factors_local_xyz": point_factors.tolist(),
+            "point_centre_factor_sum": float(np.sum(point_factors)),
+            "Newell_volume_averaged_self_tensor_global": newell_tensor[0, 0].tolist(),
+            "expected_point_centre_H_global_A_per_m": expected_point_h.tolist(),
+            "expected_Newell_volume_average_H_global_A_per_m": expected_newell_average_h.tolist(),
+            "expected_MagTense_volume_average_H_global_A_per_m": expected_magtense_average_h.tolist(),
+            "mithalbach_volume_average_absolute_error_A_per_m": float(
+                np.linalg.norm(h_mithalbach[0] - expected_newell_average_h)
             ),
-            "magtense_absolute_error_A_per_m": float(
-                np.linalg.norm(h_magtense[0] - applied_h - expected_self_h)
+            "magtense_point_centre_absolute_error_A_per_m": float(
+                np.linalg.norm(h_magtense[0] - expected_point_h)
+            ),
+            "magtense_volume_average_absolute_error_A_per_m": float(
+                np.linalg.norm(
+                    h_magtense_volume_average[0] - expected_magtense_average_h
+                )
             ),
         }
 
