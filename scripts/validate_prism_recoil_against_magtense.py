@@ -162,6 +162,17 @@ def compare_case(
             "mithalbach_min_A_per_m": float(np.min(scalar_m)),
             "mithalbach_max_A_per_m": float(np.max(scalar_m)),
         },
+        "per_cell_comparison": [
+            {
+                "cell_index": index,
+                "centre_global_m": centres[index].tolist(),
+                "magnetization_global_A_per_m": magnetization[index].tolist(),
+                "H_mithalbach_global_A_per_m": h_mithalbach[index].tolist(),
+                "H_magtense_global_A_per_m": h_magtense[index].tolist(),
+                "H_difference_global_A_per_m": delta[index].tolist(),
+            }
+            for index in range(len(centres))
+        ],
         "field_comparison": {
             "rms_vector_difference_A_per_m": difference_rms,
             "rms_reference_field_A_per_m": reference_rms,
