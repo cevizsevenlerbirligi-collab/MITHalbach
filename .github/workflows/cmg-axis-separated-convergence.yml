@@ -23,18 +23,19 @@ jobs:
           python -m pip install -e .
       - name: Syntax-check the convergence runner and focused stencil tests
         run: |
-          python -m py_compile scripts/run_cmg_axis_separated_convergence.py scripts/run_cmg_outer_boundary_sensitivity.py tests/test_cmg_axis_convergence_stencils.py tests/test_cmg_outer_boundary_sensitivity.py
+          python -m py_compile scripts/run_cmg_axis_separated_convergence.py scripts/run_cmg_outer_boundary_sensitivity.py scripts/run_cmg_torque_power_balance.py tests/test_cmg_axis_convergence_stencils.py tests/test_cmg_outer_boundary_sensitivity.py tests/test_cmg_torque_power_balance.py
           python -m unittest discover -s tests -p "test_cmg_axis_convergence_stencils.py" -v
           python -m unittest discover -s tests -p "test_cmg_outer_boundary_sensitivity.py" -v
+          python -m unittest discover -s tests -p "test_cmg_torque_power_balance.py" -v
       - name: Execute the three-grid CMG axis-convergence study
         run: python scripts/run_cmg_axis_separated_convergence.py
-      - name: Execute outer-boundary sensitivity study
+      - name: Derive torque and kinematic power balance\n        run: python scripts/run_cmg_torque_power_balance.py\n      - name: Execute outer-boundary sensitivity study
         run: python scripts/run_cmg_outer_boundary_sensitivity.py
       - name: Verify and upload numerical artifacts
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cmg-axis-and-boundary-validation
+          name: cmg-coupled-physics-validation
           path: artifacts/cmg_*.json
           if-no-files-found: error
           retention-days: 30
