@@ -164,7 +164,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         )
         self.assertEqual(
             report["reference_implementation"]["api"],
-            "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
+            "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + explicit tensor-vector contraction",
         )
         self.assertIn(
             "Newell_vs_MagTense_volume_tensor",
