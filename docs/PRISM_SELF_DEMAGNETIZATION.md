@@ -1,6 +1,10 @@
-# Cell-centred finite-prism self-demagnetization prototype
+# Finite-prism self-demagnetization and recoil solver
 
-`mithalbach.prism_demagnetization.solve_prism_recoil_cells` solves a reversible linear-recoil approximation in a finite rectangular prism.
+<aside>
+The original point-collocation formulation documented in the historical sections below has been superseded as the constitutive solver by the Newell analytical volume-averaged operator. The current implementation and its limits are described in **Production solver upgraded to Newell volume-averaged interactions** near the end of this document. Point-centre formulas remain useful only for the separate point-field diagnostic.
+</aside>
+
+`mithalbach.prism_demagnetization.solve_prism_recoil_cells` now solves the reversible linear-recoil approximation using Newell's analytical receiver-volume-averaged interaction tensor.
 
 ## Discrete field equation
 
