@@ -16,6 +16,7 @@ import numpy as np
 
 from mithalbach.dipole import MU0
 from mithalbach.material import PermanentMagnetMaterial
+from mithalbach.prism import field as prism_field
 from mithalbach.prism_demagnetization import solve_prism_recoil_cells
 
 
@@ -44,6 +45,7 @@ def compare_case(
     quadrature_order: int,
     temperature_K: float,
     external_field_A_per_m: tuple[float, float, float],
+    decompose_sources: bool = False,
 ) -> dict[str, object]:
     try:
         from magtense.magstatics import Tiles, get_H_field
@@ -124,6 +126,88 @@ def compare_case(
         magtense_version = version("magtense")
     except PackageNotFoundError:
         magtense_version = "UNKNOWN"
+
+    source_decomposition = None
+    if decompose_sources:
+        # Decompose the field into source-cell contributions. This is an
+        # O(N_cells^2) diagnostic and is opt-in; no constitutive refit occurs.
+        mith_source = np.zeros((len(centres), len(centres), 3), dtype=float)
+        mag_source = np.zeros_like(mith_source)
+        for source_index in range(len(centres)):
+            source_m = magnetization[source_index]
+            source_b = prism_field(
+                centres,
+                centres[source_index],
+                cell_dimensions[source_index],
+                source_m,
+                rotation_global_from_local=None,
+                order=quadrature_order,
+            )
+            source_h = source_b / MU0
+            # prism_field adds +mu0*M at points inside its source prism.
+            source_h[source_index] -= source_m
+            mith_source[:, source_index, :] = source_h
+
+            source_magnitude = float(np.linalg.norm(source_m))
+            source_direction = source_m / source_magnitude
+            source_tile = Tiles(
+                n=1,
+                tile_type=2,
+                size=cell_dimensions[source_index].tolist(),
+                offset=centres[source_index].tolist(),
+                M_rem=[source_magnitude],
+                easy_axis=[source_direction.tolist()],
+                mu_r_ea=1.0,
+                mu_r_oa=1.0,
+                magnet_type=1,
+            )
+            source_tile.M = [source_m.tolist()]
+            source_h_mag = np.asarray(
+                get_H_field(source_tile, points), dtype=np.float64
+            )
+            if source_h_mag.shape != (len(centres), 3) or not np.all(np.isfinite(source_h_mag)):
+                raise RuntimeError(
+                    "Unexpected per-source MagTense field shape/value: "
+                    f"{source_h_mag.shape}"
+                )
+            mag_source[:, source_index, :] = source_h_mag
+
+        mith_sum = np.sum(mith_source, axis=1)
+        mag_sum = np.sum(mag_source, axis=1)
+        h_mith_demag = h_mithalbach - np.asarray(
+            external_field_A_per_m, dtype=float
+        )[None, :]
+        source_delta = mith_source - mag_source
+        source_decomposition = {
+            "definition": "H[target_cell, source_cell, xyz] in A/m; applied external field excluded",
+            "mithalbach_source_sum_max_abs_residual_A_per_m": float(
+                np.max(np.abs(mith_sum - h_mith_demag))
+            ),
+            "magtense_source_sum_max_abs_residual_A_per_m": float(
+                np.max(np.abs(mag_sum - (h_magtense - np.asarray(external_field_A_per_m)[None, :])))
+            ),
+            "source_field_difference_rms_A_per_m": float(
+                np.sqrt(np.mean(np.sum(source_delta**2, axis=2)))
+            ),
+            "source_field_difference_max_abs_component_A_per_m": float(
+                np.max(np.abs(source_delta))
+            ),
+            "per_target_source_contributions": [
+                {
+                    "target_cell_index": target_index,
+                    "sources": [
+                        {
+                            "source_cell_index": source_index,
+                            "H_mithalbach_A_per_m": mith_source[target_index, source_index].tolist(),
+                            "H_magtense_A_per_m": mag_source[target_index, source_index].tolist(),
+                            "difference_A_per_m": source_delta[target_index, source_index].tolist(),
+                        }
+                        for source_index in range(len(centres))
+                    ],
+                }
+                for target_index in range(len(centres))
+            ],
+        }
 
     analytic_self_reference = None
     if len(centres) == 1:
@@ -236,6 +320,10 @@ def main() -> int:
         metavar=("NX", "NY", "NZ"),
     )
     parser.add_argument("--quadrature-order", type=int, default=16)
+    parser.add_argument(
+        "--decompose-sources", action="store_true",
+        help="Compare every source-cell contribution separately (O(N_cells^2)).",
+    )
     parser.add_argument("--temperature-K", type=float, default=293.15)
     parser.add_argument(
         "--external-field-A-per-m", nargs=3, type=float, default=(0.0, 0.0, 0.0),
@@ -251,6 +339,7 @@ def main() -> int:
             args.quadrature_order,
             args.temperature_K,
             tuple(args.external_field_A_per_m),
+            decompose_sources=args.decompose_sources,
         )
     except Exception as exc:
         print(f"MagTense comparison failed: {exc}", file=sys.stderr)
