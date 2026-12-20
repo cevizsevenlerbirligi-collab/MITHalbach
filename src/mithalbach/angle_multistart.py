@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from .angle_optimization import (
     _magnets_with_angle_offsets,
     _wrap_angle,
@@ -57,7 +59,7 @@ def optimize_field_match_angles_multistart(
     """
     if (
         isinstance(n_starts, bool)
-        or not isinstance(n_starts, (int, __import__("numpy").integer))
+        or not isinstance(n_starts, (int, np.integer))
         or n_starts <= 0
     ):
         raise ValueError("n_starts must be a positive integer")
