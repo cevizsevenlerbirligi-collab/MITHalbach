@@ -126,10 +126,27 @@ def compare_case(
         magtense_version = "UNKNOWN"
 
     analytic_self_reference = None
-    if len(centres) == 1 and np.allclose(cell_dimensions, cell_dimensions[0]):
-        expected_self_h = -magnetization[0] / 3.0
+    if len(centres) == 1:
+        # Exact centre demagnetizing factors for a uniformly magnetized
+        # rectangular prism. The solver's easy axis is local +z by default.
+        a, b, c = cell_dimensions[0]
+        dimensions_squared = a*a + b*b + c*c
+        factors = np.asarray([
+            (2.0 / np.pi) * np.arctan(
+                (b*c) / (a * np.sqrt(dimensions_squared))
+            ),
+            (2.0 / np.pi) * np.arctan(
+                (a*c) / (b * np.sqrt(dimensions_squared))
+            ),
+            (2.0 / np.pi) * np.arctan(
+                (a*b) / (c * np.sqrt(dimensions_squared))
+            ),
+        ])
+        expected_self_h = np.asarray([0.0, 0.0, -factors[2] * scalar_m[0]])
         applied_h = np.asarray(external_field_A_per_m, dtype=float)
         analytic_self_reference = {
+            "centre_demagnetizing_factors_local_xyz": factors.tolist(),
+            "demagnetizing_factor_sum": float(np.sum(factors)),
             "expected_demagnetizing_H_vector_A_per_m": expected_self_h.tolist(),
             "mithalbach_absolute_error_A_per_m": float(
                 np.linalg.norm(h_mithalbach[0] - applied_h - expected_self_h)
@@ -200,7 +217,7 @@ def compare_case(
         "limitations": [
             "source-equivalent MITHalbach result uses cell-centred surface-charge quadrature",
             "MagTense result uses its analytical prism demagnetization tensor",
-            "comparison is at target cell centres, not a continuous-domain mesh-convergence proof",
+            "one-cell self-field is checked against exact rectangular-prism centre factors; multi-cell comparison is at target cell centres, not a continuous-domain mesh-convergence proof",
             "linear reversible recoil only; no hysteresis or irreversible demagnetization",
             "N50 material values are a provisional selected fixture, not measured specimen data",
             "not FEM or experimental validation",
