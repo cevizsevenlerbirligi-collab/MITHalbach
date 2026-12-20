@@ -134,3 +134,11 @@ size array for each single-source tile in source-decomposition mode. The
 MITHalbach prism kernel receives the original three-component vector for
 every source cell. Mocked regression coverage asserts these shapes; this
 checks API plumbing only and does not replace a run against MagTense itself.
+
+
+The explicit per-tile shape follows the upstream MagTense Tiles.size
+setter, which stores geometry as an (n_tiles, 3) array and broadcasts a
+single flat three-vector only when the setter receives that exact flat form.
+The harness now avoids relying on that broadcast special case. See the
+upstream implementation at
+https://github.com/cmt-dtu-energy/MagTense/blob/a5cd4588d30714dfa14d736d7882d7178d4cd487/python/src/magtense/magstatics.py
