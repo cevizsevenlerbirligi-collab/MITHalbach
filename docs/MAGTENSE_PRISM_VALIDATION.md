@@ -585,3 +585,11 @@ MagTense API source audit:
 New reference: Newell, Williams & Dunlop (1993), DOI 10.1029/93JB00694. The Newell formula is implemented in src/mithalbach/newell_demagnetization.py and uses the published 27-point second-difference form with f and g auxiliary functions. The far-field expansion is activated using r_switch=(5e15*h_max^4*V_source*V_receiver)^(1/10), with equal source and receiver cell volumes in the current mesh; near-field calculations use the analytical expression. The switch is tested against 70-digit references for cubes, moderate aspect ratios, 10:1 rods and thin plates.
 
 The comparison is independent in implementation, but both MagTense and MITHalbach represent the same ideal uniformly magnetized cuboid physics. It is not an experimental validation.
+## Independent energy cross-check
+
+The harness now evaluates the discrete demagnetizing energy twice:
+
+- Newell: E = (mu0/2) * Vcell * sum_ij M_i dot (N_ij @ M_j).
+- MagTense: E = -(mu0/2) * Vcell * sum_i M_i dot H_demag_avg,i, where H_demag_avg is obtained from the independently returned MagTense volume-averaged tensor. Applied external field is excluded.
+
+The JSON artifact reports both energies, absolute difference and relative difference. This is an independent implementation-level energy comparison, not an experimental measurement. The test harness also verifies that the MagTense energy is finite and positive for its deterministic cube fixture.
