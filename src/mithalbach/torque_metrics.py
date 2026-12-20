@@ -61,7 +61,7 @@ def periodic_torque_metrics(rotor_angles_rad, torque_Nm, *, period_rad=2.0 * mat
     rms_ripple = math.sqrt(max(float(np.sum(variance_integrals) / period), 0.0))
     peak_to_peak = float(np.max(torque) - np.min(torque))
     mean_zero_tolerance = (
-        64.0 * np.finfo(float).eps * max(float(np.max(np.abs(torque))), 1.0)
+        64.0 * np.finfo(float).eps * float(np.max(np.abs(torque)))
     )
     normalized = (
         peak_to_peak / abs(mean_torque)
