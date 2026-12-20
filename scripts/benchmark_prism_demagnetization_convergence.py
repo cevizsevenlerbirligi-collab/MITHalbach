@@ -1,11 +1,12 @@
-"""Bounded C20 mesh/quadrature benchmark for the finite-prism recoil solver.
+"""Controlled C20 mesh/quadrature benchmark for the production prism recoil solver.
 
-Run from the repository root:
+Run from the software repository root:
     python scripts/benchmark_prism_demagnetization_convergence.py
 
-The benchmark deliberately respects the production 64-cell cap. It reports
-mean, RMS spread, extrema and constitutive residual separately. It is a
-numerical diagnostic, not experimental or FEM validation.
+All cases stay within the production 64-cell cap. Mesh pairs are selected so
+cell aspect ratios are preserved under a factor-two refinement:
+cube 2^3 -> 4^3; thin 2x2x1 -> 4x4x2; elongated 2x1x1 -> 4x2x2.
+This is numerical verification, not experimental or FEM validation.
 """
 from __future__ import annotations
 
@@ -16,7 +17,6 @@ import numpy as np
 
 from mithalbach.material import PermanentMagnetMaterial
 from mithalbach.prism_demagnetization import solve_prism_recoil_cells
-
 
 MATERIAL = PermanentMagnetMaterial(
     grade="N50 candidate",
@@ -35,28 +35,29 @@ MATERIAL = PermanentMagnetMaterial(
     source="Shin-Etsu N50 datasheet; candidate fixture, not specimen data",
 )
 TEMPERATURE_K = 293.15
-GEOMETRIES = {
-    "cube_1_1_1": ((0.010, 0.010, 0.010), (1, 1, 1)),
-    "cube_2_2_2": ((0.010, 0.010, 0.010), (2, 2, 2)),
-    "cube_3_3_3": ((0.010, 0.010, 0.010), (3, 3, 3)),
-    "cube_4_4_4": ((0.010, 0.010, 0.010), (4, 4, 4)),
-    "flat_4_4_2": ((0.020, 0.020, 0.004), (4, 4, 2)),
-    "flat_4_4_4": ((0.020, 0.020, 0.004), (4, 4, 4)),
-    "elongated_4_2_2": ((0.020, 0.010, 0.005), (4, 2, 2)),
-    "elongated_4_4_4": ((0.020, 0.010, 0.005), (4, 4, 4)),
-}
+
+# Paired entries are controlled refinements with preserved cell aspect ratio.
+CASES = (
+    ("cube_coarse", (0.010, 0.010, 0.010), (2, 2, 2)),
+    ("cube_fine", (0.010, 0.010, 0.010), (4, 4, 4)),
+    ("thin_coarse", (0.020, 0.020, 0.004), (2, 2, 1)),
+    ("thin_fine", (0.020, 0.020, 0.004), (4, 4, 2)),
+    ("elongated_coarse", (0.020, 0.010, 0.005), (2, 1, 1)),
+    ("elongated_fine", (0.020, 0.010, 0.005), (4, 2, 2)),
+)
+ORDERS = (8, 12, 16, 24)
 
 
 def main() -> int:
     writer = csv.writer(sys.stdout)
     writer.writerow([
-        "geometry", "dimensions_m", "subdivisions", "cells",
-        "quadrature_order", "mean_M_A_per_m", "rms_spread_A_per_m",
-        "min_M_A_per_m", "max_M_A_per_m",
+        "geometry_case", "dimensions_m", "subdivisions", "cell_dimensions_m",
+        "cells", "quadrature_order", "mean_M_A_per_m",
+        "rms_spread_A_per_m", "min_M_A_per_m", "max_M_A_per_m",
         "max_constitutive_residual_A_per_m", "iterations",
     ])
-    for name, (dimensions, subdivisions) in GEOMETRIES.items():
-        for order in (8, 12):
+    for name, dimensions, subdivisions in CASES:
+        for order in ORDERS:
             result = solve_prism_recoil_cells(
                 MATERIAL,
                 (0.0, 0.0, 0.0),
@@ -68,19 +69,18 @@ def main() -> int:
                 max_iterations=100,
                 relaxation=0.8,
             )
-            values = np.asarray(
-                result["cell_magnetization_parallel_A_per_m"], dtype=float
-            )
+            values = np.asarray(result["cell_magnetization_parallel_A_per_m"], dtype=float)
             mean = float(np.mean(values))
-            rms_spread = float(np.sqrt(np.mean((values - mean) ** 2)))
+            rms = float(np.sqrt(np.mean((values - mean) ** 2)))
             writer.writerow([
                 name,
                 "x".join(f"{v:.6g}" for v in dimensions),
                 "x".join(str(v) for v in subdivisions),
+                "x".join(f"{v:.6g}" for v in result["cell_dimensions_m"]),
                 result["cell_count"],
                 order,
                 f"{mean:.9f}",
-                f"{rms_spread:.9f}",
+                f"{rms:.9f}",
                 f"{float(np.min(values)):.9f}",
                 f"{float(np.max(values)):.9f}",
                 f"{result['max_constitutive_residual_A_per_m']:.9g}",
