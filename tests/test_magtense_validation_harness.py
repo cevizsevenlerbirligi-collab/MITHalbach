@@ -15,6 +15,7 @@ from unittest.mock import patch
 import numpy as np
 
 from mithalbach.dipole import MU0
+from mithalbach.newell_demagnetization import newell_prism_block
 
 
 SCRIPT_PATH = (
@@ -186,13 +187,13 @@ class MagTenseHarnessTests(unittest.TestCase):
         )
         self.assertLess(
             report["analytic_self_demagnetization_check"][
-                "mithalbach_absolute_error_A_per_m"
+                "mithalbach_volume_average_absolute_error_A_per_m"
             ],
             1e-7,
         )
         self.assertLess(
             report["analytic_self_demagnetization_check"][
-                "magtense_absolute_error_A_per_m"
+                "magtense_point_centre_absolute_error_A_per_m"
             ],
             1e-7,
         )
@@ -256,11 +257,18 @@ class MagTenseHarnessTests(unittest.TestCase):
             )
         check = report["analytic_self_demagnetization_check"]
         np.testing.assert_allclose(
-            check["centre_demagnetizing_factors_local_xyz"], factors,
+            check["point_centre_demagnetizing_factors_local_xyz"], factors,
             rtol=0, atol=1e-14,
         )
-        self.assertLess(check["mithalbach_absolute_error_A_per_m"], 1e-7)
-        self.assertLess(check["magtense_absolute_error_A_per_m"], 1e-7)
+        self.assertLess(
+            check["mithalbach_volume_average_absolute_error_A_per_m"], 1e-7
+        )
+        self.assertLess(
+            check["magtense_point_centre_absolute_error_A_per_m"], 1e-7
+        )
+        self.assertLess(
+            check["magtense_volume_average_absolute_error_A_per_m"], 1e-7
+        )
 
     def test_one_cell_source_decomposition_reconstructs_both_total_fields(self):
         magnetization_scalar = 1.1e6
