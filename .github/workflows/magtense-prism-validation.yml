@@ -7,7 +7,9 @@ on:
       - "src/mithalbach/prism_demagnetization.py"
       - "src/mithalbach/prism.py"
       - "scripts/validate_prism_recoil_against_magtense.py"
+      - "scripts/compare_prism_validation_artifacts.py"
       - "tests/test_magtense_validation_harness.py"
+      - "tests/test_compare_prism_validation_artifacts.py"
       - "pyproject.toml"
       - ".github/workflows/magtense-prism-validation.yml"
   workflow_dispatch:
@@ -30,6 +32,8 @@ jobs:
           python -m pip install -e ".[magtense-validation]"
       - name: Test comparison harness plumbing with a mocked API
         run: python tests/test_magtense_validation_harness.py -v
+      - name: Test saved mesh and quadrature artifact comparator
+        run: python tests/test_compare_prism_validation_artifacts.py -v
       - name: Compare one-cell cube self-demagnetization
         run: |
           mkdir -p artifacts/magtense-validation
