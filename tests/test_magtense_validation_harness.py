@@ -52,8 +52,12 @@ def _centre_demag_factors(dimensions):
 def fake_get_h_field(tiles, points):
     points = np.asarray(points, dtype=float)
     magnetization = np.asarray(tiles.M, dtype=float)
-    if points.shape != magnetization.shape:
-        raise AssertionError("test fake expects one target point per tile")
+    if points.ndim != 2 or points.shape[1] != 3:
+        raise AssertionError("test fake expects an (N, 3) target-point array")
+    if len(points) != len(magnetization):
+        # The fixed external observation grid is intentionally independent
+        # of tile count. This fake returns a zero external field there.
+        return np.zeros((len(points), 3), dtype=float)
     dimensions = np.asarray(tiles.kwargs["size"], dtype=float)
     if dimensions.ndim == 2:
         dimensions = dimensions[0]
