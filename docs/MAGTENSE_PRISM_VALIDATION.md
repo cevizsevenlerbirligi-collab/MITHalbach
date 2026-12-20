@@ -607,3 +607,6 @@ The one-cell artifact now reports two different self-field references instead of
 - MagTense tile_type=8 with explicit obs_size is compared with the same prescribed-magnetization volume-average field.
 
 For a non-cubic prism, point-centre factors and magnetometric volume-average factors are not interchangeable. The artifact stores them separately and reports separate absolute errors. This prevents a false validation failure or a false pass caused by comparing different observables.
+## Validation artifact schema version 2
+
+Validation JSON now includes artifact_schema_version=2. The comparator rejects unversioned or older artifacts because version 2 requires full Newell-versus-MagTense block-tensor and energy diagnostics. This avoids silently treating older point-collocation artifacts as if they contained the new volume-average evidence.
