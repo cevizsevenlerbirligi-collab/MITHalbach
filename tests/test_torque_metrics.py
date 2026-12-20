@@ -37,6 +37,14 @@ class PeriodicTorqueMetricsTests(unittest.TestCase):
         result = periodic_torque_metrics(angles, torque)
         self.assertIsNone(result['normalized_peak_to_peak_ripple'])
 
+    def test_normalized_ripple_threshold_is_scale_invariant(self):
+        angles = np.linspace(0.0, 2.0 * math.pi, 64, endpoint=False)
+        torque = 1e-20 * (2.0 + np.cos(angles))
+        result = periodic_torque_metrics(angles, torque)
+        self.assertAlmostEqual(
+            result["normalized_peak_to_peak_ripple"], 1.0, places=12
+        )
+
     def test_invalid_samples_and_duplicate_periodic_angles_rejected(self):
         with self.assertRaises(ValueError):
             periodic_torque_metrics([0.0, 1.0, 1.0], [1.0, 2.0, 3.0])
