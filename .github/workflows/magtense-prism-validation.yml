@@ -45,6 +45,14 @@ jobs:
             --subdivisions 2 2 2 \
             --quadrature-order 16 \
             --output artifacts/magtense-validation/cube-2x2x2.json
+      - name: Compare source-resolved 2x2x2 cell contributions
+        run: |
+          python scripts/validate_prism_recoil_against_magtense.py \
+            --dimensions-mm 10 10 10 \
+            --subdivisions 2 2 2 \
+            --quadrature-order 24 \
+            --decompose-sources \
+            --output artifacts/magtense-validation/cube-2x2x2-source-decomposition.json
       - name: Upload independent-kernel comparison evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
