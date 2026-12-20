@@ -117,6 +117,26 @@ class MagnetAngleObjectiveTests(unittest.TestCase):
                 delta=max(1e-12, abs(finite_difference) * 2e-5),
             )
 
+    def test_extreme_finite_weights_normalize_without_overflow(self):
+        result = field_match_objective_and_gradient(
+            self.points, self.magnets, self.target,
+            weights=[1e308, 1e308, 1e308],
+        )
+        np.testing.assert_allclose(
+            result["normalized_weights"],
+            np.full(3, 1.0 / 3.0),
+            rtol=1e-15,
+            atol=0.0,
+        )
+        self.assertTrue(np.isfinite(result["objective_T2"]))
+
+    def test_boolean_weights_rejected(self):
+        with self.assertRaisesRegex(ValueError, "real numeric"):
+            field_match_objective_and_gradient(
+                self.points, self.magnets, self.target,
+                weights=[True, False, True],
+            )
+
     def test_invalid_target_and_weights_rejected(self):
         with self.assertRaises(ValueError):
             field_match_objective_and_gradient(
