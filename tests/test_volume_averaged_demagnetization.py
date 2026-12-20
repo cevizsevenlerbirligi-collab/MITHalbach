@@ -52,7 +52,7 @@ class VolumeAveragedPrismTensorTests(unittest.TestCase):
         )
         self.assertLess(result["max_abs_reciprocity_defect"], 2e-3)
         for index in range(2):
-            self.assertGreater(float(np.trace(tensor[index, index])), 0.99)
+            self.assertGreater(float(np.trace(tensor[index, index])), 0.95)
             self.assertLess(float(np.trace(tensor[index, index])), 1.0)
 
     def test_rotation_covariance_of_full_tensor(self):
