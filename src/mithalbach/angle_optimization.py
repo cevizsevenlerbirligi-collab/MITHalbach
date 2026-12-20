@@ -12,7 +12,10 @@ from .multimagnet import validate_system
 def _finite_positive(value, name):
     if isinstance(value, bool):
         raise ValueError(f"{name} must be finite and positive")
-    result = float(value)
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be finite and positive") from exc
     if not math.isfinite(result) or result <= 0.0:
         raise ValueError(f"{name} must be finite and positive")
     return result
@@ -97,12 +100,20 @@ def optimize_field_match_angles(
     minimum_step = _finite_positive(minimum_step_rad, "minimum_step_rad")
     if minimum_step > initial_step:
         raise ValueError("minimum_step_rad cannot exceed initial_step_rad")
-    if isinstance(armijo_c1, bool) or not math.isfinite(float(armijo_c1)) or not 0.0 < float(armijo_c1) < 1.0:
+    try:
+        armijo = float(armijo_c1)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("armijo_c1 must lie strictly between zero and one") from exc
+    if isinstance(armijo_c1, bool) or not math.isfinite(armijo) or not 0.0 < armijo < 1.0:
         raise ValueError("armijo_c1 must lie strictly between zero and one")
+    try:
+        shrink = float(backtracking_factor)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("backtracking_factor must lie strictly between zero and one") from exc
     if (
         isinstance(backtracking_factor, bool)
-        or not math.isfinite(float(backtracking_factor))
-        or not 0.0 < float(backtracking_factor) < 1.0
+        or not math.isfinite(shrink)
+        or not 0.0 < shrink < 1.0
     ):
         raise ValueError("backtracking_factor must lie strictly between zero and one")
 
@@ -157,7 +168,7 @@ def optimize_field_match_angles(
                 for index, magnet_id in enumerate(magnet_ids)
             }
             trial_magnets, trial, trial_gradient = evaluate(trial_offsets)
-            required_decrease = float(armijo_c1) * step * gradient_norm
+            required_decrease = armijo * step * gradient_norm
             if (
                 math.isfinite(float(trial["objective_T2"]))
                 and float(trial["objective_T2"])
@@ -175,7 +186,7 @@ def optimize_field_match_angles(
                 accepted = True
                 iterations = iteration + 1
                 break
-            step *= float(backtracking_factor)
+            step *= shrink
 
         if not accepted:
             stop_reason = "line_search_failed"
