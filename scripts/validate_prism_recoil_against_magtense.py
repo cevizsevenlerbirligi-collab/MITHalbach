@@ -39,6 +39,54 @@ def _material() -> PermanentMagnetMaterial:
     )
 
 
+
+
+def _fixed_external_observation_points(
+    center_global_m: np.ndarray,
+    dimensions_m: np.ndarray,
+    samples_per_axis: int = 3,
+    offset_fraction: float = 0.25,
+) -> np.ndarray:
+    """Build one mesh-independent set of points outside all six prism faces."""
+    center = np.asarray(center_global_m, dtype=np.float64)
+    dimensions = np.asarray(dimensions_m, dtype=np.float64)
+    if center.shape != (3,) or not np.all(np.isfinite(center)):
+        raise ValueError("observation-grid centre must be a finite 3-vector")
+    if (
+        dimensions.shape != (3,)
+        or not np.all(np.isfinite(dimensions))
+        or np.any(dimensions <= 0.0)
+    ):
+        raise ValueError("observation-grid dimensions must be three positive lengths")
+    if (
+        isinstance(samples_per_axis, bool)
+        or not isinstance(samples_per_axis, int)
+        or samples_per_axis < 2
+    ):
+        raise ValueError("samples_per_axis must be an integer >= 2")
+    if not np.isfinite(offset_fraction) or offset_fraction <= 0.0:
+        raise ValueError("offset_fraction must be positive and finite")
+
+    half = dimensions / 2.0
+    offset = offset_fraction * float(np.max(dimensions))
+    coordinates = [
+        np.linspace(-half[index], half[index], samples_per_axis)
+        for index in range(3)
+    ]
+    points = []
+    for axis in range(3):
+        other = [index for index in range(3) if index != axis]
+        first, second = np.meshgrid(
+            coordinates[other[0]], coordinates[other[1]], indexing="ij"
+        )
+        for sign in (-1.0, 1.0):
+            face_points = np.zeros((first.size, 3), dtype=np.float64)
+            face_points[:, axis] = sign * (half[axis] + offset)
+            face_points[:, other[0]] = first.reshape(-1)
+            face_points[:, other[1]] = second.reshape(-1)
+            points.append(face_points + center[None, :])
+    return np.concatenate(points, axis=0)
+
 def compare_case(
     dimensions_m: tuple[float, float, float],
     subdivisions: tuple[int, int, int],
@@ -144,6 +192,47 @@ def compare_case(
             f"Unexpected MagTense field output shape/value: {h_magtense.shape}"
         )
     h_magtense += np.asarray(external_field_A_per_m, dtype=float)[None, :]
+
+    # Compare both source discretizations on one fixed physical observation
+    # grid outside the complete magnet. The grid depends only on the physical
+    # prism geometry, never on the cell subdivision.
+    observation_points = _fixed_external_observation_points(
+        np.zeros(3, dtype=np.float64),
+        np.asarray(dimensions_m, dtype=np.float64),
+    )
+    h_mithalbach_external = np.zeros_like(observation_points)
+    for source_index, source_centre in enumerate(centres):
+        source_b = prism_field(
+            observation_points,
+            source_centre,
+            cell_dimensions,
+            magnetization[source_index],
+            rotation_global_from_local=None,
+            order=quadrature_order,
+        )
+        h_mithalbach_external += source_b / MU0
+    h_magtense_external = np.asarray(
+        get_H_field(tiles, np.asarray(observation_points, dtype=np.float64, order="F")),
+        dtype=np.float64,
+    )
+    if (
+        h_magtense_external.shape != observation_points.shape
+        or not np.all(np.isfinite(h_magtense_external))
+    ):
+        raise RuntimeError(
+            "Unexpected MagTense external observation-grid field shape/value: "
+            f"{h_magtense_external.shape}"
+        )
+    applied_external = np.asarray(external_field_A_per_m, dtype=np.float64)
+    h_mithalbach_external += applied_external[None, :]
+    h_magtense_external += applied_external[None, :]
+    external_delta = h_mithalbach_external - h_magtense_external
+    external_reference_rms = float(
+        np.sqrt(np.mean(np.sum(h_magtense_external**2, axis=1)))
+    )
+    external_difference_rms = float(
+        np.sqrt(np.mean(np.sum(external_delta**2, axis=1)))
+    )
 
     # MITHalbach stores B_internal = mu0 * (H_internal + M_target).
     # Remove only the target cell's own +M term to recover its H vector.
@@ -313,6 +402,24 @@ def compare_case(
             }
             for index in range(len(centres))
         ],
+        "fixed_external_observation_grid": {
+            "definition": "six offset face planes; same physical coordinates for every subdivision of this prism",
+            "point_count": int(len(observation_points)),
+            "offset_fraction_of_maximum_prism_dimension": 0.25,
+            "points_global_m": observation_points.tolist(),
+            "mithalbach_H_global_A_per_m": h_mithalbach_external.tolist(),
+            "magtense_H_global_A_per_m": h_magtense_external.tolist(),
+            "difference_H_global_A_per_m": external_delta.tolist(),
+            "rms_vector_difference_A_per_m": external_difference_rms,
+            "rms_reference_field_A_per_m": external_reference_rms,
+            "relative_rms_vector_difference": (
+                external_difference_rms / external_reference_rms
+                if external_reference_rms > 0.0 else None
+            ),
+            "max_abs_component_difference_A_per_m": float(
+                np.max(np.abs(external_delta))
+            ),
+        },
         "field_comparison": {
             "rms_vector_difference_A_per_m": difference_rms,
             "rms_reference_field_A_per_m": reference_rms,
