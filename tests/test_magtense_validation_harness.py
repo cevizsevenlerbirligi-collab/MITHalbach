@@ -1,0 +1,141 @@
+"""Unit tests for the MagTense comparison harness plumbing.
+
+These tests use a tiny fake MagTense API. They validate argument mapping,
+vector bookkeeping and JSON-safe report values, not MagTense itself.
+"""
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import sys
+import types
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from mithalbach.dipole import MU0
+
+
+SCRIPT_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "scripts"
+    / "validate_prism_recoil_against_magtense.py"
+)
+SPEC = importlib.util.spec_from_file_location(
+    "mithalbach_magtense_validation_harness", SCRIPT_PATH
+)
+HARNESS = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(HARNESS)
+
+
+class FakeTiles:
+    last_instance = None
+
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.M = None
+        FakeTiles.last_instance = self
+
+
+def fake_get_h_field(tiles, points):
+    points = np.asarray(points, dtype=float)
+    magnetization = np.asarray(tiles.M, dtype=float)
+    if points.shape != magnetization.shape:
+        raise AssertionError("test fake expects one target point per tile")
+    # Exact centre field for a uniformly magnetized cube, with no interactions.
+    return -magnetization / 3.0
+
+
+class MagTenseHarnessTests(unittest.TestCase):
+    def setUp(self):
+        FakeTiles.last_instance = None
+        magtense = types.ModuleType("magtense")
+        magstatics = types.ModuleType("magtense.magstatics")
+        magstatics.Tiles = FakeTiles
+        magstatics.get_H_field = fake_get_h_field
+        magtense.magstatics = magstatics
+        self.modules = patch.dict(
+            sys.modules,
+            {"magtense": magtense, "magtense.magstatics": magstatics},
+        )
+        self.modules.start()
+        self.addCleanup(self.modules.stop)
+
+    def test_one_cell_cube_reconstructs_vector_field_and_analytic_self_check(self):
+        magnetization_scalar = 1.1e6
+        magnetization = np.array([0.0, 0.0, magnetization_scalar])
+        external = np.array([120.0, -75.0, 40.0])
+        h_internal = -magnetization / 3.0 + external
+        b_internal = MU0 * (h_internal + magnetization)
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": [0.01, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar],
+            "cell_B_internal_global_T": [b_internal.tolist()],
+            "iterations": 3,
+            "max_constitutive_residual_A_per_m": 1e-8,
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            report = HARNESS.compare_case(
+                (0.01, 0.01, 0.01),
+                (1, 1, 1),
+                16,
+                293.15,
+                tuple(external),
+            )
+
+        self.assertEqual(FakeTiles.last_instance.kwargs["tile_type"], 2)
+        np.testing.assert_allclose(
+            np.asarray(FakeTiles.last_instance.M), magnetization[None, :]
+        )
+        np.testing.assert_allclose(
+            report["per_cell_comparison"][0]["H_mithalbach_global_A_per_m"],
+            report["per_cell_comparison"][0]["H_magtense_global_A_per_m"],
+            rtol=0,
+            atol=1e-7,
+        )
+        self.assertLess(
+            report["field_comparison"]["rms_vector_difference_A_per_m"], 1e-7
+        )
+        self.assertLess(
+            report["analytic_self_demagnetization_check"][
+                "magtense_absolute_error_A_per_m"
+            ],
+            1e-7,
+        )
+        self.assertEqual(
+            report["evidence_status"],
+            "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
+        )
+
+    def test_zero_reference_field_uses_json_safe_null_relative_error(self):
+        magnetization_scalar = 1.0e6
+        magnetization = np.array([0.0, 0.0, magnetization_scalar])
+        b_internal = MU0 * (-magnetization / 3.0 + magnetization)
+        solver_result = {
+            "cell_centres_global_m": [[0.0, 0.0, 0.0]],
+            "cell_dimensions_m": [0.01, 0.01, 0.01],
+            "easy_axis_global": [0.0, 0.0, 1.0],
+            "cell_magnetization_parallel_A_per_m": [magnetization_scalar],
+            "cell_B_internal_global_T": [b_internal.tolist()],
+            "iterations": 2,
+            "max_constitutive_residual_A_per_m": 0.0,
+        }
+        with patch.object(
+            HARNESS, "solve_prism_recoil_cells", return_value=solver_result
+        ):
+            report = HARNESS.compare_case(
+                (0.01, 0.01, 0.01), (1, 1, 1), 16, 293.15, (0.0, 0.0, 0.0)
+            )
+        self.assertIsNone(
+            report["field_comparison"]["relative_rms_vector_difference"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
