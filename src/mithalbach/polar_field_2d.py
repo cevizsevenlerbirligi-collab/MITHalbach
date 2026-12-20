@@ -459,12 +459,28 @@ def maxwell_stress_torque_angle_gradients(
     if not np.array_equal(np.asarray(solution.get("remanence_tangential_t")), btm):
         raise ValueError("solution tangential remanence does not match material_map")
 
+    r_max = _finite_scalar("material_map r_max_m", material_map["r_max_m"])
+    if solution.get("r_max_m") != r_max:
+        raise ValueError("solution radial domain does not match material_map")
+    nr, nt = mu.shape
+    expected_r = (np.arange(nr, dtype=float) + 0.5) * (r_max / nr)
+    expected_theta = (np.arange(nt, dtype=float) + 0.5) * (TAU / nt)
+    r = np.asarray(solution.get("r_centers_m"), dtype=float)
+    theta = np.asarray(solution.get("theta_centers_rad"), dtype=float)
+    if not np.array_equal(r, expected_r) or not np.array_equal(theta, expected_theta):
+        raise ValueError("solution grid coordinates do not match material_map")
+    field_r = np.asarray(solution.get("B_r_T"), dtype=float)
+    field_theta = np.asarray(solution.get("B_theta_T"), dtype=float)
+    if (
+        field_r.shape != mu.shape or field_theta.shape != mu.shape
+        or not np.all(np.isfinite(field_r)) or not np.all(np.isfinite(field_theta))
+    ):
+        raise ValueError("solution field arrays must be finite and match material_map grid")
+
     masks = material_map["sector_masks"]
     if not isinstance(masks, dict):
         raise ValueError("material_map sector_masks must be a dictionary")
     base_torque = maxwell_stress_torque(solution, radius, length)
-    r = np.asarray(solution["r_centers_m"], dtype=float)
-    theta = np.asarray(solution["theta_centers_rad"], dtype=float)
     base_br = np.asarray([
         np.interp(radius, r, solution["B_r_T"][:, j])
         for j in range(len(theta))
@@ -474,13 +490,17 @@ def maxwell_stress_torque_angle_gradients(
         for j in range(len(theta))
     ])
     dtheta = TAU / len(theta)
-    operator = prepare_polar_operator(mu, float(material_map["r_max_m"]))
+    operator = prepare_polar_operator(mu, r_max)
     gradients = {}
 
+    occupied_sector_cells = np.zeros(mu.shape, dtype=bool)
     for sector_id, raw_mask in masks.items():
-        mask = np.asarray(raw_mask, dtype=bool)
-        if mask.shape != mu.shape:
-            raise ValueError(f"sector mask {sector_id} has an invalid shape")
+        mask = np.asarray(raw_mask)
+        if mask.dtype.kind != "b" or mask.shape != mu.shape:
+            raise ValueError(f"sector mask {sector_id} must be a boolean array matching material_map")
+        if np.any(occupied_sector_cells & mask):
+            raise ValueError("sector masks must not overlap")
+        occupied_sector_cells |= mask
         derivative_brm = np.zeros_like(brm)
         derivative_btm = np.zeros_like(btm)
         derivative_brm[mask] = -btm[mask]
@@ -489,7 +509,7 @@ def maxwell_stress_torque_angle_gradients(
             mu,
             derivative_brm,
             derivative_btm,
-            float(material_map["r_max_m"]),
+            r_max,
             relative_tolerance=relative_tolerance,
             max_iterations=max_iterations,
             prepared_operator=operator,
