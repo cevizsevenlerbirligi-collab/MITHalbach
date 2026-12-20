@@ -25,6 +25,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[benchmark]"
+      - name: Execute controlled C20 prism mesh and quadrature benchmark
+        shell: bash
+        run: |
+          mkdir -p artifacts/c20
+          python scripts/benchmark_prism_demagnetization_convergence.py > artifacts/c20/prism-convergence.csv
+          test -s artifacts/c20/prism-convergence.csv
+          test "$(wc -l < artifacts/c20/prism-convergence.csv)" -eq 25
       - name: Execute isolated benchmark harness
         run: python scripts/benchmark_target_machine.py --output artifacts/benchmark-harness/hosted-runner.json
       - name: Verify existing benchmark evidence cannot be overwritten
