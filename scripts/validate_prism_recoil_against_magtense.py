@@ -415,6 +415,13 @@ def compare_case(
             "definition": "six offset face planes; same physical coordinates for every subdivision of this prism",
             "point_count": int(len(observation_points)),
             "offset_fractions_of_maximum_prism_dimension": [0.02, 0.10, 0.25],
+            "offset_shell_index": np.repeat(
+                np.arange(3, dtype=int), len(observation_points) // 3
+            ).tolist(),
+            "offset_fraction_per_point": np.repeat(
+                np.asarray([0.02, 0.10, 0.25], dtype=np.float64),
+                len(observation_points) // 3,
+            ).tolist(),
             "points_global_m": observation_points.tolist(),
             "mithalbach_H_global_A_per_m": h_mithalbach_external.tolist(),
             "magtense_H_global_A_per_m": h_magtense_external.tolist(),
