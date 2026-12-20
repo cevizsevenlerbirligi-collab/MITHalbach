@@ -383,9 +383,12 @@ def solve_prism_recoil_cells(
         ),
         "assumptions": [
             "uniform material grade and temperature in all cells",
-            "magnetization is constrained to one local easy axis",
+            "equal-size parallel cuboid cells with one common local-to-global rotation",
+            "magnetization is constrained to one common local easy axis",
             "linear reversible recoil law only",
             "piecewise-uniform sub-prism magnetization with Newell receiver-volume-averaged interactions",
+            "external applied field is spatially uniform over the prism",
+            "no explicit separate-magnet mutual demagnetization; other magnets may only enter through the prescribed uniform external field",
             "no hysteresis knee, irreversible demagnetization or thermal feedback",
         ],
         "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
