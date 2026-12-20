@@ -2,7 +2,7 @@
 
 This is a 2-D linear magnetostatic scenario study. The PM magnetization
 pattern remains radial-alternating and is not confirmed as the exact paper case.
-The script intentionally limits the largest grid to 400 x 1024 for laptop use.
+The script caps the largest grid at 800 x 1024; monitor memory and runtime on constrained machines.
 """
 from __future__ import annotations
 
