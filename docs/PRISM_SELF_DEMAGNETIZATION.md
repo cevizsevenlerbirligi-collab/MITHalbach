@@ -38,3 +38,24 @@ The implementation uses under-relaxation and stops only when the maximum relativ
 This is a cell-centred collocation discretization, not a continuous boundary-element solution. It needs systematic mesh refinement and surface-quadrature convergence checks before quantitative use. The single-easy-axis linear recoil law omits transverse susceptibility, anisotropy energy, hysteresis, irreversible knee, local temperature gradients, and thermal feedback. The model does not yet include mutual demagnetization between separate magnets, rotor motion, steel, gear PDE coupling or Maxwell-stress torque.
 
 The solver's HcJ ratio is a screening indicator only. It cannot certify irreversible demagnetization safety.
+
+
+## Exact centre reference for a non-cubic cell
+
+For a single uniformly magnetized rectangular prism with side lengths
+\(a,b,c\), the centre demagnetizing factors are
+
+\[
+N_x=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{bc}{a\sqrt{a^2+b^2+c^2}}\right),
+\quad
+N_y=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{ac}{b\sqrt{a^2+b^2+c^2}}\right),
+\quad
+N_z=\frac{2}{\pi}\tan^{-1}\!\left(
+\frac{ab}{c\sqrt{a^2+b^2+c^2}}\right).
+\]
+
+The factors sum to one. For magnetization along local z, the exact centre
+self-field is \(H_{d,z}=-N_z M_z\). Regression tests now compare thin and
+elongated one-cell prisms with the corresponding linear-recoil solution.
