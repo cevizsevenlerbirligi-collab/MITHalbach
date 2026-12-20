@@ -51,6 +51,7 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
         "material_fixture": {"grade": "N50 candidate", "Br_reference_T": 1.415},
         "per_cell_comparison": per_cell,
         "fixed_external_observation_grid": {
+            "point_count": len(points),
             "points_global_m": points.tolist(),
             "mithalbach_H_global_A_per_m": mith.tolist(),
             "magtense_H_global_A_per_m": mag.tolist(),
@@ -128,6 +129,24 @@ class PrismArtifactComparatorTests(unittest.TestCase):
             report["cell_magnetization_comparison"]["rms_vector_difference_A_per_m"],
             0.0,
         )
+
+
+    def test_rejects_observation_point_inside_prism(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left_points = left["fixed_external_observation_grid"]["points_global_m"]
+        right_points = right["fixed_external_observation_grid"]["points_global_m"]
+        left_points[0] = [0.0, 0.0, 0.0]
+        right_points[0] = [0.0, 0.0, 0.0]
+        with self.assertRaisesRegex(ValueError, "inside or on the full prism"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
+    def test_rejects_observation_point_count_metadata_mismatch(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        left["fixed_external_observation_grid"]["point_count"] = 53
+        with self.assertRaisesRegex(ValueError, "point_count"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
 
 
 if __name__ == "__main__":
