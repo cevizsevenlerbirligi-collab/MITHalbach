@@ -18,7 +18,7 @@ This is an independent implementation cross-check, not a different physical mode
 Use Python 3.12 or newer. MagTense publishes Python wheels for Python 3.12, 3.13 and 3.14, including its compiled Fortran core.
 
 ```powershell
-python -m pip install -e ".[magtense-validation]"
+python -m pip install -e ".[magtense-validation,verification]"
 ```
 
 MagTense is optional and is not part of the base MITHalbach runtime dependencies.
@@ -51,8 +51,8 @@ The script refuses to overwrite an existing output file. Use a new filename for 
 
 Two distinct comparisons are reported:
 
-1. **Point-to-point:** MITHalbach sums its finite-prism surface-charge field at each cell centre and removes the target cell's own (+\mathbf M) contribution from (\mathbf B/\mu_0). MagTense uses `get_H_field` with point-evaluated tiles. Both use identical prescribed cell magnetizations and coordinates.
-2. **Volume-average-to-volume-average:** MITHalbach reconstructs (\mathbf H_{avg}=\mathbf B_{internal}/\mu_0-\mathbf M) from its Newell constitutive solve. MagTense uses `get_demag_tensor` with `tile_type=8` and `obs_size` set to each receiving cell's dimensions. Both use the same prescribed cell magnetizations.
+1. **Point-to-point:** MITHalbach sums its finite-prism surface-charge field at each cell centre and removes the target cell's own \(+\mathbf M\) contribution from \(\mathbf B/\mu_0\). MagTense uses `get_H_field` with point-evaluated tiles. Both use identical prescribed cell magnetizations and coordinates.
+2. **Volume-average-to-volume-average:** MITHalbach reconstructs \(\mathbf H_{avg}=\mathbf B_{internal}/\mu_0-\mathbf M\) from its Newell constitutive solve. MagTense uses `get_demag_tensor` with `tile_type=8` and `obs_size` set to each receiving cell's dimensions. Both use the same prescribed cell magnetizations.
 
 The point-minus-volume-average diagnostic also uses the same prescribed magnetization on both sides. The independent MagTense recoil fixed-point solution is reported separately and is never mixed into this same-\(\mathbf M\) discretization comparison.
 

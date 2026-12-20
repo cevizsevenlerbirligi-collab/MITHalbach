@@ -291,14 +291,14 @@ def compare_case(
     # Compare point and receiver-volume averages for the SAME prescribed M.
     # The independent MagTense recoil iterate has a different M and must not
     # contaminate this discretization-only diagnostic.
-    volume_average_vs_point_delta = (
+    volume_average_minus_point_delta = (
         h_magtense_volume_average_prescribed_M - h_magtense
     )
     volume_average_reference_rms = float(
         np.sqrt(np.mean(np.sum(h_magtense_volume_average_prescribed_M**2, axis=1)))
     )
     point_vs_volume_average_rms = float(
-        np.sqrt(np.mean(np.sum(volume_average_vs_point_delta**2, axis=1)))
+        np.sqrt(np.mean(np.sum(volume_average_minus_point_delta**2, axis=1)))
     )
 
     # Independent constitutive fixed point using MagTense's analytical
@@ -436,7 +436,11 @@ def compare_case(
             rotation_global_from_local=None,
             order=quadrature_order,
         )
-    h_mithalbach_point = b_mithalbach_point_total / MU0 - magnetization
+    h_mithalbach_point = (
+        b_mithalbach_point_total / MU0
+        - magnetization
+        + np.asarray(external_field_A_per_m, dtype=np.float64)[None, :]
+    )
 
     # Point-to-point only. Volume-average agreement is reported separately.
     delta = h_mithalbach_point - h_magtense
@@ -709,7 +713,7 @@ def compare_case(
                     "difference from MITHalbach measures collocation discretization effect."
                 ),
             },
-            "point_minus_volume_average_H_global_A_per_m": volume_average_vs_point_delta.tolist(),
+            "volume_average_minus_point_H_global_A_per_m": volume_average_minus_point_delta.tolist(),
             "rms_point_vs_volume_average_difference_A_per_m": point_vs_volume_average_rms,
             "rms_volume_averaged_reference_field_A_per_m": volume_average_reference_rms,
             "relative_rms_difference_to_volume_average": (
