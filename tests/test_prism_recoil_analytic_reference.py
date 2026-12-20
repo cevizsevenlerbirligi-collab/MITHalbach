@@ -74,7 +74,7 @@ class OneCellAnalyticRecoilReferenceTests(unittest.TestCase):
             self.assertTrue(np.all(factors > 0.0))
             self.assertAlmostEqual(float(np.sum(factors)), 1.0, places=14)
 
-    def test_one_cell_recoil_matches_closed_form_with_parallel_and_transverse_external_field(self):
+    def test_one_cell_volume_average_recoil_matches_closed_form_with_parallel_and_transverse_external_field(self):
         dimensions = (0.020, 0.010, 0.005)
         angle = 0.41
         rotation = np.asarray([
