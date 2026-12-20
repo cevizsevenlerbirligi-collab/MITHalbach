@@ -55,8 +55,13 @@ def optimize_field_match_angles_multistart(
     Armijo optimizer. This improves basin exploration but does not certify a
     global optimum.
     """
-    if isinstance(n_starts, bool) or not isinstance(n_starts, int) or n_starts <= 0:
+    if (
+        isinstance(n_starts, bool)
+        or not isinstance(n_starts, (int, __import__("numpy").integer))
+        or n_starts <= 0
+    ):
         raise ValueError("n_starts must be a positive integer")
+    n_starts = int(n_starts)
 
     normalized = validate_system(magnets)
     magnet_ids = [item["magnet_id"] for item in normalized]
