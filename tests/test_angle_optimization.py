@@ -99,6 +99,16 @@ class MagnetAngleOptimizationTests(unittest.TestCase):
                 self.points, self.magnets, self.target,
                 minimum_step_rad=0.5, initial_step_rad=0.25,
             )
+        with self.assertRaisesRegex(ValueError, "gradient_tolerance"):
+            optimize_field_match_angles(
+                self.points, self.magnets, self.target,
+                gradient_tolerance_T2_per_rad="not-a-number",
+            )
+        with self.assertRaisesRegex(ValueError, "backtracking_factor"):
+            optimize_field_match_angles(
+                self.points, self.magnets, self.target,
+                backtracking_factor=None,
+            )
 
 
 if __name__ == "__main__":
