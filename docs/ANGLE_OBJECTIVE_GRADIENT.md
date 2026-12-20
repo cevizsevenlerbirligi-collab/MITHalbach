@@ -53,3 +53,9 @@ These values are from an independent reproduction, not repository runtime.
 - Mutual demagnetization, nonlinear recoil, hysteresis, steel saturation and temperature dependence are absent.
 - The optimizer, multi-start strategy, periodic-angle handling, robustness to uncertainty and mechanical constraints remain to be developed.
 - A lower field mismatch objective does not automatically mean higher magnetic-gear torque or system efficiency.
+
+## 5. Numerical input hardening
+
+The spatial weights are now validated as real numeric (boolean/object arrays are rejected), finite and nonnegative. Normalization first scales by the largest weight, then sums the scaled values. This avoids overflow when all individual weights are finite but their direct floating-point sum would overflow (for example, three weights of \(10^{308}\)).
+
+Regression tests cover boolean rejection and overflow-safe normalization. These tests have been added but exact repository CI execution remains unconfirmed.
