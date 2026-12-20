@@ -341,3 +341,28 @@ contain a complete, uniformly spaced Cartesian grid spanning both tangential
 prism dimensions. Balanced point counts alone are not sufficient, because a
 malformed artifact could duplicate tangential coordinates while retaining the
 correct number of points. A regression test rejects such a malformed grid.
+
+
+## Three-level non-cubic mesh sequence within the production cap
+
+The validation workflow now includes a three-level nested mesh sequence for a
+single 20 × 10 × 5 mm prism, keeping the cell aspect ratio fixed and never
+exceeding the 64-cell production cap:
+
+| Level | Subdivisions | Cell count | Cell dimensions |
+|---|---:|---:|---:|
+| Coarse | 1 × 1 × 1 | 1 | 20 × 10 × 5 mm |
+| Medium | 2 × 2 × 2 | 8 | 10 × 5 × 2.5 mm |
+| Fine | 4 × 4 × 4 | 64 | 5 × 2.5 × 1.25 mm |
+
+All three cases use quadrature order 16. The workflow compares the two adjacent
+pairs (1→8 and 8→64) on the identical 162-point external observation grid and
+compares cell-centred magnetization by nested volume averaging. The one-cell
+non-cubic case also exercises the exact rectangular-prism centre
+demagnetization-factor check.
+
+This sequence gives three mesh levels and a refinement trend without changing
+the physical geometry or cell aspect ratio. It is still a diagnostic study:
+three levels do not automatically establish asymptotic convergence, and
+acceptance remains contingent on actual executed artifacts and pre-registered
+error requirements.
