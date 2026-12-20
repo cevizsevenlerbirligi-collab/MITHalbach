@@ -20,7 +20,11 @@ SPEC.loader.exec_module(COMPARATOR)
 
 
 def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
-    points = np.arange(54 * 3, dtype=float).reshape(54, 3) * 1e-4
+    points = np.column_stack((
+        np.full(54, 0.015),
+        np.linspace(-0.005, 0.005, 54),
+        np.zeros(54),
+    ))
     mith = np.ones((54, 3), dtype=float) * scale
     mag = np.ones((54, 3), dtype=float) * (scale + 0.01)
     dimensions = np.array([0.020, 0.010, 0.005])
