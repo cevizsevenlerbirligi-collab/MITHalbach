@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 
 from mithalbach.newell_demagnetization import (
+    _far_field_switch_distance,
     build_newell_prism_mesh_tensor,
     newell_prism_block,
 )
@@ -181,6 +182,26 @@ def _mp_newell_block(displacement, dimensions, dps=70):
 
 @unittest.skipIf(mp is None, "install the optional verification extra for mpmath")
 class NewellHighPrecisionTests(unittest.TestCase):
+    def test_far_field_switch_is_accurate_for_multiple_aspect_ratios(self):
+        direction = np.asarray([1.0, 0.3, 0.1])
+        direction /= np.linalg.norm(direction)
+        for dimensions in (
+            (0.010, 0.010, 0.010),
+            (0.010, 0.012, 0.008),
+            (0.020, 0.005, 0.0025),
+        ):
+            switch = _far_field_switch_distance(dimensions)
+            for scale in (0.9, 1.1):
+                displacement = direction * (switch * scale)
+                actual = newell_prism_block(displacement, dimensions)
+                reference = _mp_newell_block(displacement, dimensions)
+                relative_error = (
+                    np.max(np.abs(actual-reference))
+                    / np.max(np.abs(reference))
+                )
+                with self.subTest(dimensions=dimensions, scale=scale):
+                    self.assertLess(relative_error, 2e-5)
+
     def test_double_precision_kernel_matches_70_digit_reference(self):
         cases = [
             ((0.7, 0.4, 0.2), (1.0, 1.0, 1.0)),
