@@ -432,3 +432,28 @@ It does not replace artifact-level environment capture: every JSON result
 continues to record the installed MagTense version. Platform-specific wheel
 hash locking is deferred until the CI execution environment is actually
 available and the corresponding wheel can be verified in a successful run.
+
+
+## Runtime provenance captured in each artifact
+
+Each JSON report now records:
+- Python version and implementation;
+- operating-system/platform string;
+- NumPy version;
+- installed MITHalbach engine distribution version;
+- installed MagTense distribution version.
+
+This makes differences between numerical artifacts auditable when the
+environment changes. The CI workflow separately asserts the pinned MagTense
+version before running the harness. A version string is not a complete
+environment lock: wheel hashes, compiler/runtime details and runner image
+identity remain additional provenance that should be captured from a
+successful execution.
+
+## MagTense licensing note
+
+PyPI identifies MagTense 3.0.1 as GPL-3.0-or-later. It is an optional,
+separately installed validation reference and is not a base dependency of
+MITHalbach. Before redistributing an environment or bundle that includes
+MagTense, review the upstream license obligations; do not silently package
+its wheel into a MITHalbach release.
