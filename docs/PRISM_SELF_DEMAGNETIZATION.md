@@ -187,7 +187,7 @@ For receiving cell i and source cell j:
 
     H_demag_average[i] = -sum_j N_ij @ M_j
 
-where each N_ij is a full 3x3 block. The cells are equal-size parallel cuboids with a common orientation, so the standard 27-point Newell second-difference formula applies. A far-field expansion is used only at distances greater than 100 times the largest cell dimension to avoid cancellation in the exact second differences.
+where each N_ij is a full 3x3 block. The cells are equal-size parallel cuboids with a common orientation, so the standard 27-point Newell second-difference formula applies. A geometry-dependent far-field expansion is used beyond the cancellation switch distance to avoid cancellation in the exact second differences.
 
 The recoil iteration now uses the receiving-cell averaged field. B_internal is reported as the cell-volume-averaged induction mu0*(H_average + M_i). The old surface-charge point field remains a separate diagnostic and is never substituted into the constitutive update.
 
