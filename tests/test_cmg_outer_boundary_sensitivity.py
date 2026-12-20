@@ -34,7 +34,7 @@ class CmgOuterBoundaryStudyDefinitionTests(unittest.TestCase):
             self.assertGreater(min(radii), 0.050)
 
     def test_all_cases_keep_same_angular_resolution_and_phase(self):
-        self.assertEqual({x["nr"] * 0 + RUNNER.ANGULAR_CELLS for x in RUNNER.STUDIES}, {1400})
+        self.assertEqual(RUNNER.ANGULAR_CELLS, 1400)
         self.assertEqual(RUNNER.PHASES["inner"], 22.0 * 2.0 * 3.141592653589793 / 1400.0)
 
 
