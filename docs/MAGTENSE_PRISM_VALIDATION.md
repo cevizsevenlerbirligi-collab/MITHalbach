@@ -122,3 +122,15 @@ A low total-field residual alone can hide cancellation between source-cell
 errors. The per-source comparison exposes that failure mode. It remains a
 prescribed-magnetization kernel comparison; it does not independently solve
 MagTense's material fixed point.
+
+
+## Cell-dimension shape contract
+
+The recoil solver returns one three-component cell-size vector because all
+uniformly subdivided cells have the same dimensions. The comparison harness
+expands that vector explicitly to an \(N_{cells}\times3\) array when
+constructing the multi-tile MagTense object, and supplies a \(1\times3\)
+size array for each single-source tile in source-decomposition mode. The
+MITHalbach prism kernel receives the original three-component vector for
+every source cell. Mocked regression coverage asserts these shapes; this
+checks API plumbing only and does not replace a run against MagTense itself.
