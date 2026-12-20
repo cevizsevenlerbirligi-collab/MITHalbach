@@ -116,3 +116,21 @@ iteration; under-relaxation changes the iteration matrix to
 \((1-\lambda)I+\lambda(\mu_{rec}-1)A\), where \(\lambda\) is the relaxation
 factor. The spectral radius is reported as a diagnostic, not as a universal
 acceptance criterion for the under-relaxed iteration.
+
+
+## Reciprocity and analytic self-interaction diagnostics
+
+The solver reports the maximum matrix reciprocity defect
+\(\max_{ij}|A_{ij}-A_{ji}|\), the eigenvalue range of the symmetric part,
+and the diagonal self-interaction error against the exact rectangular-prism
+centre factor \(-N_z\). It also reports the spectral radius of the actual
+under-relaxed iteration matrix
+\((1-\lambda)I+\lambda(\mu_{rec}-1)A\).
+
+All cells in the current uniform subdivision have equal volume and share one
+easy axis. Magnetostatic reciprocity therefore requires a symmetric
+cell-interaction matrix in the continuum; the measured defect is a numerical
+quadrature diagnostic. For unequal cell volumes, the correct reciprocity
+condition is volume-weighted, \(V_i A_{ij}=V_j A_{ji}\), not plain symmetry.
+The symmetric-part eigenvalues are diagnostic only: point-collocation does
+not automatically preserve a variationally consistent energy discretization.
