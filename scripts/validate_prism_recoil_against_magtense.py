@@ -249,6 +249,9 @@ def compare_case(
     h_magtense_volume_average += np.asarray(
         external_field_A_per_m, dtype=float
     )[None, :]
+    h_magtense_volume_average_prescribed_M = (
+        h_magtense_volume_average.copy()
+    )
     newell_result = build_newell_prism_mesh_tensor(
         dimensions_m, subdivisions
     )
@@ -563,7 +566,17 @@ def compare_case(
             ),
             "magtense_volume_average_absolute_error_A_per_m": float(
                 np.linalg.norm(
-                    h_magtense_volume_average[0] - expected_magtense_average_h
+                    h_magtense_volume_average_prescribed_M[0] - expected_magtense_average_h
+                )
+            ),
+            "MagTense_recoil_solution_volume_average_absolute_error_A_per_m": float(
+                np.linalg.norm(
+                    h_magtense_volume_average[0]
+                    - (
+                        -magtense_positive_tensor[0, 0]
+                        @ (average_magnetization[0] * easy_axis)
+                        + applied_h
+                    )
                 )
             ),
         }
@@ -616,7 +629,12 @@ def compare_case(
             "point_reference": "MagTense tile_type=2 point-evaluated field",
             "receiver_obs_size_per_point_m": observation_cell_sizes.tolist(),
             "MagTense_tensor_sign_convention": "H_demag = N_magtense @ M; Newell convention is H_demag = -N_newell @ M",
-            "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
+            "volume_averaged_H_for_MITHalbach_prescribed_M_global_A_per_m": (
+                h_magtense_volume_average_prescribed_M.tolist()
+            ),
+            "volume_averaged_H_for_independent_recoil_solution_global_A_per_m": (
+                h_magtense_volume_average.tolist()
+            ),
             "energy_crosscheck": {
                 "Newell_demagnetizing_energy_J": newell_demagnetizing_energy_J,
                 "MagTense_demagnetizing_energy_J": magtense_demagnetizing_energy_J,
