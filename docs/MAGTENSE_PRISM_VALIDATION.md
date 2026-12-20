@@ -99,3 +99,26 @@ accuracy.
 
 
 **Analytical reference:** F. L. Durhuus, A. R. Insinga and R. Bjørk, “Exact demagnetisation field for periodic one-dimensional array of rectangular prisms,” *Journal of Physics D: Applied Physics* 59 (2026) 485003, DOI: [10.1088/1361-6463/aec45e](https://doi.org/10.1088/1361-6463/aec45e), Eqs. (20)–(21). Evaluating their point demagnetization tensor at the prism centre gives the three factors above. This is a pointwise centre tensor, not Aharoni's magnetometric volume-average factor (1998).
+
+
+## Per-source-cell field decomposition
+
+The optional `--decompose-sources` mode computes the contribution of every
+source cell at every target cell centre, independently in both implementations.
+It excludes the applied external field from each source contribution and
+reports (a) each source-target vector pair, (b) the sum-reconstruction residual
+for each solver, and (c) source-resolved RMS and maximum component differences.
+The mode makes up to one additional MagTense call per source cell and is
+therefore opt-in. It is intended for small cases such as 2×2×2, not routine
+large sweeps.
+
+Example:
+
+```powershell
+python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 10 10 10 --subdivisions 2 2 2 --quadrature-order 24 --decompose-sources --output artifacts\magtense-validation\cube-2x2x2-source-decomposition.json
+```
+
+A low total-field residual alone can hide cancellation between source-cell
+errors. The per-source comparison exposes that failure mode. It remains a
+prescribed-magnetization kernel comparison; it does not independently solve
+MagTense's material fixed point.
