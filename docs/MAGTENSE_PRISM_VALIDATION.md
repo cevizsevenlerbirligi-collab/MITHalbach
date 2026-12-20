@@ -627,3 +627,4 @@ If dependencies are already installed in the active environment, omit -InstallDe
 ## Mesh refinement now separates parent-average error from fine-cell heterogeneity
 
 The mesh comparator maps every fine child to its coarse parent and compares the coarse magnetization vector with the volume average of that parent's fine children. It now also reports the RMS, maximum vector and maximum component deviation of individual fine children from their own parent average. This prevents a coarse/fine mean match from hiding strong local magnetization variation inside a coarse cell.
+MagTense 3.0.1 publishes Python 3.12 Windows x86-64 wheels and its official installation guide supports Windows 11. Its upstream license is GPL-3.0-or-later. It remains an optional validation-only dependency and is not imported by the production solver. See docs/THIRD_PARTY_NOTICES.md before redistributing a combined environment.
