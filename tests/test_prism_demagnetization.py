@@ -140,6 +140,15 @@ class PrismRecoilTests(unittest.TestCase):
         self.assertGreaterEqual(
             diagnostic["unrelaxed_fixed_point_spectral_radius"], 0.0
         )
+        self.assertTrue(math.isfinite(
+            diagnostic["relaxed_iteration_spectral_radius"]
+        ))
+        self.assertLess(
+            diagnostic["max_abs_reciprocity_defect"], 1e-8
+        )
+        self.assertLess(
+            diagnostic["max_abs_diagonal_self_factor_error"], 5e-4
+        )
 
     def test_convergence_uses_constitutive_residual_not_relaxed_update(self):
         # A tiny relaxation can make the numerical step arbitrarily small
