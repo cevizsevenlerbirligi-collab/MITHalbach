@@ -221,7 +221,7 @@ def compare_case(
     if len(centres) == 1:
         # Exact centre demagnetizing factors for a uniformly magnetized
         # rectangular prism. The solver's easy axis is local +z by default.
-        a, b, c = cell_dimensions[0]
+        a, b, c = cell_dimensions
         dimensions_squared = a*a + b*b + c*c
         factors = np.asarray([
             (2.0 / np.pi) * np.arctan(
