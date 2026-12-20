@@ -116,7 +116,7 @@ class MagTenseHarnessTests(unittest.TestCase):
     def test_zero_reference_field_uses_json_safe_null_relative_error(self):
         magnetization_scalar = 1.0e6
         magnetization = np.array([0.0, 0.0, magnetization_scalar])
-        b_internal = MU0 * (-magnetization / 3.0 + magnetization)
+        b_internal = MU0 * magnetization
         solver_result = {
             "cell_centres_global_m": [[0.0, 0.0, 0.0]],
             "cell_dimensions_m": [0.01, 0.01, 0.01],
