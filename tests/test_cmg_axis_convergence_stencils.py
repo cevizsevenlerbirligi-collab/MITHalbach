@@ -40,11 +40,17 @@ class CmgAirGradientStencilTests(unittest.TestCase):
                 mu = np.ones((nr, nt), dtype=float)
                 for lower, upper, permeability in radial_layers:
                     mu[(r >= lower) & (r < upper), :] = permeability
+                brm = np.zeros_like(mu)
+                btm = np.zeros_like(mu)
+                # The PM recoil permeability is 1, so remanence checks must
+                # independently detect accidental stencil contact with PM rows.
+                brm[(r >= 0.025) & (r < 0.029), :] = 1.0
+                brm[(r >= 0.036) & (r < 0.040), :] = 1.0
                 material = {
                     "r_centers_m": r,
                     "mu_r": mu,
-                    "remanence_radial_t": np.zeros_like(mu),
-                    "remanence_tangential_t": np.zeros_like(mu),
+                    "remanence_radial_t": brm,
+                    "remanence_tangential_t": btm,
                 }
                 for radii in RUNNER.CONTOURS_M.values():
                     for radius in radii:
