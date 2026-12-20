@@ -159,9 +159,9 @@ https://github.com/cmt-dtu-energy/MagTense/blob/a5cd4588d30714dfa14d736d7882d717
 ## Fixed external observation grid for mesh-to-mesh comparison
 
 Every comparison case now evaluates the discretized magnet's external field on
-the same 54 physical observation points for a given full-prism geometry:
-three-by-three samples on each of six planes, each plane offset outward by
-0.25 times the largest full-prism dimension. The grid is constructed from the
+the same 162 physical observation points for a given full-prism geometry:
+three-by-three samples on each of six planes at each of three offsets, each plane offset outward by
+0.02, 0.10 and 0.25 times the largest full-prism dimension. The grid is constructed from the
 full physical prism dimensions and is independent of cell subdivisions.
 
 Both implementations evaluate the same prescribed cell magnetizations:
