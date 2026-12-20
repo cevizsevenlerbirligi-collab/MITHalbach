@@ -16,14 +16,14 @@ def field_match_objective_and_gradient(
     weights=None,
     solver="analytic",
     order=16,
-    angle_regularization=0.0,
+    angle_regularization_T2_per_rad2=0.0,
     reference_angles_rad=None,
 ) -> dict[str, object]:
     """Evaluate weighted vector-field mismatch and its exact angle gradient.
 
     Objective:
         J = sum_j w_j ||B_j - B_target,j||^2 / sum_j w_j
-            + lambda * sum_i wrap(theta_i - theta_ref,i)^2
+            + lambda [T^2/rad^2] * sum_i wrap(theta_i - theta_ref,i)^2
 
     Weights are nonnegative and may be volume quadrature weights. The angle
     derivative is exact under the prescribed-uniform-magnetization,
@@ -51,9 +51,9 @@ def field_match_objective_and_gradient(
             raise ValueError("weights must be finite nonnegative values with positive sum")
         normalized_weights = raw_weights / np.sum(raw_weights)
 
-    if isinstance(angle_regularization, bool):
-        raise ValueError("angle_regularization must be finite and nonnegative")
-    regularization = float(angle_regularization)
+    if isinstance(angle_regularization_T2_per_rad2, bool):
+        raise ValueError("angle_regularization_T2_per_rad2 must be finite and nonnegative")
+    regularization = float(angle_regularization_T2_per_rad2)
     if not math.isfinite(regularization) or regularization < 0.0:
         raise ValueError("angle_regularization must be finite and nonnegative")
 
@@ -105,7 +105,7 @@ def field_match_objective_and_gradient(
         "field_mismatch_objective_T2": float(
             np.dot(normalized_weights, point_squared_error)
         ),
-        "angle_regularization_objective": float(
+        "angle_regularization_objective_T2": float(
             objective - np.dot(normalized_weights, point_squared_error)
         ),
         "gradient_T2_per_rad": gradient,
