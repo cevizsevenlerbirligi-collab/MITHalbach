@@ -32,11 +32,13 @@ SPEC.loader.exec_module(HARNESS)
 
 class FakeTiles:
     last_instance = None
+    instances = []
 
     def __init__(self, **kwargs):
         self.kwargs = kwargs
         self.M = None
         FakeTiles.last_instance = self
+        FakeTiles.instances.append(self)
 
 
 def _centre_demag_factors(dimensions):
@@ -68,6 +70,7 @@ def fake_get_h_field(tiles, points):
 class MagTenseHarnessTests(unittest.TestCase):
     def setUp(self):
         FakeTiles.last_instance = None
+        FakeTiles.instances = []
         magtense = types.ModuleType("magtense")
         magstatics = types.ModuleType("magtense.magstatics")
         magstatics.Tiles = FakeTiles
@@ -107,9 +110,14 @@ class MagTenseHarnessTests(unittest.TestCase):
                 tuple(external),
             )
 
-        self.assertEqual(FakeTiles.last_instance.kwargs["tile_type"], 2)
+        self.assertEqual(len(FakeTiles.instances), 2)
+        self.assertEqual(FakeTiles.instances[0].kwargs["tile_type"], 2)
+        self.assertEqual(FakeTiles.instances[1].kwargs["tile_type"], 8)
         np.testing.assert_allclose(
-            np.asarray(FakeTiles.last_instance.M), magnetization[None, :]
+            np.asarray(FakeTiles.instances[0].M), magnetization[None, :]
+        )
+        np.testing.assert_allclose(
+            np.asarray(FakeTiles.instances[1].M), magnetization[None, :]
         )
         np.testing.assert_allclose(
             report["per_cell_comparison"][0]["H_mithalbach_global_A_per_m"],
