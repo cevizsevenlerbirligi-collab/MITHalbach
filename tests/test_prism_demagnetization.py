@@ -6,6 +6,7 @@ import numpy as np
 from mithalbach.demagnetization import solve_uniform_ellipsoid_recoil
 from mithalbach.material import MU0_H_PER_M, PermanentMagnetMaterial
 from mithalbach.prism_demagnetization import solve_prism_recoil_cells
+from mithalbach.newell_demagnetization import newell_prism_block
 
 
 class PrismRecoilTests(unittest.TestCase):
@@ -33,10 +34,9 @@ class PrismRecoilTests(unittest.TestCase):
 
     def test_one_cell_non_cubic_prism_matches_exact_centre_recoil_solution(self):
         for dimensions in ((0.020, 0.010, 0.005), (0.005, 0.010, 0.020)):
-            a, b, c = dimensions
-            nz = (2.0 / math.pi) * math.atan(
-                (a*b) / (c * math.sqrt(a*a + b*b + c*c))
-            )
+            nz = float(newell_prism_block(
+                (0.0, 0.0, 0.0), dimensions
+            )[2, 2])
             result = solve_prism_recoil_cells(
                 self.material, (0, 0, 0), dimensions,
                 temperature_K=293.15, subdivisions=(1, 1, 1),
@@ -52,12 +52,9 @@ class PrismRecoilTests(unittest.TestCase):
     def test_non_cubic_prism_self_factor_projects_onto_arbitrary_easy_axis(self):
         dimensions = (0.020, 0.010, 0.005)
         a, b, c = dimensions
-        norm = math.sqrt(a*a + b*b + c*c)
-        factors = np.asarray([
-            (2.0 / math.pi) * math.atan((b*c) / (a*norm)),
-            (2.0 / math.pi) * math.atan((a*c) / (b*norm)),
-            (2.0 / math.pi) * math.atan((a*b) / (c*norm)),
-        ])
+        factors = np.diag(newell_prism_block(
+            (0.0, 0.0, 0.0), dimensions
+        ))
         easy_axis = np.asarray([1.0, 1.0, 1.0]) / math.sqrt(3.0)
         effective_factor = float(np.dot(factors, easy_axis**2))
         result = solve_prism_recoil_cells(
@@ -177,6 +174,19 @@ class PrismRecoilTests(unittest.TestCase):
         self.assertLess(
             diagnostic["max_abs_reciprocity_defect"], 1e-8
         )
+        self.assertGreaterEqual(
+            diagnostic["full_vector_operator_min_eigenvalue"], -2e-12
+        )
+        self.assertGreater(
+            diagnostic["demagnetizing_energy_J"], 0.0
+        )
+        self.assertLess(
+            diagnostic["energy_formulation_absolute_difference_J"],
+            diagnostic["demagnetizing_energy_J"] * 1e-10,
+        )
+        self.assertLess(
+            diagnostic["point_vs_volume_average_relative_rms"], 1.0
+        )
         self.assertLess(
             diagnostic["max_abs_diagonal_self_factor_error"], 5e-4
         )
@@ -208,13 +218,13 @@ class PrismRecoilTests(unittest.TestCase):
         field_consistency = result["linear_system_diagnostic"]
         self.assertLessEqual(
             field_consistency[
-                "interaction_matrix_vs_direct_field_relative_residual"
+                "interaction_matrix_vs_tensor_contraction_relative_residual"
             ],
             tolerance,
         )
         self.assertLess(
             field_consistency[
-                "interaction_matrix_vs_direct_field_max_abs_residual_A_per_m"
+                "interaction_matrix_vs_tensor_contraction_max_abs_residual_A_per_m"
             ],
             1e-5,
         )
