@@ -125,6 +125,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "linear_system_diagnostic": {
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
+                "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
             "interaction_method": "NEWELL_1993_ANALYTICAL_VOLUME_AVERAGED",
             "evidence_status": "SIMULATED_VOLUME_AVERAGED_PRISM_RECOIL",
@@ -248,6 +249,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "linear_system_diagnostic": {
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
+                "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
         }
         with patch.object(
@@ -288,6 +290,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "linear_system_diagnostic": {
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
+                "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
         }
         with patch.object(
@@ -378,6 +381,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "linear_system_diagnostic": {
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
+                "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
         }
         with patch.object(
@@ -511,6 +515,7 @@ class MagTenseHarnessTests(unittest.TestCase):
             "linear_system_diagnostic": {
                 "direct_solution_max_abs_M_difference_A_per_m": 0.0,
                 "demagnetizing_energy_J": 1.0,
+                "energy_interpretation": "PHYSICAL_DISCRETE_MAGNETOSTATIC_ENERGY_FOR_TEST_FIXTURE",
             },
         }
 
