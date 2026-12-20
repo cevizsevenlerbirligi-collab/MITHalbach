@@ -31,6 +31,24 @@ class PrismRecoilTests(unittest.TestCase):
                                expected_m, delta=expected_m*2e-5)
         self.assertLess(result["max_constitutive_residual_A_per_m"], 0.1)
 
+    def test_one_cell_non_cubic_prism_matches_exact_centre_recoil_solution(self):
+        for dimensions in ((0.020, 0.010, 0.005), (0.005, 0.010, 0.020)):
+            a, b, c = dimensions
+            nz = (2.0 / math.pi) * math.atan(
+                (a*b) / (c * math.sqrt(a*a + b*b + c*c))
+            )
+            result = solve_prism_recoil_cells(
+                self.material, (0, 0, 0), dimensions,
+                temperature_K=293.15, subdivisions=(1, 1, 1),
+                quadrature_order=24, tolerance=1e-8,
+            )
+            expected_m = (1.415 / MU0_H_PER_M) / (1 + 0.05*nz)
+            self.assertAlmostEqual(
+                result["cell_magnetization_parallel_A_per_m"][0],
+                expected_m, delta=expected_m*2e-4,
+            )
+            self.assertLess(result["max_constitutive_residual_A_per_m"], 0.1)
+
     def test_two_by_two_cube_cells_preserve_cubic_symmetry(self):
         result = solve_prism_recoil_cells(
             self.material, (0, 0, 0), (0.01, 0.01, 0.01),
