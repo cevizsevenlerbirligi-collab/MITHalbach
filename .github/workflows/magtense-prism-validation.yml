@@ -10,6 +10,7 @@ on:
       - "scripts/compare_prism_validation_artifacts.py"
       - "tests/test_magtense_validation_harness.py"
       - "tests/test_compare_prism_validation_artifacts.py"
+      - "tests/test_prism_recoil_analytic_reference.py"
       - "pyproject.toml"
       - ".github/workflows/magtense-prism-validation.yml"
   workflow_dispatch:
