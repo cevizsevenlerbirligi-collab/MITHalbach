@@ -221,5 +221,14 @@ class PrismArtifactComparatorTests(unittest.TestCase):
             COMPARATOR.compare_artifacts(left, right, "mesh")
 
 
+    def test_rejects_coordinates_inconsistent_with_declared_offset_fraction(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        for artifact in (left, right):
+            artifact["fixed_external_observation_grid"]["points_global_m"][0][0] += 1e-4
+        with self.assertRaisesRegex(ValueError, "do not match their declared offset fraction"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
+
 if __name__ == "__main__":
     unittest.main()
