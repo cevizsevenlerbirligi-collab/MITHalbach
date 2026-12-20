@@ -230,5 +230,14 @@ class PrismArtifactComparatorTests(unittest.TestCase):
             COMPARATOR.compare_artifacts(left, right, "mesh")
 
 
+    def test_rejects_incomplete_or_nonuniform_face_sampling_grid(self):
+        left = _artifact()
+        right = _artifact(subdivisions=(8, 4, 2))
+        for artifact in (left, right):
+            artifact["fixed_external_observation_grid"]["points_global_m"][0][1] = -0.004
+        with self.assertRaisesRegex(ValueError, "complete uniform Cartesian sampling grid"):
+            COMPARATOR.compare_artifacts(left, right, "mesh")
+
+
 if __name__ == "__main__":
     unittest.main()
