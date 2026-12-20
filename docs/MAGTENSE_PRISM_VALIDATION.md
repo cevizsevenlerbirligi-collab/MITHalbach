@@ -189,8 +189,8 @@ The two JSON files contain exactly the same observation coordinates. Compare
 their MITHalbach external fields to assess discretization change, and compare
 each against its MagTense field to assess kernel agreement. Do not use the
 cell-centre field RMS as a substitute for this fixed-grid comparison. The
-54-point grid is a reproducible diagnostic, not a claim that the chosen
-offset or sampling density is sufficient for every application.
+162-point, three-offset grid is a reproducible diagnostic, not a claim that
+the chosen offsets or sampling density are sufficient for every application.
 
 
 ## Comparing two saved validation artifacts
@@ -264,3 +264,17 @@ when checking that all observation points lie outside the full prism. It also
 requires both artifacts to use the same global centre. This removes an
 implicit origin-at-zero assumption from the comparison utility, even though
 the current validation harness cases remain centred at the global origin.
+
+
+## Per-offset-shell field diagnostics
+
+Each external observation point now stores its offset-shell index and its
+offset fraction relative to the largest physical prism dimension. The artifact
+comparator validates those labels and reports field changes and
+MITHalbach-versus-MagTense disagreement separately for the 0.02, 0.10 and
+0.25 offset shells. This prevents an aggregate RMS over all 162 points from
+concealing a poor near-field result behind better agreement at larger offsets.
+
+The shell-specific values remain diagnostic. They do not imply that the three
+offsets represent a universal application domain or that any tolerance has
+been satisfied.
