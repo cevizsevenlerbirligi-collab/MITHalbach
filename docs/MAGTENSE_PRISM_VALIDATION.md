@@ -520,3 +520,29 @@ components do not rotate the magnetization, and no vector recoil, anisotropy
 energy minimization, hysteresis, or irreversible knee is represented. The
 tests are authored and included in the dedicated workflow; they are not
 reported as passed until a runner executes them and records the test steps.
+
+## Point-collocation versus receiving-cell volume average
+
+A source-level review identified an important modeling limitation: the recoil solver updates each cell's constitutive law using the field evaluated at the cell centre. That is a point-collocation scheme. It is not the same observable as the field averaged over the finite receiving-cell volume.
+
+MagTense explicitly distinguishes tile type 2 (point-evaluated prism demagnetization tensor) from tile type 8 (receiving-cell volume-averaged prism tensor).
+
+The harness now constructs both references for the same prescribed cell magnetization and reports the point-versus-volume-average difference separately. This measures the discretization/observable gap; it is not labelled a kernel error. The type-2 comparison remains the like-for-like check for the current MITHalbach point-collocation solver. The type-8 result is a finite-volume reference for deciding whether the constitutive update should be reformulated around cell-averaged fields.
+
+The new output section is receiving_cell_average_comparison. It stores the volume-averaged field, the difference from the point-evaluated field, RMS difference, relative RMS difference, and an explicit interpretation label. Mocked harness tests assert that both tile types are constructed and receive identical prescribed magnetization vectors. These mocks do not verify the upstream type-8 runtime API; a successful MagTense run is still required.
+
+## Energy terminology correction
+
+The previous output called -mu0*Vcell/2 * M.T @ K_sym @ M a demagnetizing energy. That label was too strong for a point-collocation matrix. A physically consistent discrete magnetostatic energy requires interactions averaged over the receiving-cell volume, not merely point values at cell centres.
+
+The solver output has therefore been corrected: old demagnetizing_energy_J and demagnetizing_energy_density_J_per_m3 fields are removed; new fields are named point_collocation_quadratic_proxy_J and point_collocation_quadratic_proxy_density_J_per_m3; the interpretation explicitly says NOT_PHYSICAL_DISCRETE_ENERGY.
+
+This diagnostic proxy may still help compare algebraic behaviour across controlled runs, but it must not be used as stored magnetic energy, a torque potential, or a thermodynamic energy result. A proper energy calculation must be based on a volume-averaged symmetric interaction operator and independently checked against field integration or co-energy differentiation.
+
+Software commits:
+- b9dd207401e99ed89ab0266c390329a198bdf810: correct point-collocation energy terminology;
+- 5f1f338a5c64264cef1e72a8837c19db5dcdf1e1: add MagTense volume-average reference;
+- 34e10bbea193b2fa3b1014b3609b873a62adc1bb: revise analytic test to check proxy label;
+- 08d5d68518de843ace52a6975fbd9b66c89d67c7: test point and volume-average harness setup.
+
+C20 remains OPEN. The new reference has not yet been executed against the pinned MagTense runtime in this environment.
