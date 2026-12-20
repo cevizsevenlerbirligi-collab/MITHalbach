@@ -5,7 +5,6 @@ on:
     branches: [virtual-lab-development]
     paths:
       - "src/mithalbach/prism_demagnetization.py"
-      - "src/mithalbach/volume_averaged_demagnetization.py"
       - "src/mithalbach/prism.py"
       - "src/mithalbach/newell_demagnetization.py"
       - "src/mithalbach/volume_averaged_demagnetization.py"
@@ -43,7 +42,7 @@ jobs:
         run: python tests/test_magtense_validation_harness.py -v
       - name: Test saved mesh and quadrature artifact comparator
         run: python tests/test_compare_prism_validation_artifacts.py -v
-      - name: Test closed-form one-cell prism recoil references
+      - name: Test one-cell Newell volume-averaged recoil references
         run: python tests/test_prism_recoil_analytic_reference.py -v
       - name: Test volume-averaged vector demagnetization tensor
         run: python tests/test_volume_averaged_demagnetization.py -v
