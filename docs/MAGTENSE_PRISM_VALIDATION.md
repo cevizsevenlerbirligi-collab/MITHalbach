@@ -598,3 +598,12 @@ The JSON artifact reports both energies, absolute difference and relative differ
 scripts/compare_prism_validation_artifacts.py now validates and includes each artifact's Newell-versus-MagTense block-tensor error and independent demagnetizing-energy difference. It checks that the reported relative tensor RMS is consistent with the absolute RMS and reference norm, and that energy absolute/relative differences are arithmetically consistent. Mesh and quadrature comparisons therefore report not only changes in cell magnetization and external fields, but also the independent analytical-kernel agreement and energy consistency at both refinement levels.
 
 This remains diagnostic-only. No universal pass threshold is invented; tolerances must be tied to a downstream field/torque/power error budget.
+## One-cell analytic checks distinguish point-centre and volume-average observables
+
+The one-cell artifact now reports two different self-field references instead of comparing unlike quantities:
+
+- MagTense tile_type=2 is compared with the exact point-centre rectangular-prism factors.
+- MITHalbach's Newell solver is compared with the Newell self interaction block, which is the receiver-volume-averaged tensor.
+- MagTense tile_type=8 with explicit obs_size is compared with the same prescribed-magnetization volume-average field.
+
+For a non-cubic prism, point-centre factors and magnetometric volume-average factors are not interchangeable. The artifact stores them separately and reports separate absolute errors. This prevents a false validation failure or a false pass caused by comparing different observables.
