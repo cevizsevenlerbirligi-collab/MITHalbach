@@ -32,7 +32,7 @@ SOLVER_TOLERANCE = 1e-8
 MAX_ITERATIONS = 15000
 PHASE_SCENARIO_RAD = {"inner": 22.0 * 2.0 * math.pi / 1400.0, "outer": 0.0, "modulator": 0.0}
 
-# One baseline, radial-only, angular-only, and joint refinement.
+# One baseline plus independent radial-only and angular-only refinements.
 STUDIES = (
     {"label": "baseline", "nr": 400, "nt": 1400},
     {"label": "radial_only", "nr": 800, "nt": 1400},
@@ -158,8 +158,9 @@ def main() -> None:
         modulator_phase_rad=PHASE_SCENARIO_RAD["modulator"],
     )
 
-    # Radial interfaces must be cell faces on every grid. Angular boundaries
-    # are rasterized at cell centres; their convergence is the angular study.
+    # Both radial interfaces and all finite sector edges must coincide with
+    # cell faces. This prevents geometry rasterization from masquerading as
+    # angular field-discretization error.
     radial_interfaces = sorted({
         value
         for sector in sectors
