@@ -11,6 +11,8 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
+
 from mithalbach.gear_benchmarks import build_javanmardi_2024_sectors
 from mithalbach.polar_field_2d import (
     build_polar_material_map,
@@ -58,6 +60,40 @@ def relative_change(current: float, previous: float) -> float | None:
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise AssertionError(message)
+
+
+def air_gradient_stencil_indices(material: dict, radius_m: float) -> list[int]:
+    """Return every radial cell used by contour interpolation and dAz/dr.
+
+    B_theta is formed with numpy.gradient(edge_order=2). For an interior
+    sample, each interpolated B_theta value depends on its own radial cell
+    and the immediately adjacent cells on both sides. Every such cell must
+    remain in homogeneous, remanence-free air.
+    """
+    r = np.asarray(material["r_centers_m"], dtype=float)
+    if radius_m < r[0] or radius_m > r[-1]:
+        raise AssertionError("stress contour lies outside radial cell centres")
+    upper = int(np.searchsorted(r, radius_m, side="right"))
+    lower = max(0, upper - 1)
+    upper = min(upper, len(r) - 1)
+    indices: set[int] = set()
+    for index in {lower, upper}:
+        indices.update(range(max(0, index - 1), min(len(r), index + 2)))
+
+    mu = np.asarray(material["mu_r"], dtype=float)
+    brm = np.asarray(material["remanence_radial_t"], dtype=float)
+    btm = np.asarray(material["remanence_tangential_t"], dtype=float)
+    for index in sorted(indices):
+        require(
+            np.allclose(mu[index], 1.0, rtol=0.0, atol=1e-10),
+            f"radial derivative stencil cell {index} is not air at r={radius_m}",
+        )
+        require(
+            np.all(np.abs(brm[index]) <= 1e-12)
+            and np.all(np.abs(btm[index]) <= 1e-12),
+            f"radial derivative stencil cell {index} contains remanence at r={radius_m}",
+        )
+    return sorted(indices)
 
 
 def main() -> None:
@@ -111,9 +147,17 @@ def main() -> None:
 
     results = []
     by_label = {}
+    stencil_preflight = {}
     for study in STUDIES:
         nr, nt = study["nr"], study["nt"]
         material = build_polar_material_map(R_MAX_M, nr, nt, sectors)
+        stencil_preflight[study["label"]] = {
+            gap: {
+                f"{radius:.9f}": air_gradient_stencil_indices(material, radius)
+                for radius in radii
+            }
+            for gap, radii in CONTOURS_M.items()
+        }
         solution = solve_polar_vector_potential(
             material["mu_r"],
             material["remanence_radial_t"],
@@ -207,6 +251,7 @@ def main() -> None:
             "no experimental validation",
         ],
         "grid_alignment": alignment,
+        "air_only_radial_derivative_stencil_preflight": stencil_preflight,
         "results": results,
         "relative_changes_from_baseline": comparisons,
         "interpretation_warning": (
