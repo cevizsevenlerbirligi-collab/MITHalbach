@@ -131,8 +131,10 @@ def _far_field_switch_distance(dimensions):
 
 
 def newell_prism_block(displacement_m, cell_dimensions_m):
-    """Return exact Newell volume-averaged block N for parallel equal cuboids.
+    """Return Newell volume-averaged block N for parallel equal cuboids.
 
+    The exact 27-point formula is used in the near field; a validated
+    dipole-plus-finite-size asymptotic is used beyond the stability switch.
     displacement is observer-centre minus source-centre, in metres.
     """
     displacement = np.asarray(displacement_m, dtype=float)
