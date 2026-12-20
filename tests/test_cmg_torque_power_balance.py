@@ -29,14 +29,17 @@ class NestedContourTorquePowerTests(unittest.TestCase):
         self.assertAlmostEqual(powers["net"], 0.0)
         self.assertAlmostEqual(result["absolute_rotor_torque_ratio"], 0.4)
 
-    def test_power_residual_tracks_deviation_from_ideal_gear_ratio(self):
+    def test_power_residual_uses_larger_rotor_power_as_normalizer(self):
         result = RUNNER.derive_power_balance(-15.0, 37.0)
+        powers = result["mechanical_power_W_at_normalized_speeds"]
+        expected = abs(powers["net"]) / max(
+            abs(powers["inner_rotor"]), abs(powers["outer_rotor"])
+        )
         self.assertGreater(result["normalized_power_balance_residual"], 0.0)
         self.assertAlmostEqual(
-            result["normalized_power_balance_residual"],
-            result["relative_torque_ratio_deviation"],
-            places=12,
+            result["normalized_power_balance_residual"], expected, places=14
         )
+        self.assertGreater(result["relative_torque_ratio_deviation"], 0.0)
 
     def test_rejects_non_finite_contour_torque(self):
         with self.assertRaisesRegex(ValueError, "must be finite"):
