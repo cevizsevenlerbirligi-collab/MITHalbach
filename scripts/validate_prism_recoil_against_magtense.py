@@ -19,6 +19,7 @@ from mithalbach.dipole import MU0
 from mithalbach.material import PermanentMagnetMaterial
 from mithalbach.prism import field as prism_field
 from mithalbach.prism_demagnetization import solve_prism_recoil_cells
+from mithalbach.newell_demagnetization import build_newell_prism_mesh_tensor
 
 
 def _material() -> PermanentMagnetMaterial:
@@ -105,7 +106,7 @@ def compare_case(
     decompose_sources: bool = False,
 ) -> dict[str, object]:
     try:
-        from magtense.magstatics import Tiles, get_H_field
+        from magtense.magstatics import Tiles, get_H_field, get_demag_tensor
     except ImportError as exc:
         raise RuntimeError(
             "MagTense is optional. Install with: "
@@ -219,20 +220,52 @@ def compare_case(
         magnet_type=1,
     )
     averaged_tiles.M = magnetization.tolist()
-    h_magtense_volume_average = np.asarray(
-        get_H_field(averaged_tiles, points), dtype=np.float64
+    observation_cell_sizes = np.repeat(
+        cell_dimensions[None, :], len(points), axis=0
     )
+    magtense_volume_demag_tensor = np.asarray(
+        get_demag_tensor(
+            averaged_tiles,
+            points,
+            obs_size=observation_cell_sizes,
+        ),
+        dtype=np.float64,
+    )
+    expected_tensor_shape = (len(centres), len(points), 3, 3)
     if (
-        h_magtense_volume_average.shape != magnetization.shape
-        or not np.all(np.isfinite(h_magtense_volume_average))
+        magtense_volume_demag_tensor.shape != expected_tensor_shape
+        or not np.all(np.isfinite(magtense_volume_demag_tensor))
     ):
         raise RuntimeError(
-            "Unexpected MagTense volume-averaged field output shape/value: "
-            f"{h_magtense_volume_average.shape}"
+            "Unexpected MagTense volume-averaged demagnetization tensor "
+            f"shape/value: {magtense_volume_demag_tensor.shape}; "
+            f"expected {expected_tensor_shape}"
         )
+    h_magtense_volume_average = np.einsum(
+        "spab,sb->pa", magtense_volume_demag_tensor, magnetization,
+        optimize=True,
+    )
     h_magtense_volume_average += np.asarray(
         external_field_A_per_m, dtype=float
     )[None, :]
+    newell_result = build_newell_prism_mesh_tensor(
+        dimensions_m, subdivisions
+    )
+    newell_tensor = np.asarray(
+        newell_result["interaction_tensor"], dtype=np.float64
+    )
+    # MagTense stores the demagnetizing operator with H = N_mag @ M;
+    # Newell uses H = -N_newell @ M. Transpose source/receiver axes only.
+    magtense_positive_tensor = -np.transpose(
+        magtense_volume_demag_tensor, (1, 0, 2, 3)
+    )
+    tensor_difference = newell_tensor - magtense_positive_tensor
+    tensor_reference_rms = float(
+        np.sqrt(np.mean(np.sum(magtense_positive_tensor**2, axis=(2, 3))))
+    )
+    tensor_difference_rms = float(
+        np.sqrt(np.mean(np.sum(tensor_difference**2, axis=(2, 3))))
+    )
     volume_average_vs_point_delta = h_magtense_volume_average - h_magtense
     volume_average_reference_rms = float(
         np.sqrt(np.mean(np.sum(h_magtense_volume_average**2, axis=1)))
@@ -259,8 +292,11 @@ def compare_case(
         averaged_tiles.M = (
             average_magnetization[:, None] * easy_axis[None, :]
         ).tolist()
-        h_average_iter = np.asarray(
-            get_H_field(averaged_tiles, points), dtype=np.float64
+        h_average_iter = np.einsum(
+            "spab,sb->pa",
+            magtense_volume_demag_tensor,
+            average_magnetization[:, None] * easy_axis[None, :],
+            optimize=True,
         )
         if h_average_iter.shape != magnetization.shape or not np.all(
             np.isfinite(h_average_iter)
@@ -293,8 +329,11 @@ def compare_case(
     averaged_tiles.M = (
         average_magnetization[:, None] * easy_axis[None, :]
     ).tolist()
-    h_magtense_volume_average = np.asarray(
-        get_H_field(averaged_tiles, points), dtype=np.float64
+    h_magtense_volume_average = np.einsum(
+        "spab,sb->pa",
+        magtense_volume_demag_tensor,
+        average_magnetization[:, None] * easy_axis[None, :],
+        optimize=True,
     )
     h_magtense_volume_average += applied_external[None, :]
     average_final_target = (
@@ -507,7 +546,7 @@ def compare_case(
         "reference_implementation": {
             "name": "MagTense",
             "version": magtense_version,
-            "api": "magtense.magstatics.Tiles + get_H_field",
+            "api": "magtense.magstatics.Tiles + get_demag_tensor(obs_size=...) + get_H_field(precomputed_demag_tensor)",
         },
         "runtime_provenance": runtime_provenance,
         "material_fixture": {
@@ -524,11 +563,28 @@ def compare_case(
             "mithalbach_max_A_per_m": float(np.max(scalar_m)),
         },
         "receiving_cell_average_comparison": {
-            "reference": "MagTense tile_type=8 volume-averaged receiving-cell demagnetization tensor",
-            "point_reference": "MagTense tile_type=2 point-evaluated demagnetization tensor",
+            "reference": "MagTense get_demag_tensor(tile_type=8, obs_size=receiving_cell_dimensions)",
+            "point_reference": "MagTense tile_type=2 point-evaluated field",
             "volume_averaged_H_global_A_per_m": h_magtense_volume_average.tolist(),
+            "Newell_vs_MagTense_volume_tensor": {
+                "newell_method": newell_result["method"],
+                "MagTense_API": "get_demag_tensor(..., obs_size=receiving_cell_dimensions)",
+                "max_abs_block_component_difference": float(np.max(np.abs(tensor_difference))),
+                "rms_block_frobenius_difference": tensor_difference_rms,
+                "rms_MagTense_block_frobenius_norm": tensor_reference_rms,
+                "relative_rms_block_difference": (
+                    tensor_difference_rms / tensor_reference_rms
+                    if tensor_reference_rms > 0.0 else None
+                ),
+                "max_abs_reciprocity_defect_Newell": newell_result["max_abs_reciprocity_defect"],
+                "max_abs_self_tensor_symmetry_defect_Newell": newell_result["max_abs_self_tensor_symmetry_defect"],
+                "self_tensor_trace_min_Newell": newell_result["self_tensor_trace_min"],
+                "self_tensor_trace_max_Newell": newell_result["self_tensor_trace_max"],
+                "symmetric_operator_min_eigenvalue_Newell": newell_result["symmetric_operator_min_eigenvalue"],
+                "symmetric_operator_max_eigenvalue_Newell": newell_result["symmetric_operator_max_eigenvalue"],
+            },
             "independent_volume_averaged_recoil_solution": {
-                "method": "MagTense analytical tile_type=8 field + MITHalbach source material's scalar linear recoil law",
+                "method": "MagTense analytical tile_type=8 receiver-volume tensor + MITHalbach scalar linear recoil law",
                 "magnetization_parallel_A_per_m": average_magnetization.tolist(),
                 "max_abs_magnetization_difference_vs_point_collocation_A_per_m": float(
                     np.max(np.abs(average_magnetization_delta))
