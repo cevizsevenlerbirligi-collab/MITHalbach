@@ -79,17 +79,13 @@ class MagnetAngleObjectiveTests(unittest.TestCase):
         base = field_match_objective_and_gradient(
             self.points, self.magnets, self.target, weights=self.weights
         )
-        reference = {
-            key: angle - 0.1
-            for key, angle in base["magnet_ids"] and {
-                key: np.arctan2(
-                    (np.asarray(m["rotation_global_from_local"]).T @ np.asarray(m["magnetization_global_Am"]))[1],
-                    (np.asarray(m["rotation_global_from_local"]).T @ np.asarray(m["magnetization_global_Am"]))[0],
-                )
-                for m in self.magnets
-                for key in [m["magnet_id"]]
-            }.items()
-        }
+        reference = {}
+        for magnet in self.magnets:
+            rotation = np.asarray(magnet["rotation_global_from_local"])
+            local_m = rotation.T @ np.asarray(magnet["magnetization_global_Am"])
+            reference[magnet["magnet_id"]] = np.arctan2(
+                local_m[1], local_m[0]
+            ) - 0.1
         result = field_match_objective_and_gradient(
             self.points, self.magnets, self.target,
             weights=self.weights,
@@ -98,6 +94,28 @@ class MagnetAngleObjectiveTests(unittest.TestCase):
         )
         self.assertGreater(result["angle_regularization_objective_T2"], 0.0)
         self.assertEqual(set(result["reference_angle_differences_rad"]), {"G1", "G2"})
+        step = 1e-5
+        for index, magnet_id in enumerate(("G1", "G2")):
+            delta_plus = [step, 0.0] if index == 0 else [0.0, step]
+            delta_minus = [-step, 0.0] if index == 0 else [0.0, -step]
+            j_plus = field_match_objective_and_gradient(
+                self.points, self._perturbed(*delta_plus), self.target,
+                weights=self.weights,
+                angle_regularization_T2_per_rad2=0.02,
+                reference_angles_rad=reference,
+            )["objective_T2"]
+            j_minus = field_match_objective_and_gradient(
+                self.points, self._perturbed(*delta_minus), self.target,
+                weights=self.weights,
+                angle_regularization_T2_per_rad2=0.02,
+                reference_angles_rad=reference,
+            )["objective_T2"]
+            finite_difference = (j_plus - j_minus) / (2.0 * step)
+            self.assertAlmostEqual(
+                result["gradient_T2_per_rad"][magnet_id],
+                finite_difference,
+                delta=max(1e-12, abs(finite_difference) * 2e-5),
+            )
 
     def test_invalid_target_and_weights_rejected(self):
         with self.assertRaises(ValueError):
