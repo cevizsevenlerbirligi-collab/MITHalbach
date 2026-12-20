@@ -122,11 +122,30 @@ def solve_prism_recoil_cells(
         # contribution in addition to all demagnetizing fields from every cell.
         return total_b / MU0 - current_m[:, None] * easy_global[None, :] + external[None, :]
 
+    # Build the dimensionless cell-to-cell interaction matrix once.
+    # Column j is the easy-axis H field at every target from a unit A/m
+    # magnetization in source cell j, with its own +M induction term removed.
+    interaction_matrix = np.zeros((cell_count, cell_count), dtype=float)
+    for source_index in range(cell_count):
+        unit_source_m = easy_global
+        source_b = prism_field(
+            centres,
+            centres[source_index],
+            cell_dimensions,
+            unit_source_m,
+            rotation_global_from_local=rotation,
+            order=quadrature_order,
+        )
+        source_h = source_b / MU0
+        source_h[source_index] -= unit_source_m
+        interaction_matrix[:, source_index] = source_h @ easy_global
+
     converged = False
     relative_constitutive_residual_history = []
     for iteration in range(1, max_iterations + 1):
-        h_internal = evaluate_internal_h(magnetization)
-        h_parallel = h_internal @ easy_global
+        h_parallel = (
+            interaction_matrix @ magnetization + h_external_parallel
+        )
         target_m = br / MU0 + chi_recoil * h_parallel
         constitutive_defect = target_m - magnetization
         constitutive_scale = max(1.0, float(np.max(np.abs(target_m))))
@@ -166,6 +185,22 @@ def solve_prism_recoil_cells(
         float(np.max(np.abs(constitutive_residual)))
         / max(1.0, float(np.max(np.abs(constitutive_target))))
     )
+
+    # Algebraically independent solve of the same quadrature-defined linear
+    # system. This checks iteration/relaxation bookkeeping, not the field kernel.
+    system_matrix = np.eye(cell_count) - chi_recoil * interaction_matrix
+    right_hand_side = np.full(
+        cell_count, br / MU0 + chi_recoil * h_external_parallel, dtype=float
+    )
+    direct_magnetization = np.linalg.solve(system_matrix, right_hand_side)
+    direct_system_residual = (
+        system_matrix @ direct_magnetization - right_hand_side
+    )
+    fixed_point_operator = chi_recoil * interaction_matrix
+    fixed_point_spectral_radius = float(
+        np.max(np.abs(np.linalg.eigvals(fixed_point_operator)))
+    )
+    system_condition_number = float(np.linalg.cond(system_matrix))
     magnetization_vectors = magnetization[:, None] * easy_global[None, :]
     b_internal = MU0 * (h_internal + magnetization_vectors)
 
@@ -190,6 +225,17 @@ def solve_prism_recoil_cells(
         "final_relative_change": history[-1] if history else 0.0,
         "relative_constitutive_residual_history": relative_constitutive_residual_history,
         "final_relative_constitutive_residual": final_relative_constitutive_residual,
+        "linear_system_diagnostic": {
+            "direct_solution_max_abs_M_difference_A_per_m": float(
+                np.max(np.abs(magnetization - direct_magnetization))
+            ),
+            "direct_solution_max_abs_system_residual_A_per_m": float(
+                np.max(np.abs(direct_system_residual))
+            ),
+            "system_condition_number_2": system_condition_number,
+            "unrelaxed_fixed_point_spectral_radius": fixed_point_spectral_radius,
+            "scope": "algebraic cross-check of the same quadrature-defined interaction matrix; not an independent field-kernel validation",
+        },
         "convergence_history": history,
         "quadrature_order": quadrature_order,
         "temperature_K": float(temperature_K),
