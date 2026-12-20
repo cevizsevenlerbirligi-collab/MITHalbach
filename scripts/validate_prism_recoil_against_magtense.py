@@ -83,6 +83,34 @@ def compare_case(
     scalar_m = np.asarray(
         result["cell_magnetization_parallel_A_per_m"], dtype=np.float64
     )
+    b_internal = np.asarray(result["cell_B_internal_global_T"], dtype=np.float64)
+    expected_count = int(np.prod(subdivisions))
+    expected_cell_dimensions = np.asarray(dimensions_m, dtype=np.float64) / np.asarray(
+        subdivisions, dtype=np.float64
+    )
+    if centres.shape != (expected_count, 3) or not np.all(np.isfinite(centres)):
+        raise RuntimeError(
+            "Solver cell_centres_global_m must be a finite (prod(subdivisions), 3) array"
+        )
+    if not np.allclose(
+        cell_dimensions, expected_cell_dimensions, rtol=1e-12, atol=1e-15
+    ):
+        raise RuntimeError(
+            "Solver cell_dimensions_m do not match dimensions_m / subdivisions"
+        )
+    if easy_axis.shape != (3,) or not np.all(np.isfinite(easy_axis)):
+        raise RuntimeError("Solver easy_axis_global must be a finite 3-vector")
+    easy_axis_norm = float(np.linalg.norm(easy_axis))
+    if not np.isclose(easy_axis_norm, 1.0, rtol=0.0, atol=1e-10):
+        raise RuntimeError("Solver easy_axis_global must be normalized")
+    if scalar_m.shape != (expected_count,) or not np.all(np.isfinite(scalar_m)):
+        raise RuntimeError(
+            "Solver cell magnetization must be a finite vector with one value per cell"
+        )
+    if b_internal.shape != (expected_count, 3) or not np.all(np.isfinite(b_internal)):
+        raise RuntimeError(
+            "Solver cell_B_internal_global_T must be a finite (n_cells, 3) array"
+        )
     magnetization = scalar_m[:, None] * easy_axis[None, :]
     magnitudes = np.linalg.norm(magnetization, axis=1)
     if np.any(magnitudes <= 0.0):
@@ -119,7 +147,6 @@ def compare_case(
 
     # MITHalbach stores B_internal = mu0 * (H_internal + M_target).
     # Remove only the target cell's own +M term to recover its H vector.
-    b_internal = np.asarray(result["cell_B_internal_global_T"], dtype=float)
     h_mithalbach = b_internal / MU0 - magnetization
     delta = h_mithalbach - h_magtense
 
