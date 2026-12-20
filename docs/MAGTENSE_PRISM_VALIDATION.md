@@ -334,3 +334,10 @@ Consequently C20 acceptance must remain split into two distinct gates:
 No application-derived torque tolerance is assigned here. It must be derived
 from the allowed system-level power/torque uncertainty and the operating
 envelope, not chosen as a convenient percentage.
+
+
+The comparator also validates tangential sampling on every face: each face must
+contain a complete, uniformly spaced Cartesian grid spanning both tangential
+prism dimensions. Balanced point counts alone are not sufficient, because a
+malformed artifact could duplicate tangential coordinates while retaining the
+correct number of points. A regression test rejects such a malformed grid.
