@@ -206,3 +206,4 @@ Limits: uniform cell sizes and common cell orientation are required by this Newe
 New tests: tests/test_newell_demagnetization.py covers cube and non-cube self tensors, mutual trace-free blocks, parity/symmetry, far-field dipole limit, global rotation covariance, positive-semidefinite energy operator, and 70-digit mpmath references. tests/test_prism_demagnetization.py now validates the Newell-backed recoil solution and energy consistency.
 
 Do not describe this as a continuous-domain FEM/BEM solution. It is an analytical-kernel, piecewise-uniform Galerkin/method-of-moments discretization.
+The Newell regression suite also assembles the maximum supported 4x4x4 (64-cell) mesh and checks block reciprocity, self-block trace, self-block symmetry and the sign of the full vector energy operator. This protects the actual laptop-safe production cap rather than validating only tiny meshes.
