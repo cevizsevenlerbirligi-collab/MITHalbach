@@ -27,17 +27,17 @@ MAX_ITERATIONS = 15000
 
 # One baseline, radial-only, angular-only, and joint refinement.
 STUDIES = (
-    {"label": "baseline", "nr": 200, "nt": 512},
-    {"label": "radial_only", "nr": 400, "nt": 512},
-    {"label": "angular_only", "nr": 200, "nt": 1024},
-    {"label": "joint_refined", "nr": 400, "nt": 1024},
+    {"label": "baseline", "nr": 400, "nt": 512},
+    {"label": "radial_only", "nr": 800, "nt": 512},
+    {"label": "angular_only", "nr": 400, "nt": 1024},
+    {"label": "joint_refined", "nr": 800, "nt": 1024},
 )
 
 # Three stress contours per physical air gap. All are strictly inside the
 # published 1 mm air gaps and outside PM / modulator material.
 CONTOURS_M = {
-    "inner": (0.02925, 0.02950, 0.02975),
-    "outer": (0.03525, 0.03550, 0.03575),
+    "inner": (0.029375, 0.029500, 0.029625),
+    "outer": (0.035375, 0.035500, 0.035625),
 }
 
 
