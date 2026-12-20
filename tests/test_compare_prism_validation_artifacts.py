@@ -59,7 +59,7 @@ def _artifact(subdivisions=(4, 2, 1), quadrature_order=16, scale=1.0):
         for index, centre in enumerate(centres)
     ]
     return {
-        "artifact_schema_version": 2,
+        "artifact_schema_version": 3,
         "case": {
             "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": [0.020, 0.010, 0.005],
@@ -135,7 +135,7 @@ class PrismArtifactComparatorTests(unittest.TestCase):
         left = _artifact()
         right = _artifact(subdivisions=(8, 4, 2))
         left.pop("artifact_schema_version")
-        with self.assertRaisesRegex(ValueError, "schema version 2"):
+        with self.assertRaisesRegex(ValueError, "schema version 3"):
             COMPARATOR.compare_artifacts(left, right, "mesh")
 
     def test_rejects_inconsistent_tensor_relative_error_diagnostic(self):

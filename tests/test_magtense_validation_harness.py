@@ -206,6 +206,15 @@ class MagTenseHarnessTests(unittest.TestCase):
             report["evidence_status"],
             "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         )
+        self.assertEqual(report["artifact_schema_version"], 3)
+        self.assertEqual(
+            report["field_comparison"]["observable"],
+            "POINTWISE_CELL_CENTRE_DEMAGNETIZING_FIELD; POINT_TO_POINT",
+        )
+        self.assertEqual(
+            report["volume_average_field_comparison"]["observable"],
+            "RECEIVER_CELL_VOLUME_AVERAGED_DEMAGNETIZING_FIELD; SAME_PRESCRIBED_CELL_MAGNETIZATION",
+        )
         average_solution = report["receiving_cell_average_comparison"][
             "independent_volume_averaged_recoil_solution"
         ]
@@ -280,6 +289,16 @@ class MagTenseHarnessTests(unittest.TestCase):
         self.assertLess(
             check["magtense_volume_average_absolute_error_A_per_m"], 1e-7
         )
+        self.assertLess(
+            report["volume_average_field_comparison"]["rms_vector_difference_A_per_m"],
+            1e-7,
+        )
+        self.assertGreater(
+            report["receiving_cell_average_comparison"][
+                "rms_point_vs_volume_average_difference_A_per_m"
+            ],
+            0.0,
+        )
 
     def test_one_cell_source_decomposition_reconstructs_both_total_fields(self):
         magnetization_scalar = 1.1e6
@@ -306,7 +325,7 @@ class MagTenseHarnessTests(unittest.TestCase):
         ):
             with patch.object(
                 HARNESS, "prism_field",
-                return_value=(MU0 * h_demag).reshape(1, 3),
+                return_value=(MU0 * (h_demag + magnetization)).reshape(1, 3),
             ):
                 report = HARNESS.compare_case(
                     (0.01, 0.01, 0.01), (1, 1, 1), 16, 293.15,

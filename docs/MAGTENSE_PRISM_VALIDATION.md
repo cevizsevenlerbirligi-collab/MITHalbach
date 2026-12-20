@@ -6,10 +6,12 @@ This optional validation harness compares the MITHalbach cell-centred finite-pri
 
 The two implementations use the same magnetostatic physics but different numerical constructions:
 
-- MITHalbach: six-face magnetic surface-charge integration with Gauss-Legendre quadrature, evaluated at each cell centre.
-- MagTense: analytical prism demagnetization tensor, evaluated at the same cell centres through `magtense.magstatics.get_H_field`.
+- MITHalbach constitutive solve: Newell's analytical receiver-cell volume-averaged tensor.
+- MITHalbach point diagnostic: six-face magnetic surface-charge integration with Gauss-Legendre quadrature, evaluated at cell centres.
+- MagTense point diagnostic: analytical point field from `get_H_field` with `tile_type=2`.
+- MagTense volume-average reference: `get_demag_tensor` with `tile_type=8` and explicit `obs_size` equal to each receiving cell's dimensions.
 
-This is an independent implementation cross-check, not a different physical model and not an experimental measurement. MagTense documents both point-evaluated and volume-averaged prism tensors; this harness requests point fields at the cell centres, so the comparison is not intentionally mixing point and volume-average definitions.
+This is an independent implementation cross-check, not a different physical model and not an experimental measurement. Pointwise and receiver-volume-averaged fields are different observables and are compared in separate report sections. Tensor and energy cross-checks use the receiver-volume-averaged definition; the cell-centre field comparison uses point-to-point values only.
 
 ## Install
 
@@ -41,21 +43,18 @@ A non-cubic example within the 64-cell production cap:
 python scripts/validate_prism_recoil_against_magtense.py --dimensions-mm 20 20 4 --subdivisions 4 4 2 --quadrature-order 16 --output artifacts\magtense-validation\thin-4x4x2.json
 ```
 
-The output JSON records the MagTense version, fixed material fixture, cell geometry, vector-field RMS and maximum component differences, easy-axis projection differences, and MITHalbach constitutive residual. It also includes the discrete recoil-system direct/iterative magnetization difference, linear-system residual, condition number, interaction-matrix reciprocity defect, exact self-factor error, and fixed-point spectral-radius diagnostics.
+The output JSON uses schema version 3 and records the MagTense version, runtime provenance, fixed material fixture, cell geometry, separate pointwise and receiver-volume-averaged field comparisons, full tensor and energy cross-checks, easy-axis projection differences, and MITHalbach constitutive residual. It also includes the discrete recoil-system direct/iterative magnetization difference, linear-system residual, condition number, interaction-matrix reciprocity defect, exact self-factor error, and fixed-point spectral-radius diagnostics.
 
 The script refuses to overwrite an existing output file. Use a new filename for each run.
 
 ## Comparison definition
 
-For each target cell centre (i), MITHalbach reconstructs its internal field from the reported induction:
+Two distinct comparisons are reported:
 
-```text
-H_MITH,i = B_internal,i / mu0 - M_i
-```
+1. **Point-to-point:** MITHalbach sums its finite-prism surface-charge field at each cell centre and removes the target cell's own (+\mathbf M) contribution from (\mathbf B/\mu_0). MagTense uses `get_H_field` with point-evaluated tiles. Both use identical prescribed cell magnetizations and coordinates.
+2. **Volume-average-to-volume-average:** MITHalbach reconstructs (\mathbf H_{avg}=\mathbf B_{internal}/\mu_0-\mathbf M) from its Newell constitutive solve. MagTense uses `get_demag_tensor` with `tile_type=8` and `obs_size` set to each receiving cell's dimensions. Both use the same prescribed cell magnetizations.
 
-MagTense returns the total demagnetizing field from all prescribed prism tiles at the same target points. The same applied external field is added to the MagTense result before comparison.
-
-The magnetization vectors are prescribed identically to both solvers. MagTense's own material/magnetization iteration is not invoked. This isolates the field-kernel comparison from differences in constitutive models.
+The point-minus-volume-average diagnostic also uses the same prescribed magnetization on both sides. The independent MagTense recoil fixed-point solution is reported separately and is never mixed into this same-\(\mathbf M\) discretization comparison.
 
 For a single cubic cell at its centre, the analytic self-demagnetizing reference is `H = -M/3`. The script reports separate absolute errors for both MITHalbach and MagTense against this reference, after subtracting the applied external field.
 

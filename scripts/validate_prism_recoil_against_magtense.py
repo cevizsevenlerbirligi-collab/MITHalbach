@@ -288,9 +288,14 @@ def compare_case(
     tensor_difference_rms = float(
         np.sqrt(np.mean(np.sum(tensor_difference**2, axis=(2, 3))))
     )
-    volume_average_vs_point_delta = h_magtense_volume_average - h_magtense
+    # Compare point and receiver-volume averages for the SAME prescribed M.
+    # The independent MagTense recoil iterate has a different M and must not
+    # contaminate this discretization-only diagnostic.
+    volume_average_vs_point_delta = (
+        h_magtense_volume_average_prescribed_M - h_magtense
+    )
     volume_average_reference_rms = float(
-        np.sqrt(np.mean(np.sum(h_magtense_volume_average**2, axis=1)))
+        np.sqrt(np.mean(np.sum(h_magtense_volume_average_prescribed_M**2, axis=1)))
     )
     point_vs_volume_average_rms = float(
         np.sqrt(np.mean(np.sum(volume_average_vs_point_delta**2, axis=1)))
@@ -414,15 +419,34 @@ def compare_case(
 
     # MITHalbach stores B_internal = mu0 * (H_internal + M_target).
     # Remove only the target cell's own +M term to recover its H vector.
-    h_mithalbach = b_internal / MU0 - magnetization
-    delta = h_mithalbach - h_magtense
+    # Keep pointwise and receiver-volume-averaged observables separate.
+    h_mithalbach_volume_average = b_internal / MU0 - magnetization
+
+    # Reconstruct the MITHalbach point-collocation field from the finite-prism
+    # surface-charge kernel at exactly the same cell-centre points as MagTense.
+    # prism_field returns B and includes +mu0*M for the source cell containing
+    # each observation point, so remove the target cell's own M once.
+    b_mithalbach_point_total = np.zeros_like(b_internal)
+    for source_index, source_centre in enumerate(centres):
+        b_mithalbach_point_total += prism_field(
+            centres,
+            source_centre,
+            cell_dimensions,
+            magnetization[source_index],
+            rotation_global_from_local=None,
+            order=quadrature_order,
+        )
+    h_mithalbach_point = b_mithalbach_point_total / MU0 - magnetization
+
+    # Point-to-point only. Volume-average agreement is reported separately.
+    delta = h_mithalbach_point - h_magtense
 
     reference_rms = float(np.sqrt(np.mean(np.sum(h_magtense**2, axis=1))))
     difference_rms = float(np.sqrt(np.mean(np.sum(delta**2, axis=1))))
     relative_rms = (
         difference_rms / reference_rms if reference_rms > 0.0 else None
     )
-    parallel_mithalbach = h_mithalbach @ easy_axis
+    parallel_mithalbach = h_mithalbach_point @ easy_axis
     parallel_magtense = h_magtense @ easy_axis
     try:
         magtense_version = version("magtense")
@@ -489,7 +513,7 @@ def compare_case(
 
         mith_sum = np.sum(mith_source, axis=1)
         mag_sum = np.sum(mag_source, axis=1)
-        h_mith_demag = h_mithalbach - np.asarray(
+        h_mith_demag = h_mithalbach_point - np.asarray(
             external_field_A_per_m, dtype=float
         )[None, :]
         source_delta = mith_source - mag_source
@@ -559,7 +583,7 @@ def compare_case(
             "expected_Newell_volume_average_H_global_A_per_m": expected_newell_average_h.tolist(),
             "expected_MagTense_volume_average_H_global_A_per_m": expected_magtense_average_h.tolist(),
             "mithalbach_volume_average_absolute_error_A_per_m": float(
-                np.linalg.norm(h_mithalbach[0] - expected_newell_average_h)
+                np.linalg.norm(h_mithalbach_volume_average[0] - expected_newell_average_h)
             ),
             "magtense_point_centre_absolute_error_A_per_m": float(
                 np.linalg.norm(h_magtense[0] - expected_point_h)
@@ -582,7 +606,7 @@ def compare_case(
         }
 
     return {
-        "artifact_schema_version": 2,
+        "artifact_schema_version": 3,
         "case": {
             "center_global_m": [0.0, 0.0, 0.0],
             "dimensions_m": list(dimensions_m),
@@ -703,8 +727,12 @@ def compare_case(
                 "cell_index": index,
                 "centre_global_m": centres[index].tolist(),
                 "magnetization_global_A_per_m": magnetization[index].tolist(),
-                "H_mithalbach_global_A_per_m": h_mithalbach[index].tolist(),
+                "H_mithalbach_global_A_per_m": h_mithalbach_point[index].tolist(),
                 "H_magtense_global_A_per_m": h_magtense[index].tolist(),
+                "H_mithalbach_point_centre_global_A_per_m": h_mithalbach_point[index].tolist(),
+                "H_magtense_point_centre_global_A_per_m": h_magtense[index].tolist(),
+                "H_mithalbach_volume_average_global_A_per_m": h_mithalbach_volume_average[index].tolist(),
+                "H_magtense_volume_average_prescribed_M_global_A_per_m": h_magtense_volume_average_prescribed_M[index].tolist(),
                 "H_difference_global_A_per_m": delta[index].tolist(),
             }
             for index in range(len(centres))
@@ -735,6 +763,7 @@ def compare_case(
             ),
         },
         "field_comparison": {
+            "observable": "POINTWISE_CELL_CENTRE_DEMAGNETIZING_FIELD; POINT_TO_POINT",
             "rms_vector_difference_A_per_m": difference_rms,
             "rms_reference_field_A_per_m": reference_rms,
             "relative_rms_vector_difference": relative_rms,
@@ -745,6 +774,18 @@ def compare_case(
             "max_abs_easy_axis_projection_difference_A_per_m": float(
                 np.max(np.abs(parallel_mithalbach - parallel_magtense))
             ),
+        },
+        "volume_average_field_comparison": {
+            "observable": "RECEIVER_CELL_VOLUME_AVERAGED_DEMAGNETIZING_FIELD; SAME_PRESCRIBED_CELL_MAGNETIZATION",
+            "mithalbach_H_global_A_per_m": h_mithalbach_volume_average.tolist(),
+            "magtense_H_global_A_per_m": h_magtense_volume_average_prescribed_M.tolist(),
+            "rms_vector_difference_A_per_m": float(np.sqrt(np.mean(np.sum(
+                (h_mithalbach_volume_average - h_magtense_volume_average_prescribed_M) ** 2,
+                axis=1,
+            )))),
+            "max_abs_component_difference_A_per_m": float(np.max(np.abs(
+                h_mithalbach_volume_average - h_magtense_volume_average_prescribed_M
+            ))),
         },
         "analytic_self_demagnetization_check": analytic_self_reference,
         "iteration": {

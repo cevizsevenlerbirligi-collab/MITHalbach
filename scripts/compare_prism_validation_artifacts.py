@@ -260,8 +260,8 @@ def _field_metrics_by_shell(left, right, shell_indices, shell_fractions):
     return result
 
 def _kernel_diagnostics(artifact: dict, label: str) -> dict:
-    if artifact.get("artifact_schema_version") != 2:
-        raise ValueError(f"{label} must use validation artifact schema version 2")
+    if artifact.get("artifact_schema_version") != 3:
+        raise ValueError(f"{label} must use validation artifact schema version 3")
     receiving = artifact.get("receiving_cell_average_comparison")
     if not isinstance(receiving, dict):
         raise ValueError(f"{label} missing receiving_cell_average_comparison")
