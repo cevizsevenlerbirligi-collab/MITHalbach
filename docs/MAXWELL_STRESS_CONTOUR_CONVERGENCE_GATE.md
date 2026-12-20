@@ -50,7 +50,11 @@ The sequence is a proposed study, not a claim that these resolutions are already
 
 If the mean torque is near zero, report absolute contour spread in N·m as well as a scale-aware normalized measure. Do not hide a sign change behind an absolute-value normalization.
 
-## 5. Acceptance criteria
+## 5. Reproducible runner
+
+The first deterministic synthetic study runner is `scripts/run_airgap_contour_convergence.py`. From the repository root, run `python scripts/run_airgap_contour_convergence.py`. It evaluates the same two-sector geometry at three contour radii and three radial/angular mesh resolutions, records PCG diagnostics, computes contour spread and successive-mesh changes, and writes `artifacts/airgap_contour_convergence.json` with an input SHA-256. The output is evidence only after it has actually been generated, inspected and reviewed.
+
+## 6. Acceptance criteria
 
 Do not choose a tolerance after seeing a preferred result. First run the study and establish the observed convergence order. Then freeze tolerances based on:
 1. decreasing contour spread under refinement;
@@ -61,14 +65,14 @@ Do not choose a tolerance after seeing a preferred result. First run the study a
 
 A single fine mesh, a small solver residual, or agreement at one contour is not sufficient.
 
-## 6. Failure interpretation
+## 7. Failure interpretation
 
 - Contour spread that does not decrease: inspect field reconstruction, source-free annulus, boundary effects, and angular quadrature.
 - Torque changes with contour but field residual is small: likely discretization/reconstruction error, not proof of a solver failure.
 - Torque changes materially with mesh: no torque optimization is permitted yet.
 - No clean source-free annulus: revise the geometry or do not apply this invariant.
 
-## 7. Scope boundary
+## 8. Scope boundary
 
 This gate verifies numerical consistency of the present 2D linear fixed-permeability magnetostatic model. Passing it does not validate a 3D magnetic gear, nonlinear steel, permanent-magnet recoil/demagnetization, eddy-current loss, mechanical synchronism, or experimental performance.
 
