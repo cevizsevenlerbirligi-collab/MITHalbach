@@ -297,6 +297,7 @@ def compare_case(
                 "max_constitutive_residual_A_per_m"
             ],
         },
+        "linear_system_diagnostic": result["linear_system_diagnostic"],
         "evidence_status": "INDEPENDENT_ANALYTICAL_KERNEL_DIAGNOSTIC",
         "limitations": [
             "source-equivalent MITHalbach result uses cell-centred surface-charge quadrature",
