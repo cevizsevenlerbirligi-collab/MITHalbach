@@ -1,11 +1,11 @@
 # MITHalbach External Verification Record
 
-Status date: 2026-12-20  
+Status date: 2026-12-21  
 Deployment: NOT_DEPLOYED  
 Public URL: none  
 External smoke test: NOT_PERFORMED
 
-No URL is recorded because the intended Vercel project and its deployment history have not been verified. This record intentionally contains no placeholder URL or fabricated test result.
+The Vercel CLI is authenticated, but the available team lists no projects or deployments. The owner-designated existing project and its history are not visible in that team. This record contains no placeholder URL or fabricated test result.
 
 | Required check | Status | Evidence required |
 |---|---|---|

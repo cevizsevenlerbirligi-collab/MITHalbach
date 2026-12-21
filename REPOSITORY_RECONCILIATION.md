@@ -14,7 +14,7 @@ The final integration preserves both source histories and includes the locally m
 - Source ZIP/manifest and three complete Git bundles are retained outside the repository.
 - Sensitive local paths and transient authentication details were excluded from public documentation.
 - Source refs and tags were inventoried; the candidate repositories contained no tags.
-- The integrated suite passed 572 tests with 2 explicit skips. This is software verification, not physical validation.
+- The integrated suite passed 572 tests with 2 explicit skips; an independent clean clone with documented dependencies passed 572 tests with no skips. This is software verification, not physical validation.
 
 ## Transfer safety
 

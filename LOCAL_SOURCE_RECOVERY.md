@@ -32,4 +32,6 @@ The four imported numerical-study JSON artifacts retain their explicit `NOT_YET_
 
 The integrated full suite passed: 572 tests, 0 failures, 0 errors, 2 explicitly skipped, in 103.922 seconds using Python 3.12.10. This establishes software behavior only.
 
+An independent public clone matched the approved Git tree, installed `.[verification]` in a fresh Python 3.12.10 virtual environment, and passed all 572 tests with no skips in 102.937 seconds.
+
 The project distinguishes analytical calculations, numerical cross-checks, synthetic workflows, FEM evidence, and experiments. No new physical measurement or experimental validation was produced during source recovery.

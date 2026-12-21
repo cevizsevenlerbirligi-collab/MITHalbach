@@ -1,11 +1,11 @@
 # MITHalbach Vercel Deployment Guide
 
-Status date: 2026-12-20  
-Current status: no project linked; no deployment made.
+Status date: 2026-12-21  
+Current status: source is public in GitHub; no Vercel project linked and no deployment made.
 
 ## Project shape
 
-- Repository root: `[original repository owner]/MITHalbach` (configured Git remote; access is not verified).
+- Repository root: https://github.com/cevizsevenlerbirligi-collab/MITHalbach; default branch `main`.
 - Framework preset: Other (`framework: null`).
 - Static output directory: `public`.
 - Python version: 3.12 via `.python-version`.
@@ -26,10 +26,10 @@ Current status: no project linked; no deployment made.
 
 ## Current blockers
 
-- The GitHub CLI identity does not match the expected repository owner; read-only lookup of `[original repository owner]/MITHalbach` previously failed. Git author name/email are unset. No commit/push is authorized.
-- Vercel CLI is not installed, no `.vercel/project.json` is present, and no authenticated Vercel project/history was verified.
+- The Vercel CLI is authenticated, but the available Hobby team lists no projects or deployments. The owner-designated existing project is not visible in that team.
+- No `.vercel/project.json` is present, and no project-specific deployment history/settings have been verified.
 - The first-deployment Production risk cannot be ruled out.
-- No WAF rule or external URL exists.
+- No WAF rule or external URL exists. Hosted runtime and local/deployed numerical parity remain unverified.
 
 ## Current official platform references
 

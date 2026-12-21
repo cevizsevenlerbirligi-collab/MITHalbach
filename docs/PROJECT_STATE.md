@@ -1,6 +1,6 @@
 # MITHalbach project state snapshot
 
-> **Current sprint checkpoint (2026-12-20):** The dated snapshot below is historical and its test totals are not the current verification result. See [the sprint project state](project/MITHALBACH_PROJECT_STATE.md), [latest test report](project/MITHALBACH_TEST_REPORT.md), [scientific evidence status](project/MITHALBACH_SCIENTIFIC_VERIFICATION.md), and [deployment readiness](project/MITHALBACH_DEPLOYMENT_READINESS.md). Wind, PMSG, MPPT and thermal formula modules exist, but no complete coupled subsystem or experimental validation is claimed. The isolated sprint branch is uncommitted; the protected primary worktree was not modified.
+> **Latest integrated checkpoint (2026-12-21):** The standard scientific history, isolated sprint platform, and protected primary scientific work were integrated and published at https://github.com/cevizsevenlerbirligi-collab/MITHalbach; `main` is the default branch. The clean public clone passed all 572 tests with no skips. See [the current project state](project/MITHALBACH_PROJECT_STATE.md), [test report](project/MITHALBACH_TEST_REPORT.md), [scientific evidence status](project/MITHALBACH_SCIENTIFIC_VERIFICATION.md), and [deployment readiness](project/MITHALBACH_DEPLOYMENT_READINESS.md). Vercel is authenticated, but the available team lists no project; no deployment or physical experimental validation is claimed.
 
 **Snapshot date:** 2026-11-29
 **Development branch:** virtual-lab-development  

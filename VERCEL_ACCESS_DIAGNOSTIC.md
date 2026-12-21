@@ -1,50 +1,19 @@
-# Vercel Access Diagnostic
+# Vercel Account and Project Diagnostic
 
 Status date: 2026-12-21
 
-## CLI evidence
+## Fresh CLI observations
 
-- Vercel CLI: 69.6.1, available through `npx.cmd`
-- `vercel whoami`: logged out
-- `vercel project ls`: no existing credentials/project list
-- `vercel teams ls`: no existing credentials/team list
-- `.vercel/project.json`: absent
-- Browser/Vercel dashboard: not authenticated in this session
-- Deployment history: unavailable
+- Vercel CLI identity check succeeded.
+- The account plan is Hobby.
+- One team is available to the authenticated session.
+- Project listing returned no projects; deployment listing returned none.
+- No repository-local Vercel project link is present.
 
-## Official login state
+This confirms an accessible Vercel account, not access to the owner-designated existing project. The project is not visible in the currently available team.
 
-The official `vercel login` device flow was started. One active code was:
+## Deployment safety
 
-- URL: `https://vercel.com/oauth/device`
-- Code: `[redacted one-time authentication code]`
+No project settings were changed and no deployment was made. Do not create a replacement project or deploy until the owner-designated project/team is identified. Verify the project's history and a safe Preview path first. If it has no prior deployment, obtain explicit authorization before any first deployment because Vercel may classify it as Production.
 
-This code is not an authentication secret. The owner must visit the URL and approve the login from the official Vercel interface. Do not share the code publicly or enter credentials into any unverified interface.
-
-## Project hypotheses
-
-| Hypothesis | Evidence |
-|---|---|
-| Project `[existing Vercel project]` exists | Unconfirmed; no dashboard/credential access |
-| Project belongs to the intended account | Unconfirmed |
-| Project is linked to the intended GitHub repository | Unconfirmed |
-| Project has deployments | Unconfirmed |
-| Project production branch is `main` | Historical import screen report only |
-| Project uses Hobby | Historical import screen report only |
-| Project is a temporary deployment | Unconfirmed |
-| Existing production deployment would be affected | Unknown until project identity is confirmed |
-
-## First-deployment and Preview safety
-
-Official Vercel documentation states that the first deployment of a new project is Production, even if CLI targeting or branch settings suggest Preview. Vercel also states that non-production branch and CLI deployments become Preview after the project has an existing deployment.
-
-Therefore:
-
-- Do not create or deploy a guess-named project.
-- Do not run `vercel deploy --prod`.
-- Do not use `vercel deploy --temporary`, because it explicitly targets Production and creates an expiring temporary project.
-- Do not change the production branch or existing environment variables before project identity is confirmed.
-
-## Git integration diagnosis
-
-GitHub/Vercel integration cannot be audited while logged out. No evidence of a Vercel GitHub App installation, repository authorization or integration expiry exists. GitHub repository access and Vercel integration are independent: GitHub 404 must be resolved by repository owner permissions; Vercel login must be resolved by project account access.
+No one-time authentication codes or credentials are recorded here.

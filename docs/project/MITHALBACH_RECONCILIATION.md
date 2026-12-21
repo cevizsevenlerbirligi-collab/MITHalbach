@@ -1,73 +1,26 @@
-# MITHALBACH Sprint Reconciliation Record
+# MITHalbach Source Reconciliation
 
-Status date: 2026-12-20  
-Scope: isolated sprint clone only. The protected primary worktree at `[local path]` was not modified.
+Status date: 2026-12-21
 
-## Starting inventory
+## Integrated sources
 
-The verified starting inventory was 9 modified tracked files and 23 untracked files. These are pre-existing sprint work and are preserved.
+The standard scientific base, isolated sprint checkout, and protected primary scientific worktree were inspected independently. Their histories share the verified base `5520237f3918415467308470e1338df24cfd990c`.
 
-### Modified tracked files
+- The standard checkout supplied the common scientific history.
+- The sprint checkout supplied the public UI, bounded Vercel APIs, and its local changes.
+- The protected primary worktree supplied scientific modules and its local changes; the worktree itself was not modified.
 
-| File | Classification |
-|---|---|
-| `docs/PROJECT_STATE.md` | Project documentation |
-| `scripts/compare_prism_validation_artifacts.py` | Validation script |
-| `scripts/validate_prism_recoil_against_magtense.py` | Validation script |
-| `src/mithalbach/halbach.py` | Scientific implementation |
-| `src/mithalbach/local_platform.py` | Local platform implementation |
-| `src/mithalbach/multimagnet.py` | Scientific implementation |
-| `tests/test_halbach.py` | Tests |
-| `tests/test_local_platform.py` | Tests |
-| `tests/test_prism_demagnetization.py` | Tests |
+No single source was selected as complete by timestamp. The public integration combines the valuable source trees and preserves the source commit histories.
 
-### Untracked files
+## Conflict resolution
 
-| File | Classification |
-|---|---|
-| `artifacts/airgap_contour_convergence.json` | Generated numerical artifact; review status remains `NOT_YET_REVIEWED` |
-| `artifacts/cmg_axis_separated_convergence.json` | Generated numerical artifact; review status remains `NOT_YET_REVIEWED` |
-| `artifacts/cmg_reference_geometry_audit.json` | Generated audit artifact; review status remains `NOT_YET_REVIEWED` |
-| `artifacts/independent_torque_crosscheck.json` | Generated comparison artifact; review status remains `NOT_YET_REVIEWED` |
-| `docs/project/MITHALBACH_CHANGELOG.md` | Project documentation |
-| `docs/project/MITHALBACH_MASTER_GAP_REGISTER.md` | Project documentation |
-| `docs/project/MITHALBACH_MASTER_ROADMAP.md` | Project documentation |
-| `docs/project/MITHALBACH_NEXT_ACTION.md` | Project documentation |
-| `docs/project/MITHALBACH_PROJECT_STATE.md` | Project documentation |
-| `docs/project/MITHALBACH_RESEARCH_BIBLIOGRAPHY.md` | Project documentation |
-| `docs/project/MITHALBACH_SCIENTIFIC_DECISIONS.md` | Project documentation |
-| `docs/project/MITHALBACH_VALIDATION_MATRIX.md` | Project documentation |
-| `src/mithalbach/contracts.py` | API contract implementation |
-| `src/mithalbach/mppt.py` | Scientific formula module |
-| `src/mithalbach/pmsg.py` | Scientific formula module |
-| `src/mithalbach/system_reference.py` | System architecture schema |
-| `src/mithalbach/thermal.py` | Scientific formula module |
-| `src/mithalbach/wind_turbine.py` | Scientific formula module |
-| `tests/test_mppt.py` | Tests |
-| `tests/test_pmsg.py` | Tests |
-| `tests/test_system_reference.py` | Tests |
-| `tests/test_thermal.py` | Tests |
-| `tests/test_wind_turbine.py` | Tests |
+Six overlapping files were reconciled using both source versions and their tests. The result retains the local/public API contracts, canonical geometry and interaction endpoints, exact angle gradients, bounded request handling, both test sets, and both roadmap tracks. Stale inverse-design test fixtures were updated to use the current explicit rotor and magnetization phase fields.
 
-## Four-file semantic reconciliation
+## Verification and preservation
 
-| Conflict | Decision | Rationale and remaining limitation |
-|---|---|---|
-| `src/mithalbach/local_platform.py` | Preserve the sprint implementation; do not copy the primary implementation wholesale | The sprint server is loopback-only, bounded and based on a single worker. The inspected primary variant had oversized-body handling that read the body before rejecting it and per-request inverse-design threads without a bounded queue. No public remote job runner is imported. |
-| `src/mithalbach/multimagnet.py` | Preserve sprint normalization and metadata; add a bounded, fixed-magnetization pair-field diagnostic | Sprint metadata includes ring and local angle provenance. The primary interaction feature was not copied wholesale; the additive diagnostic caps assemblies at 64 and explicitly does not claim torque, energy, demagnetization response or optimization. |
-| `tests/test_halbach.py` | Preserve sprint tests | Primary coverage was not wholesale substituted because it depends on additional APIs and assumptions. Existing tests remain intact. |
-| `tests/test_local_platform.py` | Preserve sprint tests | Tests remain coupled to the sprint's loopback API and job-queue contract; primary tests were not used to replace them. |
-
-`tests/test_multimagnet.py` was extended with focused metadata-preservation and resource-cap coverage. No primary-worktree files were copied.
-
-## Additional sprint work in this execution
-
-New implementation/test/configuration files added: `src/mithalbach/loss_registry.py`, `src/mithalbach/vercel_http.py`, `tests/test_loss_registry.py`, `api/health.py`, `api/v1/preview.py`, `tests/test_vercel_adapter.py`, `vercel.json`, and `.python-version`. Existing untracked wind, PMSG and thermal modules were strengthened in place. `tests/test_multimagnet.py` was the tenth modified tracked file after the initial inventory.
-
-Additional documentation files added and classified as project reports: `docs/project/MITHALBACH_DEPLOYMENT_READINESS.md`, `MITHALBACH_EXECUTION_ENVIRONMENT.md`, `MITHALBACH_LOSS_REGISTRY.md`, `MITHALBACH_RECONCILIATION.md`, `MITHALBACH_SCIENTIFIC_VERIFICATION.md`, and `MITHALBACH_TEST_REPORT.md`.
-
-Final uncommitted inventory: 10 modified tracked files and 37 untracked files. This is the preserved starting inventory plus the enumerated implementation, test, configuration and report additions above.
-
-## Artifact integrity boundary
-
-Artifact JSON was inspected without changing evidence statuses. Declared source/input hashes are retained as provenance claims only; they do not establish independent review, reproducibility or physical validation. See `MITHALBACH_SCIENTIFIC_VERIFICATION.md` for the verification status and unresolved input-hash limitations.
+- Integrated source is published at https://github.com/cevizsevenlerbirligi-collab/MITHalbach; `main` is the default branch.
+- Fresh independent clone matched the approved Git tree and passed all 572 tests with no skips.
+- The original candidate directories remain unchanged.
+- Source-only archive and manifest, plus complete standard/primary/sprint Git bundles, remain outside the repository.
+- No force-push, reset, history deletion, or source-worktree replacement was used.
+- Numerical-study artifacts remain `NOT_YET_REVIEWED`; software verification does not imply experimental validation.

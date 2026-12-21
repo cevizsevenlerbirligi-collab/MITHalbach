@@ -2,19 +2,14 @@
 
 Status date: 2026-12-21
 
-| Route | Authentication | Canonical Python backend | Free/public suitability | Reproducibility | Decision |
-|---|---|---|---|---|---|
-| Vercel existing project + Git integration | Owner Vercel and GitHub account | Supported Python Functions with static `public/` frontend | Existing Hobby project may be suitable; usage unknown | High, branch/commit traceable | Preferred, blocked by login/project/repository access |
-| Vercel direct CLI deployment | Owner Vercel login | Supported with canonical engine; no GitHub dependency for initial upload | Preview/Production rules depend on project history | High in existing project | Secondary; blocked until login and project identity |
-| Vercel temporary deployment | No account; claim link later | Framework build supported | Production, expires, requires claim | Low without account/repository | Not authorized; explicitly Production and expiring |
-| Render public web service | Owner account + optional Git/public URL | Python web service supported | Public `onrender.com` URL may be available; free behavior and limits require current account verification | High if source is in Git or public URL | Alternative not actionable without account |
-| Cloudflare Python Workers/Pages | Owner account | Python Workers supported | Public Workers/Pages URL may be available; account and runtime limits require verification | High | Alternative not actionable without account |
-| Netlify serverless functions | Owner account | Functions support may vary by runtime; current Python framework setup is less direct | Public preview/site URL possible | Medium/high | Lower fit than Vercel/Render |
-| GitHub Pages | GitHub account and repository | Static files only | Public static HTTPS | High | Not acceptable alone; no Python calculations |
-| Local loopback server | None | Uses canonical engine | Public access not achieved | High locally | Not an external deployment |
+| Route | Current state | Suitability |
+|---|---|---|
+| Existing Vercel project with Git integration | Vercel account is accessible, but no project is listed in the available team | Preferred once the owner-designated project and safe Preview path are verified |
+| Direct Vercel CLI deployment to the existing project | No accessible project is linked | Possible only after project/team access is confirmed |
+| New Vercel project | No project creation authorized; first deployment may be Production | Do not create or deploy without explicit owner approval |
+| GitHub Pages | Public source exists | Static hosting only; cannot execute the Python scientific backend |
+| Local loopback server | Available from the source | Useful locally, but does not provide public HTTPS or teacher access |
 
-## Chosen route
+## Decision
 
-Vercel remains the smallest reliable route because the sprint already contains static and Python `/api` handlers in the project shape requested. It is not safe to deploy through an unverified project or create a guessed project.
-
-No alternative account/authentication exists in this session. Therefore no alternative host can be entered without owner account authorization. GitHub Pages is not acceptable because it cannot execute the Python scientific backend. Temporary Vercel deployment is not acceptable because it targets Production and expires unless claimed.
+Use the existing owner-designated Vercel project if access can be confirmed. The current CLI session is authenticated, but its available team has no listed projects or deployments. Do not substitute a project or claim a Preview until project identity, history, and deployment behavior are verified.

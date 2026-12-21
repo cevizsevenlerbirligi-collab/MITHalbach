@@ -1,15 +1,15 @@
 # MITHALBACH Persistent Project State
 
-> **Latest web-laboratory checkpoint (2026-12-20):** Full unittest discovery ran 494 tests: all passed, no failures/errors/skips; two additional public-page asset checks passed in a separate targeted run. See `MITHALBACH_TEST_REPORT.md`. A responsive homepage, finite-prism field workspace and bounded Halbach workspace now call the canonical engine through strict POST APIs. The web app is local source only and is not deployed; GitHub/Vercel identity and safe Preview blockers remain. Wind, PMSG, MPPT and single-node thermal formula modules are not complete or experimentally validated subsystems. No physical experiment or full-system validation is claimed.
+> **Latest integrated checkpoint (2026-12-21):** The standard scientific base, sprint web laboratory, and protected primary scientific changes are integrated in the public GitHub repository. The default branch is `main`; the integrated source commit is `a3df75199a79f6ca6b8542c738b70204d2ab1354`. An independent clean clone installed the documented dependencies and passed all 572 tests with no skips. Vercel CLI access is available, but the accessible team lists no projects or deployments; no hosted deployment exists. No physical experiment or full-system validation is claimed.
 
 ## Repository
-- Isolated repository: `[local path]`
-- Branch: `s12-platform-redesign-20261220`
-- Starting commit: `16a0f07ab6a29af4a5151052c95ab8fd0c4104a5`
-- Protected primary worktree: `[local path]` - untouched
+- Public repository: https://github.com/cevizsevenlerbirligi-collab/MITHalbach
+- Default branch: `main`
+- Integrated source commit: `a3df75199a79f6ca6b8542c738b70204d2ab1354`
+- Original candidate worktrees: preserved unchanged
 
-## Verified Phase 1
-- Working changes are present in the isolated branch and are not committed.
+## Historical sprint milestones
+- The sprint changes were captured in the integrated source rather than left uncommitted.
 - 448 tests rechecked on 2026-12-20: 446 passing, 2 skipped, 0 failures.
 - Optional `verification` extra was installed; 10 Newell tests passed, including 2 former skips.
 - Existing untracked `artifacts/` directory is preserved.
@@ -32,4 +32,4 @@
 - Experimental measurements: unavailable.
 
 ## Current decision
-Keep the public calculation routes bounded and undeployed until the intended Vercel project and prior deployment history are verified, owner-approved WAF rate limiting is configured, and safe Preview eligibility is proven. GitHub publication is blocked by repository access and missing author identity. Next scientific work requires source-backed turbine, gear and PMSG reference parameters; do not jump to BEM, power electronics or integrated dynamics with missing inputs.
+Keep public calculation routes bounded and undeployed until the owner-designated Vercel project and prior deployment history are visible, route-specific WAF rate limiting is configured, and safe Preview eligibility is proven. GitHub publication is complete. Next scientific work requires source-backed turbine, gear and PMSG reference parameters; do not jump to BEM, power electronics or integrated dynamics with missing inputs.

@@ -1,25 +1,27 @@
 # MITHalbach Next Action
 
-Status date: 2026-12-20
+Status date: 2026-12-21
 
-## Highest-priority remaining task
+## Hosting
 
-Have the project owner identify the intended **existing Vercel project** and confirm its prior deployment history, linked repository/branch, account plan and current Production identity. Deployment must remain blocked until a safe Preview is confirmed and a rate-limit policy for both public compute routes is approved and configured.
+The public source transfer is complete at https://github.com/cevizsevenlerbirligi-collab/MITHalbach. The Vercel CLI is authenticated, but its available team lists no projects or deployments. The project owner must identify the team where the existing project is visible or grant access to it.
 
-The current public site and calculation API are implemented locally, but no Vercel CLI, project link, hosted URL or external smoke test is available. The first deployment of a new Vercel project can become Production. See `MITHALBACH_DEPLOYMENT_GUIDE.md` for the minimum safe sequence.
+After project access is verified, confirm the GitHub link and deployment history, configure route-specific WAF limits, and confirm Preview behavior before deployment. Do not create a replacement project or risk a first Production deployment without explicit authorization.
 
-## Additional blockers and scientific work
+## Scientific work
 
-- GitHub: authenticated account `[authenticated GitHub account]` cannot resolve `[original repository owner]/MITHalbach`; author identity is unset. Do not commit or push until repository access and the intended author name/email are supplied or corrected.
-- Scientific Stage 0: establish source-backed canonical reference geometry and operating parameters before attempting integrated turbine/gear/generator calculations.
-- No complete integrated energy-system model or physical experimental validation exists.
-- Run external Preview parity, rate-limit and security-header checks only after safe project access and deployment authorization.
+- Establish source-backed canonical reference geometry and operating parameters before integrated turbine/gear/generator calculations.
+- Keep implemented wind, PMSG, MPPT, and thermal formula modules distinct from complete validated subsystems.
+- No physical experimental validation or full-system validation is claimed.
+- After a safe Preview exists, test finite-magnet and Halbach workflows externally and compare results with local calculations.
 
 ## Reproduction
 
+From the repository root:
+
 ```powershell
-Set-Location [local path]
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+python -m pip install ".[verification]"
+python -m unittest discover
 ```
 
-The latest complete suite result is in `MITHALBACH_TEST_REPORT.md`.
+The clean-clone run on 2026-12-21 passed 572 tests with no skips.
