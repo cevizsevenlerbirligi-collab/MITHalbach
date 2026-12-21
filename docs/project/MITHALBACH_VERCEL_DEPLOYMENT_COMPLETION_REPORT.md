@@ -1,28 +1,34 @@
 # MITHALBACH Vercel Deployment Readiness and Verification
 
 Status date: 2026-12-21
-Outcome: BLOCKED — the existing Vercel project is not visible in the authenticated account's only accessible team. No project was linked or changed, and no deployment was made.
+Outcome: BLOCKED — the authorized new project exists and is configured for the repository's static output, but Vercel requires a GitHub Login Connection before linking the repository. No deployment was made.
 
 ## Repository and revision audited
 
 - Repository: https://github.com/cevizsevenlerbirligi-collab/MITHalbach
-- Audited branch and source revision: `main`, `47808f223cea5e4e595e1f7e5d0ffe4d322285d7`
+- Full test-suite revision: `47808f223cea5e4e595e1f7e5d0ffe4d322285d7`
+- Vercel dry-run source revision: `main`, `6d68d5db15270cf34065ca04d6765100b5869208` (documentation-only child of the tested revision)
 - GitHub default branch: `main`
-- The independent clone was clean before this documentation report was added.
+- The independent clone was clean before this report update.
 
 ## Vercel identity and project discovery
 
-Read-only inspection used Vercel CLI 69.6.1. `whoami` returned `cevizsevenlerbirligi-3398`. The only accessible team was `cevizsevenlerbirligi-3398` on the Hobby plan.
+Inspection used Vercel CLI 69.6.1. `whoami` returned `cevizsevenlerbirligi-3398`. The only accessible team is `cevizsevenlerbirligi-3398` on the Hobby plan. The owner-designated existing project `mit-halbach-z97x` remains invisible (`project_not_found`); it was not changed.
 
-| Read-only check | Result |
+| Project check | Result |
 |---|---|
 | `vercel teams ls` | One accessible Hobby team |
-| `vercel project ls` | No projects |
 | `vercel project inspect mit-halbach-z97x` | `project_not_found` |
 | `vercel ls` | No deployments |
-| Repository-local `.vercel/project.json` | Absent |
+| `vercel env ls --project mithalbach` | No environment variables |
+| New project | `mithalbach`, created under the Hobby team with ID `prj_WlfO7keK9WCiSLU8UWNm6fABxegX` |
+| New project deployment list | Empty |
 
-The project’s linked repository, Production branch, deployment history, environment-variable names, and project-level configuration therefore could not be inspected. The CLI result does not distinguish an account/team mismatch from missing team or project permissions; it is not evidence that the project was deleted or does not exist elsewhere. No project settings were changed.
+The new project settings are: repository root (`rootDirectory: null`), no framework preset (`framework: null`), `outputDirectory: public`, and no explicit build or install command. The project has no GitHub repository connection and no deployments. Its Node version setting is `26.x`; the Python functions select Python 3.12 from the repository's `.python-version`. No environment variables were added.
+
+The GitHub connection attempt failed with HTTP 400 and `userActionRequired`: "You need to add a Login Connection to your GitHub account first." The repository remains unlinked. Vercel's account settings require the owner to add a GitHub login connection; this is separate from the public repository being readable on GitHub. No access token or credential was requested or recorded.
+
+The previous `project_not_found` result does not distinguish a wrong Vercel account/team from missing team or project permissions. It is not evidence that the old project was deleted or does not exist elsewhere.
 
 ## Repository deployment configuration audit
 
@@ -34,8 +40,10 @@ The project’s linked repository, Production branch, deployment history, enviro
 | Function files | `vercel.json` declares per-function `maxDuration` values of 1, 10, or 15 seconds. The preview, field, and Halbach functions explicitly include the required `src/mithalbach/**` and configuration files. All include patterns resolve to tracked repository content. |
 | Static assets | `public/index.html`, `public/app.js`, and `public/styles.css` are present; no npm build or npm runtime dependencies are declared. |
 | Canonical calculations | Field and Halbach handlers call `mithalbach.web_laboratory`, which routes calculations to the Python scientific engine. Tests compare results to canonical engine behavior; these are not mock responses. |
-| Environment variables | The audited handlers and calculation modules do not read environment variables. Existing Vercel project variables could not be inspected because the project is not visible. |
-| Project build/package | Source configuration and package inclusion declarations were checked, but a Vercel project build and actual function-bundle inspection were not possible without project access. |
+| Environment variables | The audited handlers and calculation modules do not read environment variables. The new project has none configured; variables on the inaccessible old project could not be inspected. |
+| Project build/package | Source configuration, file inclusion, and the CLI dry-run inventory were checked. A remote Vercel build and actual function-bundle inspection were not run because the project's first deployment is Production and is not authorized. |
+
+`vercel deploy --dry --json --project mithalbach --scope cevizsevenlerbirligi-3398` exited 0 without uploading files or creating a deployment. It detected framework `Other` and inventoried 379 files (2,919,599 bytes), including all four API handlers, the static assets, and the Python engine. Eight ignored items included `.git`, `.venv`, and Python caches. This is a local CLI file/configuration scan, not a remote Vercel build or a measured serverless function bundle.
 
 The source enforces a 32 KiB JSON request limit and a 256 KiB calculation-response limit. Field calculations accept at most 12 magnets and a 25-by-25 grid. Halbach evaluation accepts at most six magnets and one optimizer sweep. Methods, paths, input shapes, numeric bounds, and content type are validated. The preview route evaluates a fixed, labeled analytic case; the finite-prism and Halbach POST routes perform request-derived calculations through the canonical engine.
 
@@ -57,11 +65,16 @@ The earlier staging report of two skips is consistent with the optional verifica
 
 ## Deployment and external checks
 
-No project was available to link, so no Preview or Production deployment was attempted. There is no HTTPS deployment URL to test. The static site, `/api/health`, finite-prism endpoint, Halbach evaluation/optimization, live security headers, serverless runtime, response timing, and deployed-versus-local numerical parity remain unverified. No Production deployment was made, and no experimental or physical validation is claimed.
+The repository is not linked to the new project, so no Preview or Production deployment was attempted. There is no HTTPS deployment URL to test. The static site, `/api/health`, finite-prism endpoint, Halbach evaluation/optimization, live security headers, serverless runtime, response timing, and deployed-versus-local numerical parity remain unverified. No Production deployment was made, and no experimental or physical validation is claimed.
+
+Vercel's [environment documentation](https://vercel.com/docs/deployments/environments#first-deployment) states that the first deployment of a new project is always Production, even when using `--target=preview` or a non-production branch. The first deployment rule also applies if that deployment fails. Because Production was explicitly not authorized, no CLI or Git-triggered deployment was started.
+
+Vercel's GitHub integration automatically deploys pushes. Do not connect the repository or push a new commit to trigger a build until the owner has decided how to handle the required initial Production deployment.
 
 ## Owner action required
 
-Have the owner/admin of the existing Vercel project invite `cevizsevenlerbirligi-3398` to the team or project with access sufficient to inspect settings and create a Preview deployment, or identify the correct Vercel account/team and authenticate through the official interface. The available evidence cannot determine whether the cause is a wrong account/team or missing permission. If the project has no prior deployment, do not create its first deployment without explicit owner approval because it may become Production.
+1. In Vercel account **Settings > Authentication**, add the GitHub Login Connection that can access `cevizsevenlerbirligi-collab/MITHalbach`. The official settings page is [vercel.com/account/authentication](https://vercel.com/account/authentication). Then the authorized repository link can be retried.
+2. Explicitly approve or decline one initial Production deployment for `mithalbach`. Vercel will not create a Preview deployment first; the first deployment must be Production. If approval is declined, the project must remain undeployed. Do not share credentials in chat.
 
 ## Official Vercel references checked
 
@@ -70,3 +83,5 @@ Have the owner/admin of the existing Vercel project invite `cevizsevenlerbirligi
 - [Vercel project configuration](https://vercel.com/docs/project-configuration/vercel-json): `framework`, `outputDirectory`, `headers`, `functions`, `includeFiles`, and `maxDuration`.
 - [Function duration limits](https://vercel.com/docs/functions/configuring-functions/duration) and [Hobby plan](https://vercel.com/docs/plans/hobby): Hobby maximum function duration is 300 seconds.
 - [WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting): rate limiting is available on Hobby; one rule per project, fixed-window strategy.
+- [First-deployment behavior](https://vercel.com/docs/deployments/environments#first-deployment): a new project's first deployment is Production, including CLI `--target=preview`.
+- [Vercel Git connections](https://vercel.com/docs/cli/git): `vercel git connect` links a Git repository; this project still needs the account's GitHub Login Connection.

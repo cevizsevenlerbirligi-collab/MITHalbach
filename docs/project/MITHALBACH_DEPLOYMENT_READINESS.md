@@ -4,7 +4,7 @@ Status date: 2026-12-21
 Deployment status: NOT_DEPLOYED  
 Public URL: none
 
-> **Latest audit:** The existing project `mit-halbach-z97x` is not visible in the authenticated account's only accessible Hobby team. No project was linked or changed. See [the deployment completion report](MITHALBACH_VERCEL_DEPLOYMENT_COMPLETION_REPORT.md) for the Vercel discovery, configuration audit, exact test results, and required owner action.
+> **Latest audit:** The existing project `mit-halbach-z97x` remains inaccessible. With the user's authorization, a new Hobby project `mithalbach` was created and configured with `public` as its output directory. GitHub linking is blocked until a GitHub Login Connection is added; no deployment was made. See [the deployment completion report](MITHALBACH_VERCEL_DEPLOYMENT_COMPLETION_REPORT.md) for exact evidence and the remaining Production-approval gate.
 
 ## Locally implemented and published
 
@@ -16,10 +16,10 @@ Public URL: none
 
 ## Remaining deployment gates
 
-- The Vercel CLI is authenticated, but the available Hobby team lists no projects or deployments. The owner-designated existing project is not visible in that team.
-- Identify or grant access to the existing project and verify its repository link and prior deployment history.
+- The new Hobby project `mithalbach` exists, but its GitHub repository is not connected because the Vercel account needs a GitHub Login Connection. The owner-designated old project is not visible.
+- The new project has no deployments. Its root directory is the repository root, framework is unset, output directory is `public`, and no environment variables are configured.
 - Configure and verify a Vercel WAF rate limit for both calculation routes before exposing public compute.
-- Confirm that Preview deployment will not publish or replace Production. Do not make a first Production deployment or create a substitute project without explicit owner authorization.
+- Vercel requires a new project's first deployment to be Production, even when requesting Preview. That Production deployment is not authorized.
 - A hosted build, public HTTPS URL, external browser/security-header check, rate-limit check, and local/deployed numerical comparison remain unperformed.
 
 ## Evidence boundary
