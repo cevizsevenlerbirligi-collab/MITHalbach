@@ -9,7 +9,7 @@ Status date: 2026-12-21
 - Integrated revision: `a3df75199a79f6ca6b8542c738b70204d2ab1354`
 - Thirteen branches were published without force-pushing; no tags existed in the inspected source repositories.
 - Source histories and local changes are represented in the integrated tree. Original worktrees were not modified.
-- A fresh clone matched the approved Git tree, installed documented dependencies, and passed all 572 tests with no skips; the latest full run completed in 105.971 seconds.
+- A fresh clone matched the approved Git tree, installed documented dependencies, and passed all 572 tests with no skips; the latest unittest-reported duration was 104.837 seconds.
 
 ## Verified source and software
 

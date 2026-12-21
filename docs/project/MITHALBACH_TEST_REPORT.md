@@ -16,7 +16,7 @@ Revision tested: `ecc15d5df33065ac7e429b295ebf13999b8f445b`
 | Tests run | 572 |
 | Passed | 572 |
 | Failed / errors / skipped | 0 / 0 / 0 |
-| unittest-reported duration | 105.971 s |
+| unittest-reported duration | 104.837 s |
 | Exit code | 0 |
 
 The verification environment installed the declared NumPy and optional `mpmath` dependencies. No original source checkout was used as the test working tree.
