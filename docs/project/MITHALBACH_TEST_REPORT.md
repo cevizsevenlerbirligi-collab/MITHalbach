@@ -2,7 +2,7 @@
 
 Run date: 2026-12-21  
 Repository: public GitHub repository, branch `main`  
-Revision tested: `a3df75199a79f6ca6b8542c738b70204d2ab1354`
+Revision tested: `ecc15d5df33065ac7e429b295ebf13999b8f445b`
 
 ## Independent clean-clone verification
 
@@ -16,7 +16,7 @@ Revision tested: `a3df75199a79f6ca6b8542c738b70204d2ab1354`
 | Tests run | 572 |
 | Passed | 572 |
 | Failed / errors / skipped | 0 / 0 / 0 |
-| unittest-reported duration | 102.937 s |
+| unittest-reported duration | 105.971 s |
 | Exit code | 0 |
 
 The verification environment installed the declared NumPy and optional `mpmath` dependencies. No original source checkout was used as the test working tree.
