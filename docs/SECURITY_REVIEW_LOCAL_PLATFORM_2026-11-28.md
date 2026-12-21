@@ -29,14 +29,14 @@ A green result in one class does not replace another.
 
 ## 2. Confirmed CI evidence on commit a1a6723
 
-Security workflow [#46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783) completed successfully on Python 3.12:
+Security workflow [#46175827783](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827783) completed successfully on Python 3.12:
 - `pip check`: no broken requirements.
 - `pip-audit . --strict`: no known vulnerabilities found in project runtime dependency metadata.
 - `pip-audit --requirement audit-requirements.txt --strict`: no known vulnerabilities found across the declared build-system, runtime and optional dependency requirement set.
 - Bandit scan of `src` and `scripts`: completed successfully at the configured threshold.
 - `compileall`: passed.
 - Complete test suite: **244 tests passed** in 23.361 seconds.
-- Security evidence artifact: [mithalbach-security-audit-evidence, artifact 15274804956](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783/artifacts/15274804956), SHA-256 `6f9ad9afe2d1761153e605d2f41811ceed005cc6082b7614cabbf4f3c0456793`, retention until 2026-12-12.
+- Security evidence artifact: [mithalbach-security-audit-evidence, artifact 15274804956](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827783/artifacts/15274804956), SHA-256 `6f9ad9afe2d1761153e605d2f41811ceed005cc6082b7614cabbf4f3c0456793`, retention until 2026-12-12.
 
 The above is a dated scan result, not a guarantee against newly disclosed vulnerabilities. The artifact is the machine-readable record; this review does not infer exact Bandit finding counts from a successful process exit.
 
@@ -133,4 +133,4 @@ No physical experiment, scientific model validity or experimental claim is estab
 
 ## 8. Cross-platform benchmark harness note
 
-The benchmark harness was executed on Ubuntu and Windows hosted runners in [workflow #46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628). It verified the authorized branch/commit guard, worktree-state recording and refusal to overwrite existing evidence. Windows hosted-runner pilot workloads completed, but the FEM case was skipped because the toolchain was absent. No target-laptop, thermal or power measurement is inferred.
+The benchmark harness was executed on Ubuntu and Windows hosted runners in [workflow #46178027628](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027628). It verified the authorized branch/commit guard, worktree-state recording and refusal to overwrite existing evidence. Windows hosted-runner pilot workloads completed, but the FEM case was skipped because the toolchain was absent. No target-laptop, thermal or power measurement is inferred.

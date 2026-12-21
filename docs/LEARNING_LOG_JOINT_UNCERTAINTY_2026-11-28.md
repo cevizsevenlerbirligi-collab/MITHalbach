@@ -20,11 +20,11 @@ Added `src/mithalbach/joint_uncertainty.py` with:
 - full output covariance across all field components and observation points;
 - seeded multivariate Monte Carlo with invalid-sample accounting and empirical 95% intervals.
 
-Six focused tests cover metadata validation, source identity, PSD rejection, correlated linear propagation, seeded Monte Carlo reproducibility and cross-point covariance retention. The full test suite passed **225 tests** on commit `d9731ef164a3fe143cc56aafc6fa25b8175546f6` in GitHub Actions run [#46165007380](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007380), Python 3.12.
+Six focused tests cover metadata validation, source identity, PSD rejection, correlated linear propagation, seeded Monte Carlo reproducibility and cross-point covariance retention. The full test suite passed **225 tests** on commit `d9731ef164a3fe143cc56aafc6fa25b8175546f6` in GitHub Actions run [#46165007380](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165007380), Python 3.12.
 
 ## 3. End-to-end synthetic verification
 
-Workflow [#46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455) executed `scripts/run_joint_uncertainty_verification.py` on the exact end-to-end study commit. The artifact `mithalbach-joint-uncertainty` (ID `15270679847`) was downloaded and inspected.
+Workflow [#46165007455](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165007455) executed `scripts/run_joint_uncertainty_verification.py` on the exact end-to-end study commit. The artifact `mithalbach-joint-uncertainty` (ID `15270679847`) was downloaded and inspected.
 
 - 12 state variables across material, geometry, orientation and probe-registration source groups.
 - Full 12x12 covariance with explicit non-zero cross-source correlations.

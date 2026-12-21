@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .linear_fit import covariance_from_whitened_design, whiten_linear_system
+
 MU0 = 4.0e-7 * np.pi
 
 
@@ -49,19 +51,28 @@ def design_matrix(points_m: np.ndarray, center_m: np.ndarray) -> np.ndarray:
 
 
 def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
-               center_m: np.ndarray, sigma_B_T: np.ndarray | None = None) -> dict:
+               center_m: np.ndarray, sigma_B_T: np.ndarray | None = None,
+               measurement_covariance_T2: np.ndarray | None = None) -> dict:
     """Estimate dipole moment by weighted or unweighted linear least squares."""
     b = np.asarray(measured_B_T, dtype=float)
-    if b.ndim != 2 or b.shape[1] != 3:
-        raise ValueError("measured_B_T must have shape (N, 3)")
+    if b.ndim != 2 or b.shape[1] != 3 or len(b) == 0 or not np.all(np.isfinite(b)):
+        raise ValueError("measured_B_T must be finite, non-empty and have shape (N, 3)")
     a = design_matrix(points_m, center_m)
     y = b.reshape(-1)
     if len(y) != a.shape[0]:
         raise ValueError("Point and field row counts differ")
+    sigma = None
     if sigma_B_T is not None:
         sigma = np.asarray(sigma_B_T, dtype=float)
         if sigma.shape != b.shape or np.any(~np.isfinite(sigma)) or np.any(sigma <= 0):
             raise ValueError("sigma_B_T must be positive, finite and have shape (N, 3)")
+    covariance_condition_number = None
+    if measurement_covariance_T2 is not None:
+        aw, yw, covariance_condition_number = whiten_linear_system(
+            a, y, measurement_covariance_T2,
+            sigma=None if sigma is None else sigma.reshape(-1),
+        )
+    elif sigma is not None:
         aw = a / sigma.reshape(-1, 1)
         yw = y / sigma.reshape(-1)
     else:
@@ -77,10 +88,27 @@ def fit_moment(points_m: np.ndarray, measured_B_T: np.ndarray,
         "condition_number": condition,
         "singular_values": singular_values.tolist(),
         "predicted_B_T": predicted,
-        "weighted": sigma_B_T is not None,
+        "weighted": sigma is not None or measurement_covariance_T2 is not None,
     }
-    if sigma_B_T is not None:
-        result["moment_covariance_Am4"] = np.linalg.inv(aw.T @ aw).tolist()
+    if measurement_covariance_T2 is not None:
+        residual_whitened = aw @ moment - yw
+        degrees_of_freedom = max(len(y) - 3, 1)
+        result["moment_covariance_Am4"] = covariance_from_whitened_design(aw).tolist()
+        result["measurement_covariance_condition_number"] = covariance_condition_number
+        result["measurement_covariance_chi_square"] = float(
+            residual_whitened @ residual_whitened
+        )
+        result["measurement_covariance_degrees_of_freedom"] = degrees_of_freedom
+        result["measurement_covariance_reduced_chi_square"] = float(
+            result["measurement_covariance_chi_square"] / degrees_of_freedom
+        )
+        result["covariance_interpretation"] = (
+            "Conditional generalized least-squares covariance for the linear "
+            "moment model, assuming the supplied positive-definite full field "
+            "covariance is known and valid."
+        )
+    elif sigma_B_T is not None:
+        result["moment_covariance_Am4"] = covariance_from_whitened_design(aw).tolist()
         result["covariance_interpretation"] = (
             "Conditional linear covariance assuming supplied component standard "
             "uncertainties are known, valid and mutually independent."

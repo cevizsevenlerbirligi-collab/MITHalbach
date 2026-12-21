@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 
+from mithalbach.dipole import MU0
 from mithalbach.prism import field as quadrature_field
 from mithalbach.prism_analytic import field as analytic_field, geometry_tensor
 
@@ -31,6 +32,34 @@ class AnalyticPrismTests(unittest.TestCase):
         a = analytic_field(self.points, self.center, self.dims, self.m)
         b = analytic_field(self.points, self.center, self.dims, 2.5 * self.m)
         np.testing.assert_allclose(b, 2.5 * a, rtol=1e-13, atol=1e-15)
+
+    def test_batched_field_matches_scalar_geometry_tensor_reference(self):
+        angle = 0.37
+        rotation = np.array([
+            [np.cos(angle), -np.sin(angle), 0],
+            [np.sin(angle), np.cos(angle), 0],
+            [0, 0, 1],
+        ])
+        points = np.vstack((
+            self.points,
+            self.center + np.array([
+                [0.018, -0.024, 0.039],
+                [-0.032, 0.017, 0.025],
+                [0.026, 0.041, -0.019],
+            ]),
+        ))
+        local_magnetization = rotation.T @ self.m
+        reference = np.array([
+            (MU0 / (4.0 * np.pi))
+            * (rotation @ geometry_tensor((point - self.center) @ rotation, self.dims)
+               @ local_magnetization)
+            for point in points
+        ])
+        actual = analytic_field(
+            points, self.center, self.dims, self.m,
+            rotation_global_from_local=rotation,
+        )
+        np.testing.assert_allclose(actual, reference, rtol=2e-14, atol=2e-15)
 
     def test_rotation_covariance(self):
         angle = 0.37

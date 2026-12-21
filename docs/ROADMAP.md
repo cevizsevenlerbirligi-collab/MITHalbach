@@ -11,6 +11,7 @@
 - [x] Independent volume-integral quadrature.
 - [x] Stress tests: scale covariance, rotation, inversion, far-field limit, high aspect ratio and near-surface points.
 - [x] Three-formulation numerical cross-check.
+- [x] Stage 0 exterior boundary, edge/corner rejection, measured far-field convergence and finite-difference divergence/curl regressions.
 - [x] Optional Gmsh/GetDP external-process runner with timeout, mesh-size guard and SHA-256 manifest (mocked process tests).
 - [x] FEM runner invalidates stale mesh/output/manifest artifacts before each run.
 - [x] Axis-aligned cuboid/air Gmsh + GetDP model-deck generator, executed on the declared idealized case.
@@ -29,12 +30,16 @@
 - [x] Paired model comparison on identical held-out rows; conditional AIC/AICc/BIC.
 - [x] First-order and seeded Monte Carlo uncertainty propagation.
 - [x] Full joint covariance schema and correlated propagation across geometry/sensor/parameter state, including cross-point covariance; synthetic end-to-end validation passed.
-- [ ] Integrate joint covariance into covariance-aware calibration/fitting and real measurement workflows.
+- [x] Integrate the joint covariance engine into same-specimen held-out evaluation with exact parameter/measurement binding, fitted/position marginal checks, provenance and bounded execution.
+- [x] Add optional fixed-geometry GLS calibration from a full positive-definite B-field covariance bound to exact CSV hash, selected rows, values and component order.
+- [x] Audit GLS and joint-covariance mathematics; standardize covariance whitening, use QR parameter-covariance recovery, and independently test a latent-position EIV fit with full joint position/field covariance.
+- [ ] Replace synthetic covariance fixtures with traceable measured data; add geometry, registration and sensor-frame nuisance uncertainty only when characterized covariance/priors and identifiability support it; extend to transfer.
 - [ ] Preregistered acceptance thresholds based on actual sensor uncertainty.
 
 ## v0.4 multi-magnet physics
 - [x] Vector superposition for oriented cuboid magnets.
 - [x] Per-magnet field contributions and oriented-box overlap checks.
+- [x] Inspectable fixed-magnetization pairwise interaction records and per-magnet external-field decomposition; torque, energy and magnetization response remain unsupported.
 - [ ] FEM benchmark comparison for selected single-cube and two-cube arrangements.
 - [ ] Experimental isolated/combined-field comparison.
 
@@ -63,7 +68,8 @@
 ## v0.7 laptop-aware execution
 - [x] Memory-bounded surface quadrature batching without silently changing quadrature resolution.
 - [x] Heuristic workload estimator for analytic, surface and volume solvers.
-- [ ] Benchmark-derived performance profiles on target 8 GB laptop.
+- [ ] Complete benchmark-derived performance envelope and acceptance limits on target 8 GB laptop.
+- [x] Actual Windows laptop pilot profile recorded on 2026-11-29; full performance envelopes, thermal/power telemetry and hardware-specific acceptance limits remain open. See [target-machine evidence](evidence/target-machine-benchmark-2026-11-29.json).
 - [ ] Cancellation/checkpoint/resume for long Monte Carlo and optimization jobs.
 - [ ] Resource-aware batching for every solver and optimizer path.
 
@@ -102,11 +108,11 @@ Every cycle follows SELF_IMPROVEMENT_LOOP.md and AGENT_EXECUTION_CONTRACT.md. A 
 ## 2026-11-28 evidence reconciliation and security hardening
 
 ### Confirmed on commit a1a6723
-- [x] Full security workflow: runtime and all declared build/optional dependency audits reported no known vulnerabilities; Bandit and compile checks passed; 244 unit/integration tests passed. Evidence: [security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783).
-- [x] Scientific engine suite passed: [#46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817).
-- [x] Independent volume-integral verification passed: [#46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794).
-- [x] Joint correlated uncertainty synthetic workflow passed: [#46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859).
-- [x] Clean-install E2E, benchmark harness and real FEM smoke passed: [#46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [#46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), [#46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787).
+- [x] Full security workflow: runtime and all declared build/optional dependency audits reported no known vulnerabilities; Bandit and compile checks passed; 244 unit/integration tests passed. Evidence: [security audit #46175827783](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827783).
+- [x] Scientific engine suite passed: [#46175827817](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827817).
+- [x] Independent volume-integral verification passed: [#46175827794](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827794).
+- [x] Joint correlated uncertainty synthetic workflow passed: [#46175827859](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827859).
+- [x] Clean-install E2E, benchmark harness and real FEM smoke passed: [#46175827749](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827749), [#46175827774](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827774), [#46175827787](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827787).
 - [ ] Repeated four-level FEM refinement on the same commit; the prior inspected convergence evidence remains valid only for its documented earlier commit until this rerun is inspected.
 
 ### Security hardening submitted after that baseline
@@ -132,14 +138,23 @@ See [local-platform security review](SECURITY_REVIEW_LOCAL_PLATFORM_2026-11-28.m
 The 95/100 virtual-lab target remains unawarded until all seven scorecard hard gates pass. Physical validation remains a separate requirement for the full scientific objective.
 
 
+## 2026-11-29 target Windows verification
+
+- [x] Ran the isolated pilot benchmark on `virtual-lab-development` at `3d0f491bb9766ef52792fb04b77337401ac76914`; six software workloads completed and FEM was explicitly skipped because Gmsh/GetDP were unavailable. Results are in [target-machine-benchmark-2026-11-29.json](evidence/target-machine-benchmark-2026-11-29.json).
+- [x] Ran the complete Windows unittest suite: 254 tests passed in 74.326 s.
+- [x] Started the local platform on loopback, checked `/api/health`, submitted the bounded analytic evaluation, and verified completed status, simulation evidence label, sample counts and result SHA-256.
+- [ ] FEM on the target laptop remains blocked on the missing Gmsh/GetDP toolchain; no FEM result is inferred from the skipped benchmark case.
+- [ ] Pilot timings have no hardware-specific pass/fail thresholds and do not measure thermal or power behavior.
+
+
 ## 2026-11-28 verification and integrity update (code/workflow commit 7466b17)
 
-- [x] Security audit passed on the current code commit: both declared dependency audit sets found no known vulnerabilities; Bandit and compile checks passed; full Linux suite passed **253 tests on Linux and Windows**. [Run #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930).
-- [x] Focused Windows local-platform suite passed **19 tests**, followed by the complete **253-test suite** on Windows Server 2025 / Python 3.12. [Latest security workflow #46178027656](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027656).
-- [x] Scientific engine tests passed on b747e70. [#46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847).
-- [x] Independent volume verification passed. [#46177408845](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408845).
-- [x] Joint correlated uncertainty synthetic verification passed. [#46177408881](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408881).
-- [x] Clean-install E2E, Linux/Windows benchmark harness and real FEM smoke passed. [#46178027693](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027693), [#46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628), [#46178027650](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027650).
+- [x] Security audit passed on the current code commit: both declared dependency audit sets found no known vulnerabilities; Bandit and compile checks passed; full Linux suite passed **253 tests on Linux and Windows**. [Run #46177408930](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408930).
+- [x] Focused Windows local-platform suite passed **19 tests**, followed by the complete **253-test suite** on Windows Server 2025 / Python 3.12. [Latest security workflow #46178027656](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027656).
+- [x] Scientific engine tests passed on b747e70. [#46177408847](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408847).
+- [x] Independent volume verification passed. [#46177408845](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408845).
+- [x] Joint correlated uncertainty synthetic verification passed. [#46177408881](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408881).
+- [x] Clean-install E2E, Linux/Windows benchmark harness and real FEM smoke passed. [#46178027693](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027693), [#46178027628](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027628), [#46178027650](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027650).
 - [x] Calibration/evaluation specimen identity guard, calibration-ID overlap guard and duplicate CSV header rejection implemented with regression tests.
 - [ ] Repeated four-level FEM refinement on 7466b17 is still running. Previously inspected four-level convergence evidence remains scoped to commit a1a6723 and its idealized axis-aligned cuboid case.
 - [ ] Target Windows laptop profiling and actual local browser run. Hosted Windows benchmark is not a target-machine result; its FEM case was explicitly skipped because Gmsh/GetDP were unavailable on that runner.
@@ -171,3 +186,45 @@ A new **system-level research track** has been added without replacing the exist
 The system-level work packages are: (0) system boundary and references; (1) atomic/chemical/material data; (2) finite-magnet model reliability; (3) multi-magnet/Halbach optimization; (4) CMG electromagnetic geometry and G0-G7 verification; (5) drivetrain mechanics and dynamics; (6) losses/thermal/durability; (7) HAWT/BEM; (8) PMSG/converter; (9) autonomous MPPT, pitch, protection and optional active excitation; (10) multiphysics integration, annual net energy, uncertainty and independent benchmarks.
 
 This is a **planned research architecture**, not an implementation report. No wind-turbine/BEM, integrated CMG drivetrain, PMSG, MPPT or full annual-energy implementation is claimed by this documentation update. The distinct 2/5/7 and 3/14/17 CMG reference cases remain separate until their source geometry, magnetization phases and kinematics are reconciled. Full acceptance criteria: [Turkish integrated roadmap](MITHALBACH_INTEGRATED_RESEARCH_ROADMAP_TR.md); equations and assumptions: [Turkish formula registry](MITHALBACH_FORMULA_REGISTRY_TR.md).
+
+## 2026-11-29 master R&D directive: virtual laboratory execution
+
+### Audit and API foundations
+- [x] Reverify target worktree, branch, HEAD, dirty state, Python executable and target import path.
+- [x] Create the living requirement-to-evidence map in `MASTER_SYSTEM_AUDIT.md`; preserve older audit evidence at its original commit scope.
+- [x] Record API versioning and stable provenance hashing decision.
+- [x] Add `/api/v1/field/samples` and retain `/api/field/samples` as a compatibility alias.
+- [x] Specify global frame, SI units, flattening order, sample cap, simulation label, input hashes, engine hash, stable calculation hash, and per-run timing metadata.
+- [x] Add regression coverage for v1 schema, alias, digest stability, point bound and direct engine consistency.
+- [x] Measure v1 maximum allowed sample request time, response bytes and peak working set on the target Windows machine.
+- [x] Vectorize the existing analytic prism vertex-sum evaluation across spatial samples without changing its equation; compare against the retained scalar tensor path.
+- [x] Connect the dashboard to bounded v1 samples for z=0 XY plots of |B|, Bx, By and Bz; provide click-to-read values at an exact returned sample and label all results as simulated.
+- [x] Add versioned canonical geometry retrieval and strict user-geometry validation without mutating the reference; test canonical round-trip field equivalence.
+- [x] Add an interactive, read-only perspective assembly scene from the versioned backend geometry; verify selection, camera controls, and magnetization vectors against all 16 returned magnets.
+
+### Spatial Field Engine and Virtual Lab — next stages
+- [ ] Add independent schema validation for request and response artifacts and versioned geometry identity.
+- [ ] Add persistent result retrieval/provenance for spatial calculations; do not rely on volatile in-memory job metadata.
+- [x] Implement cross-section requests with exact coordinate semantics and backend calculation, keeping a total point cap.
+- [x] Extend Field Explorer to XY/XZ/YZ slices with explicit fixed coordinate, units, component scale and evidence labels.
+- [x] Add target-vector finite-prism inverse-design jobs for 16 in-plane magnet angles with coordinate and differential-evolution methods; fixed-magnetization simulation only.
+- [ ] Add line profiles and probe scan history.
+- [x] Build a read-only backend-driven perspective assembly from the validated geometry contract; keep the canonical example read-only.
+- [x] Add a unified `evaluate_field` simulation result contract for Bx, By, Bz and |B| over the existing scientific engine.
+- [ ] Add persistent geometry snapshots and browser edit/save/load controls.
+- [x] Add guarded numeric editing on immutable in-memory user-geometry revisions; canonical reference stays immutable.
+- [x] Add immutable geometry snapshot save/load by validated geometry SHA-256; preserve snapshots across server restart in the local result store.
+- [ ] Complete interactive magnet add/remove and rotation editing.
+- [ ] Add bounded point queries for arbitrary virtual-probe positions and immutable calculation provenance; current probe selection is limited to returned grid samples.
+
+### Current boundaries
+- The assembly viewport is read-only and reference-only; immutable browser
+  geometry snapshots and persistent field-result history remain incomplete.
+  The field API can statelessly evaluate a validated version-1 geometry
+  supplied in the request, but it does not persist or edit that geometry.
+  The connected field view remains a single fixed XY slice with grid-point
+  probe selection only.
+- No η/Hrel definitions, solver equations, or the two-ring 16-magnet reference were changed.
+- No experimental, real multi-magnet, or new FEM result was produced by the v1 API work.
+- Follow `MASTER_SYSTEM_AUDIT.md`, `SPATIAL_FIELD_API_V1.md`, and `EVIDENCE_LEDGER.md` for current status and exact claim boundaries.
+- Maximum-grid timing is a single-host profile, not a universal performance guarantee or a multi-user/concurrency bound.

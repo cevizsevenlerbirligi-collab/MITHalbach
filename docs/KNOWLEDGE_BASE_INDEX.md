@@ -8,6 +8,9 @@ This index is the entry point for accumulated, reviewable project knowledge. It 
 |---|---|
 | [README.md](../README.md) | Project entry point, installation and workflows |
 | [PROJECT_STATE.md](PROJECT_STATE.md) | Current implemented, missing and unvalidated structures |
+| [AGENT_STATE.md](AGENT_STATE.md) | Latest verified branch state, commands, results, blockers and next task |
+| [SCIENTIFIC_ASSUMPTIONS.md](SCIENTIFIC_ASSUMPTIONS.md) | Concise index of the active model, unit, coordinate and evidence assumptions |
+| [DECISIONS.md](DECISIONS.md) | Dated technical decisions and their rationale |
 | [VIRTUAL_LAB_COMPLETION_SCORECARD.md](VIRTUAL_LAB_COMPLETION_SCORECARD.md) | Weighted evidence-based completion scoring and hard gates |
 | [ROADMAP.md](ROADMAP.md) | Ordered development phases |
 | [VALIDATION_MATRIX.md](VALIDATION_MATRIX.md) | What tests establish and do not establish |

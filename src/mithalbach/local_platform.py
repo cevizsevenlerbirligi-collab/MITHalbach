@@ -1,18 +1,22 @@
 """Safe, loopback-only browser interface for the MITHalbach engine.
 
-This first platform slice intentionally exposes only fixed example-config
-preflight/evaluation jobs. It does not accept paths, shell commands, uploads,
-arbitrary solver executables, or remote bind addresses.
+The interface is loopback-only and exposes bounded, validated simulations. It
+does not accept paths, shell commands, uploads, arbitrary solver executables,
+or remote bind addresses.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import queue
 import re
 import threading
 import tempfile
+import time
 import uuid
+from datetime import datetime, timezone
+import numpy as np
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -20,20 +24,40 @@ from urllib.parse import urlsplit
 
 from .design_constraints import validate_halbach_design
 from .workflow import evaluate_halbach_config
+from .contracts import (
+    HALBACH_CONFIGURATION_CONTRACT_V1,
+    fixed_halbach_configuration_snapshot,
+)
+from .system_reference import reference_system
+from .canonical_geometry import (
+    GEOMETRY_SCHEMA_VERSION,
+    HALBACH_CONFIG_PATH,
+    REGIONS_CONFIG_PATH,
+    canonical_geometry_snapshot,
+    load_canonical_halbach_config,
+    validate_geometry_payload,
+)
+from .multimagnet import (
+    field as multi_magnet_field,
+    interaction_analysis,
+)
+from .inverse_design import solve_target_field
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG_PATH = ROOT / "config" / "halbach.example.json"
-REGIONS_PATH = ROOT / "config" / "regions.example.json"
+CONFIG_PATH = HALBACH_CONFIG_PATH
+REGIONS_PATH = REGIONS_CONFIG_PATH
 RESULTS_DIR = ROOT / "results" / "platform-jobs"
+GEOMETRY_SNAPSHOTS_DIR = ROOT / "results" / "geometry-snapshots"
 MAX_BODY_BYTES = 8192
+MAX_GEOMETRY_BODY_BYTES = 65536
 MAX_RETAINED_JOBS = 100
 MAX_RETAINED_ARTIFACTS = 100
 JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 DEFAULT_RESOLUTION = {"n_r": 2, "n_phi": 8, "n_z": 2}
 RESOLUTION_LIMITS = {
-    "n_r": (1, 4),
+    "n_r": (2, 4),
     "n_phi": (4, 16),
-    "n_z": (1, 4),
+    "n_z": (2, 4),
 }
 
 INDEX_HTML = Path(__file__).with_name("dashboard.html").read_text(encoding="utf-8")
@@ -96,6 +120,7 @@ def _load_fixed_json(path: Path) -> dict[str, Any]:
 def execute_platform_job(job: dict[str, Any]) -> dict[str, Any]:
     """Run only the two fixed, bounded operations exposed by the local UI."""
     request = validate_job_payload(job)
+    load_canonical_halbach_config()
     config = _load_fixed_json(CONFIG_PATH)
     regions = _load_fixed_json(REGIONS_PATH)
     resolution = (request["n_r"], request["n_phi"], request["n_z"])
@@ -117,6 +142,63 @@ def execute_platform_job(job: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+MAX_FIELD_POINTS = 4096
+MAX_FIELD_GEOMETRY_BODY_BYTES = 65536
+FIELD_API_VERSION = "v1"
+FIELD_SAMPLE_PATHS = frozenset({
+    "/api/v1/field/samples",
+    "/api/field/samples",
+})
+
+
+def validate_field_payload(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ValueError("Request must be a JSON object")
+    allowed = {"x_range_m", "y_range_m", "z_range_m", "nx", "ny", "nz", "geometry"}
+    if set(payload) - allowed:
+        raise ValueError("Request contains unsupported fields")
+    required = {"x_range_m", "y_range_m", "z_range_m", "nx", "ny", "nz"}
+    if set(payload) - allowed or not required.issubset(set(payload)):
+        raise ValueError("x_range_m, y_range_m, z_range_m, nx, ny and nz are required")
+
+    normalized_ranges: dict[str, list[float]] = {}
+    for key in ("x_range_m", "y_range_m", "z_range_m"):
+        value = payload[key]
+        if not isinstance(value, list) or len(value) != 2:
+            raise ValueError(f"{key} must be a two-element array")
+        if any(isinstance(item, bool) or not isinstance(item, (int, float)) for item in value):
+            raise ValueError(f"{key} values must be numbers")
+        low, high = (float(value[0]), float(value[1]))
+        if not np.isfinite(low) or not np.isfinite(high) or high <= low:
+            raise ValueError(f"{key} must contain finite increasing bounds")
+        normalized_ranges[key] = [low, high]
+
+    counts: dict[str, int] = {}
+    for key in ("nx", "ny", "nz"):
+        value = payload[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not 2 <= value <= 32:
+            raise ValueError(f"{key} must be an integer between 2 and 32")
+        counts[key] = value
+    total = counts["nx"] * counts["ny"] * counts["nz"]
+    if total > MAX_FIELD_POINTS:
+        raise ValueError(f"Field grid must contain at most {MAX_FIELD_POINTS} points")
+    normalized = {
+        **normalized_ranges,
+        **counts,
+    }
+    if "geometry" in payload:
+        normalized["geometry"] = validate_geometry_payload(payload["geometry"])
+    return normalized
+
+
+def _canonical_sha256(value: dict[str, Any]) -> str:
+    serialized = json.dumps(
+        value, ensure_ascii=True, allow_nan=False,
+        sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(serialized).hexdigest()
+
+
 class LocalPlatformHTTPServer(HTTPServer):
     """Single-request-thread HTTP server bound exclusively to IPv4 loopback."""
 
@@ -131,6 +213,8 @@ class LocalPlatformHTTPServer(HTTPServer):
         super().__init__(address, LocalPlatformHandler)
         self.jobs: dict[str, dict[str, Any]] = {}
         self.jobs_lock = threading.Lock()
+        self.inverse_jobs: dict[str, dict[str, Any]] = {}
+        self.inverse_jobs_lock = threading.Lock()
         self.job_queue: queue.Queue[str] = queue.Queue(maxsize=1)
         self._worker_stop = threading.Event()
         self.worker = threading.Thread(target=self._worker_loop, daemon=True,
@@ -174,9 +258,14 @@ class LocalPlatformHTTPServer(HTTPServer):
                         )
                 except Exception as exc:
                     # Keep internal paths/tracebacks out of the HTTP response.
+                    error_code = "CALCULATION_FAILED"
+                    if isinstance(exc, ValueError):
+                        error_code = "INVALID_CALCULATION_INPUT"
                     with self.jobs_lock:
                         self.jobs[job_id].update(
-                            status="failed", error=f"{type(exc).__name__}: job failed"
+                            status="failed",
+                            error=f"{type(exc).__name__}: job failed",
+                            error_code=error_code,
                         )
             finally:
                 self.job_queue.task_done()
@@ -235,6 +324,55 @@ def _sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _prune_geometry_snapshots(root: Path, max_snapshots: int = 100) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    resolved_root = root.resolve()
+    if not resolved_root.is_relative_to(ROOT.resolve()):
+        raise ValueError("Geometry snapshot directory escaped the repository")
+    artifacts = sorted(
+        (
+            item for item in resolved_root.iterdir()
+            if item.is_file()
+            and item.suffix == ".json"
+            and re.fullmatch(r"[0-9a-f]{64}", item.stem)
+        ),
+        key=lambda item: item.stat().st_mtime_ns,
+    )
+    for item in artifacts[max(0, max_snapshots):]:
+        item.unlink()
+
+
+def _write_geometry_snapshot(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    root.mkdir(parents=True, exist_ok=True)
+    resolved_root = root.resolve()
+    if not resolved_root.is_relative_to(ROOT.resolve()):
+        raise ValueError("Geometry snapshot directory escaped the repository")
+    geometry = validate_geometry_payload(payload)
+    digest = geometry["geometry_sha256"]
+    serialized = json.dumps(
+        {"api_version": "v1", **geometry},
+        indent=2,
+        ensure_ascii=False,
+        allow_nan=False,
+    ) + "\n"
+    target = resolved_root / f"{digest}.json"
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{digest}-", suffix=".tmp", dir=resolved_root
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(serialized)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    _prune_geometry_snapshots(resolved_root)
+    return _strict_json_loads(target.read_text(encoding="utf-8"))
+
+
 class LocalPlatformHandler(BaseHTTPRequestHandler):
     server: LocalPlatformHTTPServer
     protocol_version = "HTTP/1.0"
@@ -250,11 +388,28 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.close_connection = True
+        self.send_header("Connection", "close")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.end_headers()
         self.wfile.write(body)
+
+    def _drain_request_body(self) -> None:
+        """Consume bounded request bytes before an early HTTP rejection."""
+        length_header = self.headers.get("Content-Length")
+        if not length_header or not length_header.isdecimal():
+            return
+        length = int(length_header)
+        if length < 1:
+            return
+        remaining = min(length, MAX_FIELD_GEOMETRY_BODY_BYTES)
+        while remaining:
+            chunk = self.rfile.read(min(remaining, 8192))
+            if not chunk:
+                break
+            remaining -= len(chunk)
 
     def setup(self) -> None:
         super().setup()
@@ -300,6 +455,97 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
                 "branch_policy": "local-only; code changes remain on virtual-lab-development",
             })
             return
+        if path.path == "/api/contracts":
+            self._send_json(200, {
+                "contracts": [HALBACH_CONFIGURATION_CONTRACT_V1],
+            })
+            return
+        if path.path == "/api/configuration":
+            try:
+                config = _load_fixed_json(CONFIG_PATH)
+                regions = _load_fixed_json(REGIONS_PATH)
+                snapshot = fixed_halbach_configuration_snapshot(config, regions)
+            except Exception as exc:
+                self._send_json(500, {
+                    "error": f"{type(exc).__name__}: fixed configuration unavailable"
+                })
+                return
+            self._send_json(200, snapshot)
+            return
+        if path.path == "/api/system-reference":
+            self._send_json(200, reference_system())
+        if path.path in {"/api/geometry", "/api/v1/geometry/reference"}:
+            try:
+                snapshot = canonical_geometry_snapshot()
+                if path.path == "/api/v1/geometry/reference":
+                    snapshot = {
+                        "api_version": "v1",
+                        "schema_version": GEOMETRY_SCHEMA_VERSION,
+                        "coordinate_frame": "global_cartesian",
+                        "units": {"length": "m", "magnetization": "A/m"},
+                        **snapshot,
+                    }
+                self._send_json(200, snapshot)
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(503, {
+                    "error_code": "GEOMETRY_UNAVAILABLE",
+                    "error": "Canonical geometry could not be loaded",
+                })
+            return
+        if path.path == "/api/v1/interaction/analysis":
+            try:
+                snapshot = canonical_geometry_snapshot()
+                result = interaction_analysis(snapshot["magnets"], solver="analytic")
+                self._send_json(200, {
+                    "api_version": "v1",
+                    "geometry_id": snapshot["geometry_id"],
+                    "geometry_sha256": snapshot["geometry_sha256"],
+                    **result,
+                })
+            except (OSError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(503, {
+                    "error_code": "INTERACTION_ANALYSIS_UNAVAILABLE",
+                    "error": "Interaction analysis could not be completed",
+                })
+            return
+        inverse_match = re.fullmatch(
+            r"/api/v1/inverse-design/jobs/([0-9a-f]{32})",
+            path.path,
+        )
+        if inverse_match:
+            job_id = inverse_match.group(1)
+            with self.server.inverse_jobs_lock:
+                job = self.server.inverse_jobs.get(job_id)
+            if job is None:
+                self._send_json(404, {"error_code": "INVERSE_DESIGN_JOB_NOT_FOUND"})
+            else:
+                response = {"job_id": job_id, "status": job["status"]}
+                if job["status"] == "completed":
+                    response["result"] = job["result"]
+                    response["result_sha256"] = job["result_sha256"]
+                elif job["status"] == "failed":
+                    response["error_code"] = "INVERSE_DESIGN_FAILED"
+                    response["error"] = "Inverse design calculation could not be completed"
+                self._send_json(200, response)
+            return
+        snapshot_match = re.fullmatch(
+            r"/api/v1/geometry/snapshots/([0-9a-f]{64})",
+            path.path,
+        )
+        if snapshot_match:
+            digest = snapshot_match.group(1)
+            target = GEOMETRY_SNAPSHOTS_DIR / f"{digest}.json"
+            try:
+                target_resolved = target.resolve(strict=True)
+                if not target_resolved.is_relative_to(GEOMETRY_SNAPSHOTS_DIR.resolve()):
+                    raise ValueError("Snapshot path escaped its directory")
+                payload = _strict_json_loads(target_resolved.read_text(encoding="utf-8"))
+                if payload.get("geometry_sha256") != digest:
+                    raise ValueError("Snapshot hash does not match filename")
+                self._send_json(200, payload)
+            except (FileNotFoundError, OSError, json.JSONDecodeError, ValueError):
+                self._send_json(404, {"error_code": "GEOMETRY_SNAPSHOT_NOT_FOUND"})
+            return
         match = re.fullmatch(r"/api/jobs/([0-9a-f]{32})", path.path)
         if match:
             with self.server.jobs_lock:
@@ -316,13 +562,317 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
                         response["result_sha256"] = job["result_sha256"]
                     elif job["status"] == "failed":
                         response["error"] = job["error"]
+                        response["error_code"] = job.get("error_code", "CALCULATION_FAILED")
                     self._send_json(200, response)
             return
         self._send_json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
         if not self._request_origin_is_local():
+            self._drain_request_body()
             self._send_json(403, {"error": "Local host/origin required"})
+            return
+        if self.path == "/api/v1/interaction/analysis":
+            if self.headers.get_content_type() != "application/json":
+                self._send_json(415, {"error_code": "UNSUPPORTED_MEDIA_TYPE"})
+                return
+            length_header = self.headers.get("Content-Length")
+            if not length_header or not length_header.isdecimal():
+                self._send_json(411, {"error_code": "CONTENT_LENGTH_REQUIRED"})
+                return
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send_json(400, {"error_code": "INVALID_CONTENT_LENGTH"})
+                return
+            if length < 1 or length > MAX_GEOMETRY_BODY_BYTES:
+                self.rfile.read(length)
+                self._send_json(413, {"error_code": "GEOMETRY_BODY_LIMIT"})
+                return
+            try:
+                raw_body = self.rfile.read(length)
+                if len(raw_body) != length:
+                    self._send_json(400, {"error_code": "INVALID_INTERACTION_REQUEST"})
+                    return
+                payload = _strict_json_loads(raw_body.decode("utf-8"))
+                if set(payload) != {
+                    "schema_version",
+                    "coordinate_frame",
+                    "units",
+                    "magnets",
+                }:
+                    raise ValueError("Interaction request must contain only version-1 geometry fields")
+                geometry = validate_geometry_payload(payload)
+                result = interaction_analysis(
+                    geometry["magnets"],
+                    solver="analytic",
+                )
+                self._send_json(200, {
+                    "api_version": "v1",
+                    "geometry_id": geometry["geometry_id"],
+                    "geometry_sha256": geometry["geometry_sha256"],
+                    **result,
+                })
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_INTERACTION_REQUEST",
+                    "error": str(exc),
+                })
+            return
+        if self.path == "/api/v1/inverse-design/solve":
+            if self.headers.get_content_type() != "application/json":
+                self._send_json(415, {"error_code": "UNSUPPORTED_MEDIA_TYPE"})
+                return
+            length_header = self.headers.get("Content-Length")
+            if not length_header or not length_header.isdecimal():
+                self._send_json(411, {"error_code": "CONTENT_LENGTH_REQUIRED"})
+                return
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send_json(400, {"error_code": "INVALID_CONTENT_LENGTH"})
+                return
+            if length < 1 or length > MAX_GEOMETRY_BODY_BYTES:
+                self.rfile.read(length)
+                self._send_json(413, {"error_code": "INVERSE_DESIGN_BODY_LIMIT"})
+                return
+            try:
+                raw_body = self.rfile.read(length)
+                if len(raw_body) != length:
+                    self._send_json(400, {"error_code": "INVALID_INVERSE_DESIGN"})
+                    return
+                payload = _strict_json_loads(raw_body.decode("utf-8"))
+                from .inverse_design import validate_target_field_payload
+                validate_target_field_payload(payload)
+                job_id = uuid.uuid4().hex
+                with self.server.inverse_jobs_lock:
+                    self.server.inverse_jobs[job_id] = {
+                        "status": "queued",
+                        "payload": payload,
+                    }
+
+                def run_inverse(job_id=job_id, payload=payload):
+                    with self.server.inverse_jobs_lock:
+                        self.server.inverse_jobs[job_id]["status"] = "running"
+                    try:
+                        result = solve_target_field(payload)
+                        serialized = json.dumps(
+                            result,
+                            ensure_ascii=True,
+                            allow_nan=False,
+                            sort_keys=True,
+                            separators=(",", ":"),
+                        ).encode("utf-8")
+                        result_hash = hashlib.sha256(serialized).hexdigest()
+                        with self.server.inverse_jobs_lock:
+                            self.server.inverse_jobs[job_id].update(
+                                status="completed",
+                                result=result,
+                                result_sha256=result_hash,
+                            )
+                    except Exception:
+                        with self.server.inverse_jobs_lock:
+                            self.server.inverse_jobs[job_id]["status"] = "failed"
+
+                threading.Thread(
+                    target=run_inverse,
+                    daemon=True,
+                    name=f"mithalbach-inverse-{job_id}",
+                ).start()
+                self._send_json(202, {
+                    "api_version": "v1",
+                    "job_id": job_id,
+                    "status": "queued",
+                })
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_INVERSE_DESIGN",
+                    "error": str(exc),
+                })
+            return
+        if self.path == "/api/v1/geometry/snapshots":
+            if self.headers.get_content_type() != "application/json":
+                self._send_json(415, {"error_code": "UNSUPPORTED_MEDIA_TYPE"})
+                return
+            length_header = self.headers.get("Content-Length")
+            if not length_header or not length_header.isdecimal():
+                self._send_json(411, {"error_code": "CONTENT_LENGTH_REQUIRED"})
+                return
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send_json(400, {"error_code": "INVALID_CONTENT_LENGTH"})
+                return
+            if length < 1 or length > MAX_GEOMETRY_BODY_BYTES:
+                self.rfile.read(length)
+                self._send_json(413, {"error_code": "GEOMETRY_BODY_LIMIT"})
+                return
+            try:
+                raw_body = self.rfile.read(length)
+                if len(raw_body) != length:
+                    self._send_json(400, {"error_code": "INVALID_GEOMETRY"})
+                    return
+                payload = _strict_json_loads(raw_body.decode("utf-8"))
+                snapshot = _write_geometry_snapshot(payload, GEOMETRY_SNAPSHOTS_DIR)
+                self._send_json(201, snapshot)
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError, OSError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_GEOMETRY",
+                    "error": str(exc),
+                })
+            return
+        if self.path == "/api/v1/geometry/validate":
+            if self.headers.get_content_type() != "application/json":
+                self._send_json(415, {"error_code": "UNSUPPORTED_MEDIA_TYPE"})
+                return
+            length_header = self.headers.get("Content-Length")
+            if not length_header or not length_header.isdecimal():
+                self._send_json(411, {"error_code": "CONTENT_LENGTH_REQUIRED"})
+                return
+            try:
+                length = int(length_header)
+            except ValueError:
+                self._send_json(400, {"error_code": "INVALID_CONTENT_LENGTH"})
+                return
+            if length < 1 or length > MAX_GEOMETRY_BODY_BYTES:
+                self.rfile.read(length)
+                self._send_json(413, {"error_code": "GEOMETRY_BODY_LIMIT"})
+                return
+            try:
+                raw_body = self.rfile.read(length)
+                if len(raw_body) != length:
+                    self._send_json(400, {"error_code": "INVALID_GEOMETRY"})
+                    return
+                payload = _strict_json_loads(raw_body.decode("utf-8"))
+                geometry = validate_geometry_payload(payload)
+                self._send_json(200, {"api_version": "v1", **geometry})
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_GEOMETRY",
+                    "error": str(exc),
+                })
+            return
+        if self.path in FIELD_SAMPLE_PATHS:
+            if self.headers.get_content_type() != "application/json":
+                self._send_json(415, {"error": "application/json required"})
+                return
+            length_header = self.headers.get("Content-Length")
+            if not length_header or not length_header.isdecimal():
+                self._send_json(411, {"error": "Content-Length required"})
+                return
+            length = int(length_header)
+            if length < 1 or length > MAX_FIELD_GEOMETRY_BODY_BYTES:
+                self.rfile.read(length)
+                self._send_json(413, {"error": "Request body too large or empty"})
+                return
+            try:
+                raw_body = self.rfile.read(length)
+                payload = _strict_json_loads(raw_body.decode("utf-8"))
+                request = validate_field_payload(payload)
+                calculation_started = time.perf_counter()
+                canonical = canonical_geometry_snapshot()
+                snapshot = request.get("geometry", canonical)
+                if "geometry" in request:
+                    snapshot = {
+                        **snapshot,
+                        "regions_sha256": canonical["regions_sha256"],
+                        "configuration_evidence_status": (
+                            "USER_DEFINED_SIMULATION_CONFIGURATION"
+                        ),
+                    }
+                engine_sha256 = _canonical_sha256({
+                    "multimagnet.py": _sha256_file(
+                        Path(__file__).with_name("multimagnet.py")
+                    ),
+                    "prism_analytic.py": _sha256_file(
+                        Path(__file__).with_name("prism_analytic.py")
+                    ),
+                })
+                configuration_sha256 = _canonical_sha256({
+                    "geometry_sha256": snapshot["geometry_sha256"],
+                    "engine_sha256": engine_sha256,
+                    "solver": "analytic",
+                    "physical_assumption": (
+                        "uniform prescribed magnetization; material interaction "
+                        "and demagnetization are not modeled"
+                    ),
+                })
+                x = np.linspace(*request["x_range_m"], request["nx"], dtype=float)
+                y = np.linspace(*request["y_range_m"], request["ny"], dtype=float)
+                z = np.linspace(*request["z_range_m"], request["nz"], dtype=float)
+                xx, yy, zz = np.meshgrid(x, y, z, indexing="xy")
+                points = np.column_stack((xx.ravel(), yy.ravel(), zz.ravel()))
+                field = multi_magnet_field(points, snapshot["magnets"], solver="analytic")
+                magnitude = np.linalg.norm(field, axis=1)
+                samples = [
+                    {
+                        "x_m": float(point[0]),
+                        "y_m": float(point[1]),
+                        "z_m": float(point[2]),
+                        "Bx_T": float(value[0]),
+                        "By_T": float(value[1]),
+                        "Bz_T": float(value[2]),
+                        "B_magnitude_T": float(norm),
+                    }
+                    for point, value, norm in zip(points, field, magnitude)
+                ]
+                calculation_sha256 = _canonical_sha256({
+                    "api_version": FIELD_API_VERSION,
+                    "configuration_sha256": configuration_sha256,
+                    "request": request,
+                })
+                elapsed_ms = (time.perf_counter() - calculation_started) * 1000.0
+                computed_at_utc = datetime.now(timezone.utc).isoformat(
+                    timespec="milliseconds"
+                ).replace("+00:00", "Z")
+                self._send_json(200, {
+                    "api_version": FIELD_API_VERSION,
+                    "coordinate_frame": "global_cartesian",
+                    "sample_order": "y-major,x-middle,z-fastest",
+                    "evidence_status": "SIMULATED_SPATIAL_FIELD",
+                    "units": {
+                        "coordinate": "m",
+                        "field": "T",
+                        "magnitude": "T",
+                    },
+                    "solver": "analytic",
+                    "geometry_id": snapshot["geometry_id"],
+                    "geometry_sha256": snapshot["geometry_sha256"],
+                    "regions_sha256": snapshot["regions_sha256"],
+                    "configuration_sha256": configuration_sha256,
+                    "configuration_evidence_status": snapshot["configuration_evidence_status"],
+                    "grid": {
+                        "nx": request["nx"],
+                        "ny": request["ny"],
+                        "nz": request["nz"],
+                        "point_count": len(samples),
+                        "max_point_count": MAX_FIELD_POINTS,
+                        "x_range_m": request["x_range_m"],
+                        "y_range_m": request["y_range_m"],
+                        "z_range_m": request["z_range_m"],
+                    },
+                    "provenance": {
+                        "evidence_status": "SIMULATED_SPATIAL_FIELD",
+                        "engine": "mithalbach.multimagnet.field",
+                        "engine_sha256": engine_sha256,
+                        "solver": "analytic",
+                        "configuration_sha256": configuration_sha256,
+                        "calculation_sha256": calculation_sha256,
+                        "computed_at_utc": computed_at_utc,
+                        "elapsed_ms": elapsed_ms,
+                    },
+                    "samples": samples,
+                })
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_FIELD_REQUEST",
+                    "error": str(exc),
+                })
+            except (OSError, RuntimeError) as exc:
+                self._send_json(503, {
+                    "error_code": "FIELD_CALCULATION_UNAVAILABLE",
+                    "error": "Spatial field calculation could not be completed",
+                })
             return
         if self.path != "/api/jobs":
             self._send_json(404, {"error": "Not found"})
@@ -340,6 +890,14 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Invalid Content-Length"})
             return
         if length < 1 or length > MAX_BODY_BYTES:
+            # Drain only the bounded request prefix so HTTP clients receive a
+            # deterministic 413 instead of a socket-level connection abort.
+            try:
+                self.rfile.read(min(length, MAX_BODY_BYTES + 1))
+            except (ConnectionError, TimeoutError, OSError):
+                # The client may disconnect before the bounded drain completes.
+                # Continue to send the deterministic 413 response.
+                pass
             self._send_json(413, {"error": "Request body too large or empty"})
             return
         try:

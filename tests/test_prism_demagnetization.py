@@ -80,14 +80,18 @@ class PrismRecoilTests(unittest.TestCase):
     def test_constitutive_solution_is_independent_of_point_diagnostic_quadrature(self):
         low_order = solve_prism_recoil_cells(
             self.material,
+            (0.0, 0.0, 0.0),
             (0.020, 0.010, 0.005),
             subdivisions=(2, 2, 2),
+            temperature_K=293.15,
             quadrature_order=8,
         )
         high_order = solve_prism_recoil_cells(
             self.material,
+            (0.0, 0.0, 0.0),
             (0.020, 0.010, 0.005),
             subdivisions=(2, 2, 2),
+            temperature_K=293.15,
             quadrature_order=24,
         )
         np.testing.assert_allclose(

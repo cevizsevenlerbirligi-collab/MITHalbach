@@ -49,14 +49,22 @@ def validate_joint_spec(spec: dict) -> dict:
                 raise ValueError(f"variable {variable_id}: {key} is required")
         if variable["source_id"] not in source_map:
             raise ValueError(f"variable {variable_id}: unknown source_id")
-        value = float(variable.get("value"))
-        scale = float(variable.get("characteristic_scale"))
+        try:
+            value = float(variable.get("value"))
+            scale = float(variable.get("characteristic_scale"))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"variable {variable_id}: value and characteristic_scale must be numeric"
+            ) from exc
         if not np.isfinite(value) or not np.isfinite(scale) or scale <= 0:
             raise ValueError(f"variable {variable_id}: value and positive characteristic_scale must be finite")
         values.append(value)
         scales.append(scale)
 
-    covariance = np.asarray(spec.get("covariance"), dtype=float)
+    try:
+        covariance = np.asarray(spec.get("covariance"), dtype=float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("covariance must be a numeric matrix") from exc
     count = len(variables)
     if covariance.shape != (count, count) or not np.all(np.isfinite(covariance)):
         raise ValueError("covariance must be a finite NxN matrix in variables-list order")

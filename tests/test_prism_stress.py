@@ -13,6 +13,90 @@ from mithalbach.prism_analytic import field as analytic_field, geometry_tensor
 
 
 class PrismStressTests(unittest.TestCase):
+    def test_surface_edge_and_corner_observations_are_rejected(self):
+        dims = np.array([1.0e-2, 1.2e-2, 8.0e-3])
+        half = dims / 2.0
+        edge = np.array([half[0], half[1], 0.0])
+        corner = half.copy()
+        for point in (edge, corner):
+            with self.subTest(point=point):
+                with self.assertRaises(ValueError):
+                    geometry_tensor(point, dims)
+
+    def test_far_field_convergence_has_measured_relative_errors(self):
+        dims = np.array([1.0e-2, 1.2e-2, 8.0e-3])
+        magnetization = np.array([1.0e5, -2.0e5, 6.0e5])
+        moment = magnetization * np.prod(dims)
+        relative_errors = []
+        for distance in (0.5, 1.0, 2.0):
+            point = np.array([[0.0, 0.0, distance]])
+            prism = analytic_field(point, np.zeros(3), dims, magnetization)
+            dipole = dipole_field(point, np.zeros(3), moment)
+            relative_errors.append(
+                float(np.linalg.norm(prism - dipole) / np.linalg.norm(dipole))
+            )
+        self.assertTrue(
+            all(outer > inner for outer, inner in zip(relative_errors[:-1], relative_errors[1:])),
+            relative_errors,
+        )
+
+    def test_exterior_field_divergence_and_curl_approach_zero(self):
+        dims = np.array([1.0e-2, 1.2e-2, 8.0e-3])
+        center = np.array([0.0, 0.0, 0.0])
+        magnetization = np.array([1.0e5, -2.0e5, 6.0e5])
+        point = np.array([0.025, -0.018, 0.032])
+        step = 2.0e-5
+
+        jacobian = np.empty((3, 3), dtype=float)
+        for axis in range(3):
+            plus = point.copy()
+            minus = point.copy()
+            plus[axis] += step
+            minus[axis] -= step
+            b_plus = analytic_field(plus[None, :], center, dims, magnetization)[0]
+            b_minus = analytic_field(minus[None, :], center, dims, magnetization)[0]
+            jacobian[:, axis] = (b_plus - b_minus) / (2.0 * step)
+
+        divergence = float(np.trace(jacobian))
+        curl = np.array([
+            jacobian[2, 1] - jacobian[1, 2],
+            jacobian[0, 2] - jacobian[2, 0],
+            jacobian[1, 0] - jacobian[0, 1],
+        ])
+        self.assertLess(abs(divergence), 2.0e-7)
+        np.testing.assert_array_less(np.abs(curl), np.array([2.0e-7] * 3))
+
+    def test_exterior_field_divergence_and_curl_step_convergence(self):
+        dims = np.array([1.0e-2, 1.2e-2, 8.0e-3])
+        center = np.zeros(3)
+        magnetization = np.array([1.0e5, -2.0e5, 6.0e5])
+        point = np.array([0.025, -0.018, 0.032])
+
+        records = []
+        for step in (1.0e-3, 3.0e-4, 1.0e-4, 3.0e-5, 1.0e-5, 3.0e-6, 1.0e-6):
+            jacobian = np.empty((3, 3), dtype=float)
+            for axis in range(3):
+                plus = point.copy()
+                minus = point.copy()
+                plus[axis] += step
+                minus[axis] -= step
+                b_plus = analytic_field(plus[None, :], center, dims, magnetization)[0]
+                b_minus = analytic_field(minus[None, :], center, dims, magnetization)[0]
+                jacobian[:, axis] = (b_plus - b_minus) / (2.0 * step)
+            divergence = abs(float(np.trace(jacobian)))
+            curl = float(np.linalg.norm([
+                jacobian[2, 1] - jacobian[1, 2],
+                jacobian[0, 2] - jacobian[2, 0],
+                jacobian[1, 0] - jacobian[0, 1],
+            ]))
+            records.append((step, divergence, curl))
+
+        for (_, previous_divergence, previous_curl), (_, divergence, curl) in zip(records, records[1:]):
+            self.assertLess(divergence, previous_divergence)
+            self.assertLess(curl, previous_curl)
+        self.assertLess(records[-1][1], 2.0e-10)
+        self.assertLess(records[-1][2], 1.0e-10)
+
     def test_high_aspect_ratio_prism_returns_finite_exterior_field(self):
         dims = np.array([1.0e-4, 1.0e-4, 1.0e-2])
         magnetization = np.array([1.0e5, -2.0e5, 7.0e5])

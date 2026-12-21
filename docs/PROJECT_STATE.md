@@ -1,6 +1,8 @@
 # MITHalbach project state snapshot
 
-**Snapshot date:** 2026-11-28  
+> **Current sprint checkpoint (2026-12-20):** The dated snapshot below is historical and its test totals are not the current verification result. See [the sprint project state](project/MITHALBACH_PROJECT_STATE.md), [latest test report](project/MITHALBACH_TEST_REPORT.md), [scientific evidence status](project/MITHALBACH_SCIENTIFIC_VERIFICATION.md), and [deployment readiness](project/MITHALBACH_DEPLOYMENT_READINESS.md). Wind, PMSG, MPPT and thermal formula modules exist, but no complete coupled subsystem or experimental validation is claimed. The isolated sprint branch is uncommitted; the protected primary worktree was not modified.
+
+**Snapshot date:** 2026-11-29
 **Development branch:** virtual-lab-development  
 **Evidence status:** substantial virtual research software prototype; no physical validation is claimed.
 
@@ -40,6 +42,8 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 
 - [x] SI-based CSV schema and calibration/validation/test splits.
 - [x] Calibration-only parameter estimation with rank, singular-value and conditioning diagnostics.
+- [x] Optional generalized least-squares calibration for a full, correlated B-field covariance bound to exact calibration data/order.
+- [x] Audited GLS covariance whitening/QR covariance recovery; added optional latent-position EIV calibration for dipole and uniform-prism models using full joint XYZ/B covariance.
 - [x] Frozen parameter artifacts and SHA-256 source/config provenance.
 - [x] Held-out A evaluation workflow.
 - [x] Strict and shared no-refit A-to-B transfer workflows.
@@ -57,9 +61,12 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [x] First-order parameter/position covariance propagation.
 - [x] Seeded Monte Carlo propagation and invalid-sample accounting.
 - [x] Generic full joint covariance schema, correlated propagation, cross-point covariance and seeded Monte Carlo; synthetic end-to-end workflow passed.
-- [ ] Integrate joint uncertainty schema with calibration/evaluation workflows and replace synthetic sources with traceable measured sensor/specimen covariance.
-- [ ] Sensor averaging, probe alignment and magnet-dimension uncertainty models.
+- [x] Optional joint covariance propagation in same-specimen held-out evaluation; exact parameter/row binding, marginal checks, source provenance and bounded point/spec sizes are regression-tested.
+- [x] Latent-position EIV calibration is covered by analytic linear-manifold covariance and objective references, correlation sensitivity, rank/convergence and singular-covariance tests.
+- [ ] Replace synthetic covariance fixtures with traceable measured sensor/specimen covariance; add characterized sensor alignment, registration, orientation and magnet-dimension uncertainty models.
 - [ ] Data-derived uncertainty distributions and preregistered pass/fail thresholds.
+
+Held-out evaluation propagates the fitted parameter covariance from the frozen artifact. The optional calibration GLS path accepts a full positive-definite B-field covariance for fixed geometry; the optional EIV path accepts a full positive-definite joint covariance for observed XYZ and B components while treating configured magnet geometry as fixed. Both paths are bound to exact calibration data/order and software-tested with synthetic fixtures. No real measurement covariance has been supplied, and joint propagation remains unavailable for A-to-B transfer.
 
 ### 4. Multi-magnet and Halbach
 
@@ -91,7 +98,7 @@ Can a low-parameter physically interpretable field model calibrated on a real ma
 - [ ] Agent-assisted test execution and diff review with explicit human approval for scientific thresholds and protected branches.
 - [ ] Persistent reviewed failure corpus with regression fixtures linked to each resolved issue.
 - [ ] Complete provenance for every optimizer/FEM execution, including resource profile, environment and solver settings.
-- [x] Clean-install end-to-end reproducibility workflow: fresh venv, installed CLI entrypoint, Halbach preflight/evaluation, report and SHA-256 manifest; [run #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772).
+- [x] Clean-install end-to-end reproducibility workflow: fresh venv, installed CLI entrypoint, Halbach preflight/evaluation, report and SHA-256 manifest; [run #46165314772](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165314772).
 - [ ] Integrated interactive virtual-laboratory interface.
 
 ### 6. Laptop-aware execution
@@ -141,7 +148,7 @@ Failure at an upstream gate blocks scientific claims downstream. Software featur
 ## Historical first real-FEM failure record
 
 - [Learning record: zero-field FEM failure](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md)
-- [First actual FEM attempt](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)
+- [First actual FEM attempt](https://github.com/[original repository owner]/MITHalbach/actions/runs/46160726209)
 - Corrective work: OCC-safe volume selector, topology-derived exterior boundary, MSH4 physical-group assertions and non-zero field guard.
 - Historical status: the first zero-field failure was resolved through OCC-safe physical-group selection and explicit MSH4 assertions. Subsequent actual Gmsh/GetDP smoke and four-level P2 convergence studies passed for the documented idealized cuboid case. See [FEM refinement learning record](LEARNING_LOG_FEM_REFINEMENT_2026-11-28.md) and [completion scorecard](VIRTUAL_LAB_COMPLETION_SCORECARD.md).
 
@@ -178,10 +185,10 @@ These are documented protocols and templates. They do not imply that laboratory 
 - [x] Optimization/robustness documentation corrected to describe implemented search and tolerance-analysis methods.
 - [x] Metrics dictionary corrected to describe implemented Halbach metrics and optimizer diagnostics.
 - [x] CI suite passed on commit `5186e31` (219 tests); latest corrective commits are under re-test.
-- [x] Actual Gmsh/GetDP smoke passed; four-level P2 refinement and air-domain sensitivity passed on commit `db590f11ad1454dd5e635c813741647cb52062be`. Evidence: [FEM refinement run #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215), [real FEM smoke #46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207), and [Python CI #46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193). No experimental validation claim is made.
+- [x] Actual Gmsh/GetDP smoke passed; four-level P2 refinement and air-domain sensitivity passed on commit `db590f11ad1454dd5e635c813741647cb52062be`. Evidence: [FEM refinement run #46162983215](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983215), [real FEM smoke #46162983207](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983207), and [Python CI #46162983193](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983193). No experimental validation claim is made.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
-- [x] Clean-install end-to-end reproduction; verified again on the current branch head by run [#46165613472](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165613472).
-- [x] Benchmark harness isolated-worker smoke on GitHub-hosted Ubuntu runner; run [#46165613496](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165613496). This validates harness execution only, not target-laptop performance. Its optional FEM case may be explicitly skipped when Gmsh/GetDP are absent.
+- [x] Clean-install end-to-end reproduction; verified again on the current branch head by run [#46165613472](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165613472).
+- [x] Benchmark harness isolated-worker smoke on GitHub-hosted Ubuntu runner; run [#46165613496](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165613496). This validates harness execution only, not target-laptop performance. Its optional FEM case may be explicitly skipped when Gmsh/GetDP are absent.
 - [ ] Target-laptop runtime, peak-memory and thermal profiling.
 
 This update is a static repository/documentation audit. It does not promote any test, FEM, convergence or experimental evidence status.
@@ -197,12 +204,12 @@ This update is a static repository/documentation audit. It does not promote any 
 - FEM refinement gate: PASS. The evidence artifact was downloaded and inspected, not inferred from workflow status alone.
 - Ultra-fine GetDP solve: 258.98 s; mesh 35.05 MB on hosted CI. Peak RAM and target Windows laptop performance remain unmeasured.
 - This is numerical evidence for one idealized axis-aligned cuboid, not a real-magnet validation or a multi-magnet/Halbach validation.
-- Next priorities: integrate joint uncertainty into calibration/evaluation, rotated-cuboid and multi-magnet FEM, clean-install reproducibility, target-laptop profiling and automated repository auditing.
+- Next priorities: independently review FEM-backed rotated/multi-magnet cross-checks; replace synthetic covariance with traceable measurement budgets; model geometry/registration uncertainty only when informed by independent calibration; obtain real A validation and no-refit B transfer evidence.
 
 
 ## Independent numerical-method evidence (2026-11-28)
 
-- Workflow [#46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944), commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`, executed the 3D tensor-product Gauss-Legendre volume integral of the dipole kernel at orders 12, 20, 32 and 48.
+- Workflow [#46164618944](https://github.com/[original repository owner]/MITHalbach/actions/runs/46164618944), commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`, executed the 3D tensor-product Gauss-Legendre volume integral of the dipole kernel at orders 12, 20, 32 and 48.
 - Four geometry families passed: generic cuboid, high-aspect-ratio cuboid, rotated cuboid and geometrically scaled micro-cuboid.
 - Worst final relative vector error against the closed-form prism solution: 4.98e-13; worst order-32-to-48 relative change: 1.37e-14.
 - The independent numerical-method gate passes for this declared matrix. This does not validate real-magnet constitutive assumptions.
@@ -215,7 +222,7 @@ This update is a static repository/documentation audit. It does not promote any 
 - [x] Full joint covariance validation (symmetry, positive semidefiniteness and zero-variance consistency).
 - [x] Correlated central finite-difference propagation, including cross-source covariance terms and cross-point output covariance.
 - [x] Seeded full-covariance Monte Carlo with invalid-sample accounting and empirical intervals.
-- [x] End-to-end synthetic validation: 5,000/5,000 valid samples; maximum linearized-vs-Monte-Carlo sigma difference 1.6144% (8% limit); non-zero cross-point covariance. See [run #46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455).
+- [x] End-to-end synthetic validation: 5,000/5,000 valid samples; maximum linearized-vs-Monte-Carlo sigma difference 1.6144% (8% limit); non-zero cross-point covariance. See [run #46165007455](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165007455).
 - [ ] Actual measured sensor/probe/specimen covariance and source distributions; synthetic fixtures are not experimental uncertainty evidence.
 - [ ] Automatic unit conversion and strict ingestion-boundary unit/frame guards.
 
@@ -225,7 +232,7 @@ Software uncertainty gate: **PASS for the declared synthetic workflow**. Physica
 ## Clean-install reproducibility result (2026-11-28)
 
 - Added `[project.scripts]` mapping `mithalbach = "mithalbach.cli:main"` to `pyproject.toml`; this repaired the missing installed console command.
-- [Clean-install end-to-end run #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772) passed on a fresh Python 3.12 virtual environment.
+- [Clean-install end-to-end run #46165314772](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165314772) passed on a fresh Python 3.12 virtual environment.
 - Halbach preflight returned `VIRTUAL_DESIGN_PREFLIGHT_PASSED`; the analytic evaluation returned `SIMULATED_HALBACH_METRICS`; report and provenance manifest were generated and inspected.
 - This verifies clean package installation and a deterministic synthetic CLI workflow. It does not establish physical Halbach performance.
 
@@ -244,12 +251,12 @@ Software uncertainty gate: **PASS for the declared synthetic workflow**. Physica
 **Assessed CI commit:** `a1a6723c242476e3cb4973a6809ea9157dfe5c21`  
 **Branch:** `virtual-lab-development`
 
-- [Security audit #46175827783](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827783): PASS. pip-audit found no known vulnerabilities in runtime metadata or declared build/runtime/optional requirements; Bandit static scan and compile check passed; full suite passed **244 tests** in 23.361 s.
-- [Scientific engine tests #46175827817](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827817): PASS.
-- [Independent volume-integral verification #46175827794](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827794): PASS for the declared synthetic numerical test matrix.
-- [Joint correlated uncertainty #46175827859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827859): PASS for the declared synthetic workflow; actual measured sensor/specimen covariance remains unavailable.
-- [Clean-install E2E #46175827749](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827749), [benchmark harness #46175827774](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827774), and [real FEM smoke #46175827787](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827787): PASS.
-- [Repeated four-level FEM refinement #46175827844](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844): was still in progress when this evidence snapshot was written. Earlier inspected four-level evidence remains scoped to its own assessed commit.
+- [Security audit #46175827783](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827783): PASS. pip-audit found no known vulnerabilities in runtime metadata or declared build/runtime/optional requirements; Bandit static scan and compile check passed; full suite passed **244 tests** in 23.361 s.
+- [Scientific engine tests #46175827817](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827817): PASS.
+- [Independent volume-integral verification #46175827794](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827794): PASS for the declared synthetic numerical test matrix.
+- [Joint correlated uncertainty #46175827859](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827859): PASS for the declared synthetic workflow; actual measured sensor/specimen covariance remains unavailable.
+- [Clean-install E2E #46175827749](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827749), [benchmark harness #46175827774](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827774), and [real FEM smoke #46175827787](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827787): PASS.
+- [Repeated four-level FEM refinement #46175827844](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827844): was still in progress when this evidence snapshot was written. Earlier inspected four-level evidence remains scoped to its own assessed commit.
 
 ## Local-platform security hardening submitted after the a1a6723 baseline
 
@@ -260,6 +267,35 @@ The new hardening is CODED but must not be labelled CI_PASSED until the exact-he
 The current development branch remains separate from `main`. The last verified `main` SHA is `5520237f3918415467308470e1338df24cfd990c`; do not modify or merge it during this work.
 
 
+## Target Windows verification (2026-11-29)
+
+**Assessed code commit:** `3d0f491bb9766ef52792fb04b77337401ac76914`
+**Branch:** `virtual-lab-development`
+**Environment:** Windows 11 build 10.0.26300, Python 3.12.10, NumPy 2.5.5, psutil 7.2.2, 7.70 GiB RAM, 8 logical CPUs; 0.64 GiB RAM available when the benchmark started.
+
+The target-machine pilot report is [target-machine-benchmark-2026-11-29.json](evidence/target-machine-benchmark-2026-11-29.json) (SHA-256 `886af3eb4ad79f6cc15202271602af12f3df9dc6840a4db87cf8a23a03f6b6ba`). It records:
+
+| Workload | Wall time | Sampled peak process-tree RSS | Status |
+|---|---:|---:|---|
+| Analytic prism, 2,048 points | 1.277 s | 38.8 MiB | Completed |
+| Surface quadrature, 128 points, order 12 | 0.126 s | 39.1 MiB | Completed |
+| Volume integral, 64 points, order 12 | 0.085 s | 40.0 MiB | Completed |
+| Analytic Halbach, 16 magnets × 512 points | 2.882 s | 40.1 MiB | Completed |
+| Halbach target/leakage metrics | 1.274 s | 39.9 MiB | Completed |
+| Joint uncertainty Monte Carlo, 1,000 samples | 1.514 s | 51.9 MiB | Completed |
+| FEM smoke | — | — | Skipped: Gmsh/GetDP unavailable |
+
+These are pilot measurements without preregistered hardware thresholds. RSS is sampled every 50 ms and can miss short-lived peaks; thermal and power telemetry are not collected. They do not establish maximum supported workloads or FEM performance.
+
+The Windows full suite passed **254 tests** in 74.326 s using the repository virtual environment. A loopback smoke test returned healthy status and completed a bounded analytic Halbach evaluation with `SIMULATED_HALBACH_METRICS`, 32 target and 32 leakage samples, and a valid result hash. This is local software evidence, not physical validation.
+
+### Remaining laptop and research gates
+
+- [ ] Install or otherwise provide the required Gmsh/GetDP toolchain before attempting local FEM; do not treat the skipped case as a pass.
+- [ ] Benchmark-derived limits, thermal/power telemetry and broader resource profiles remain open.
+- [ ] Measured covariance integration, real A/B measurements, experimental transfer, and physical multi-magnet/Halbach validation remain open.
+
+
 ## Latest code-integrity and CI snapshot (2026-11-28)
 
 **Latest assessed code/workflow commit:** `7466b17aea7f52f4c7d9dcb558a0a1f2ceed081d`  
@@ -267,13 +303,13 @@ The current development branch remains separate from `main`. The last verified `
 **Main branch:** unchanged at `5520237f3918415467308470e1338df24cfd990c`.
 
 ### Verified on 7466b17
-- [Security audit #46178027656](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027656): PASS. `pip check` clean; runtime and full declared dependency audits found no known vulnerabilities; Bandit and compile checks passed; Linux full suite **253 tests passed** in 45.556 s.
+- [Security audit #46178027656](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027656): PASS. `pip check` clean; runtime and full declared dependency audits found no known vulnerabilities; Bandit and compile checks passed; Linux full suite **253 tests passed** in 45.556 s.
 - The same workflow's Windows job passed **19 focused local-platform tests** and the complete **253-test suite** in 39.264 s.
-- [Scientific engine tests #46178027758](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027758): PASS.
-- [Independent volume integral #46178027663](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027663): PASS for the declared synthetic matrix.
-- [Joint uncertainty #46178028686](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178028686): PASS for synthetic covariance workflow only.
-- [Clean install #46178027693](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027693), [Linux/Windows benchmark harness #46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628), and [real FEM smoke #46178027650](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027650): PASS.
-- [Four-level FEM refinement #46177408830](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408830): still running when this snapshot was written. An earlier run on commit `a1a6723` completed with mesh, analytic and air-domain gates PASS; artifact [15276570253](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46175827844/artifacts/15276570253), SHA-256 `9759a4e76993517c30570b21d225b3b8b8e94889b6619c6cf464c08c46d7cef5`.
+- [Scientific engine tests #46178027758](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027758): PASS.
+- [Independent volume integral #46178027663](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027663): PASS for the declared synthetic matrix.
+- [Joint uncertainty #46178028686](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178028686): PASS for synthetic covariance workflow only.
+- [Clean install #46178027693](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027693), [Linux/Windows benchmark harness #46178027628](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027628), and [real FEM smoke #46178027650](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027650): PASS.
+- [Four-level FEM refinement #46177408830](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408830): still running when this snapshot was written. An earlier run on commit `a1a6723` completed with mesh, analytic and air-domain gates PASS; artifact [15276570253](https://github.com/[original repository owner]/MITHalbach/actions/runs/46175827844/artifacts/15276570253), SHA-256 `9759a4e76993517c30570b21d225b3b8b8e94889b6619c6cf464c08c46d7cef5`.
 
 ### Newly closed data-integrity gaps
 - `evaluate` now rejects parameter artifacts calibrated on a different magnet. Cross-specimen evaluation must use the dedicated transfer workflow, which applies B's independently supplied geometry.
@@ -292,7 +328,7 @@ The virtual-lab score remains **NOT ASSIGNED**. The 95/100 target is not achieve
 
 ## Cross-platform target-machine harness check (2026-11-28)
 
-The benchmark harness passed on both Ubuntu and Windows hosted runners in [#46178027628](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46178027628). The Windows runner reported 7.99 GiB total RAM and 2 logical CPUs; the six non-FEM pilot workloads completed. FEM was explicitly skipped because Gmsh/GetDP were not installed on that runner. The script records the authorized branch and commit, captures whether the worktree was clean at start, refuses to overwrite an existing evidence file, and declares that thermal/power telemetry is not measured.
+The benchmark harness passed on both Ubuntu and Windows hosted runners in [#46178027628](https://github.com/[original repository owner]/MITHalbach/actions/runs/46178027628). The Windows runner reported 7.99 GiB total RAM and 2 logical CPUs; the six non-FEM pilot workloads completed. FEM was explicitly skipped because Gmsh/GetDP were not installed on that runner. The script records the authorized branch and commit, captures whether the worktree was clean at start, refuses to overwrite an existing evidence file, and declares that thermal/power telemetry is not measured.
 
 This does not satisfy the target-laptop resource gate. The actual Windows laptop benchmark and local browser session remain to be run.
 
@@ -340,7 +376,7 @@ The existing CMG documents contain distinct 2/5/7 and 3/14/17 pole-pair/modulato
 
 Added `src/mithalbach/steel_data.py` and `tests/test_steel_data.py` on `virtual-lab-development`. The module reads the research-roadmap dataset shape and keeps the two Dems et al. (2020) laser-cut toroidal sample geometries separate. It provides piecewise-linear H(B), B(H), and specific-loss(B) interpolation at an exact tabulated frequency. It rejects extrapolation, unsupported frequencies, duplicate samples, non-monotonic curves and missing data. It does not invent uncertainty and is not coupled to the coaxial gear field solver, Maxwell-stress torque or the thermal model.
 
-Software CI: [scientific-engine tests run 50540511378](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/50540511378) passed on the C15 engine commit; full suite **328 tests** passed, including all 14 new steel-data tests. The source dataset and provenance validation live in the separate MITHalbach-Research-Roadmap repository.
+Software CI: [scientific-engine tests run 50540511378](https://github.com/[original repository owner]/MITHalbach/actions/runs/50540511378) passed on the C15 engine commit; full suite **328 tests** passed, including all 14 new steel-data tests. The source dataset and provenance validation live in the separate MITHalbach-Research-Roadmap repository.
 
 
 ## C17 — explicit Halbach angle-frame semantics (2026-12-20)
@@ -357,3 +393,23 @@ Added `mithalbach.demagnetization` with adaptive Gauss-Legendre evaluation of th
 ## C19 — cell-centred finite-prism self-demagnetization prototype (2026-12-20)
 
 Added `mithalbach.prism_demagnetization.solve_prism_recoil_cells`. It partitions one rectangular magnet into bounded sub-prisms, computes all source-cell fields at target cell centres using the existing six-face surface-charge kernel, removes the target cell's own \\(\\mu_0 M\\) term to recover internal H, and iterates the local easy-axis linear recoil law with under-relaxation. It raises on nonconvergence and caps the cell count. Tests cover the one-cell cube centre (N=1/3), cubic symmetry, rigid-rotation covariance, reverse field, invalid input and nonconvergence. This is a cell-centred collocation prototype; mesh/quadrature refinement and mutual magnet demagnetization remain open. CI has not run because GitHub Actions jobs have runner_id=0 and no steps.
+
+
+## C20 — Phase 1 scientific reliability repair (2026-12-20)
+
+Executed on isolated branch `s12-platform-redesign-20261220` at starting commit `16a0f07ab6a29af4a5151052c95ab8fd0c4104a5`.
+
+Diagnosed and repaired the seven baseline defects:
+
+- Preserved Halbach ring provenance and magnet-specific angle metadata through `validate_system`; the optimizer no longer rebuilds magnets with metadata stripped.
+- Corrected the prism-demagnetization quadrature regression test to use the public two-centre API and required temperature argument. This was a test-call defect, not a solver behavior change.
+- Added the MagTense harness `source_decomposition` report field for source-cell contribution audits.
+- Kept the MagTense volume-average reference tile at its prescribed magnetization during the independent recoil solve; the independent solve now uses tensor contraction directly.
+- Added JSON-safe handling for unavailable energy interpretation and near-zero field relative-RMS metrics.
+- Corrected the artifact-comparator face-grid validation message to identify the required complete uniform Cartesian sampling grid.
+
+Validation:
+
+- Focused Phase 1 set: 51 tests passed.
+- Full suite: 448 tests ran, 446 passed and 2 skipped, 0 failures, 0 errors.
+- No FEM, CFD, experimental, thermal, wind, or system-level validation is claimed by these repairs.

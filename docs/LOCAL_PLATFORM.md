@@ -7,10 +7,13 @@ The local platform is a browser interface to a deliberately small subset of the 
 It currently supports:
 - a geometry/evaluation-domain preflight using the repository's fixed example Halbach and region configurations;
 - a bounded analytic Halbach evaluation using those same fixed examples;
+- bounded spatial-field samples from the canonical 16-magnet geometry at `POST /api/v1/field/samples` (the former `/api/field/samples` route remains a compatibility alias);
+- versioned read-only canonical geometry at `GET /api/v1/geometry/reference` and strict user-geometry validation at `POST /api/v1/geometry/validate`;
+- a browser XY field view for |B|, Bx, By and Bz, with a virtual probe selectable at returned grid points;
 - job status polling and JSON result display;
 - SHA-256 identity for the saved result artifact.
 
-It does not yet support arbitrary user configurations, file uploads, raw measurement ingestion, calibration/transfer workflows, optimization, FEM execution, user accounts, remote access, or multi-user collaboration.
+It does not yet persist or calculate arbitrary user geometries, accept file uploads, ingest raw measurements, expose calibration/transfer workflows or optimization, execute FEM, manage user accounts, provide remote access, or support multi-user collaboration.
 
 ## Install and launch on Windows
 
@@ -37,11 +40,13 @@ No WSL2, cloud account, paid API, or external solver is needed for these initial
 - HTTP Host is checked against the exact loopback address and selected port.
 - POST requests require an exact same-origin `Origin` header.
 - No CORS headers are emitted.
-- Request bodies are limited to 8 KiB, must match their declared Content-Length exactly, and are parsed with duplicate-key and non-finite-number rejection.
+- Job and spatial-field request bodies are limited to 8 KiB; geometry validation is limited to 65,536 bytes. Bodies must match their declared Content-Length exactly and are parsed with duplicate-key and non-finite-number rejection.
 - Only two operation names and three bounded integer resolution values are accepted.
 - Configuration paths are fixed to repository example files and resolved paths must remain inside the repository.
 - The API accepts no filesystem paths, shell commands, executable names, uploads, or arbitrary Python.
 - The solver is fixed to the analytic backend in this release.
+- Spatial field requests are limited to 4096 points, return global Cartesian coordinates in metres and B components in tesla, and include stable configuration/calculation hashes plus simulation provenance. The field endpoint is synchronous and does not create a job.
+- Geometry validation is limited to 64 magnets and a 65,536-byte request. It checks SI units, global frame, identifier shape, finite/bounded vectors, proper rotations, unique IDs and non-overlapping prisms. It does not persist geometries or change the fixed-geometry field endpoint.
 - One worker executes jobs; at most one additional job can wait in the queue.
 - In-memory job history is bounded to 100 entries; the dedicated results directory retains at most the newest 100 generated UUID JSON artifacts.
 - HTTP responses include `no-store`, `nosniff`, a restrictive Content Security Policy and `no-referrer`.
@@ -57,7 +62,7 @@ The current job worker is intentionally simple. Job metadata lives in memory and
 
 ## Verification
 
-The 19 focused platform tests cover payload allow-listing, resolution bounds, strict JSON parsing, Host/Origin checks, content-type enforcement, bounded artifact retention, job status/failure handling, response headers and filesystem-path non-disclosure. The security workflow runs the focused 19-test platform suite and the full 253-test suite on both Linux and Windows hosted runners; this is not a substitute for validating the actual target laptop. Passing those tests establishes only the tested software behavior. It is not a penetration test or a guarantee that the host operating system is secure.
+The current target runner executes the complete repository suite, including focused platform coverage for payload allow-listing, resolution bounds, strict JSON parsing, Host/Origin checks, bounded artifact retention, job handling, the spatial API and direct-engine equality. Platform tests close rejected HTTP response bodies; the non-JSON and same-origin rejection tests each passed 10 consecutive repetitions after this cleanup. The Field Explorer slice and grid-point probe were exercised in a live local browser. These checks establish software integration only; they are not a penetration test or evidence of physical measurement accuracy. The cause of the earlier intermittent Windows `WinError 10053` remains unproven.
 
 Run:
 
@@ -75,5 +80,5 @@ mithalbach --help
 4. Add bounded cancellation, timeout, cleanup and restart-recovery semantics.
 5. Add calibration, evaluation and transfer jobs without exposing arbitrary paths.
 6. Add FEM job orchestration only after a real local or dedicated Linux worker is available and its resource envelope is measured.
-7. Add 3D field visualization with explicit sampling limits and reproducible metadata.
+7. Extend the initial z=0 XY field slice with exact XZ/YZ cross-sections and line profiles, retaining explicit sampling limits and reproducible metadata; see [SPATIAL_FIELD_API_V1.md](SPATIAL_FIELD_API_V1.md).
 8. Complete an independent security review and threat-model update before considering any networked deployment.

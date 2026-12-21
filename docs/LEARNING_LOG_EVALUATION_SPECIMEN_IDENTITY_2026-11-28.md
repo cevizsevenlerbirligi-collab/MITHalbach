@@ -29,8 +29,8 @@ A second data-ingestion defect was found: duplicate CSV header names were accept
 
 ## Verification
 
-- [Scientific engine tests #46177408847](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408847): PASS.
-- [Security/full test suite #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): PASS, 253 tests in 26.020 s.
+- [Scientific engine tests #46177408847](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408847): PASS.
+- [Security/full test suite #46177408930](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408930): PASS, 253 tests in 26.020 s.
 - Windows-focused local-platform suite in the same workflow: PASS, 19 tests in 5.247 s.
 
 ## Evidence boundary

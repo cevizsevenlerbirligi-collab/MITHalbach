@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "study": "Javanmardi 2024 CMG reference geometry preflight",
+  "evidence_status": "GEOMETRY_PREFLIGHT_EXECUTED_NOT_YET_REVIEWED",
+  "case_sha256": "30d3662ef16f49e0386f12bcc8aa1623adb740d390c32b526242ef7a989c87e8",
+  "builder_sha256": "cfbc126764dcc71bc4e3d4d5c6fd1f50b9c1ab1bd409076f3c5657b42e3b9cfc",
+  "solver_map_sha256": "d6242b77b05246a8ad9162a155e5fa8532c8245210c85ad995cc9f85dd53f274",
+  "reference": {
+    "benchmark_id": "JAVANMARDI_RAHIDEH_2024_SPMCMT",
+    "source_doi": "10.1049/elp2.12438",
+    "magnetization_scenario": "radial_alternating_assumed_not_source_confirmed",
+    "exact_paper_magnetization_reproduction": false
+  },
+  "grid": {
+    "outer_radius_m": 0.1,
+    "radial_cells": 200,
+    "angular_cells": 512,
+    "dr_m": 0.0005,
+    "radial_interface_cell_face_alignment_residuals": {
+      "0.000000000": 0.0,
+      "0.015000000": 0.0,
+      "0.025000000": 0.0,
+      "0.029000000": 0.0,
+      "0.030000000": 0.0,
+      "0.035000000": 0.0,
+      "0.036000000": 0.0,
+      "0.040000000": 0.0,
+      "0.050000000": 0.0
+    }
+  },
+  "radial_layers": [
+    {
+      "name": "shaft",
+      "r_inner_m": 0.0,
+      "r_outer_m": 0.015,
+      "thickness_m": 0.015
+    },
+    {
+      "name": "inner_back_iron",
+      "r_inner_m": 0.015,
+      "r_outer_m": 0.025,
+      "thickness_m": 0.010000000000000002
+    },
+    {
+      "name": "inner_pm",
+      "r_inner_m": 0.025,
+      "r_outer_m": 0.029,
+      "thickness_m": 0.004
+    },
+    {
+      "name": "inner_air_gap",
+      "r_inner_m": 0.029,
+      "r_outer_m": 0.03,
+      "thickness_m": 0.0009999999999999974
+    },
+    {
+      "name": "modulator",
+      "r_inner_m": 0.03,
+      "r_outer_m": 0.035,
+      "thickness_m": 0.0050000000000000044
+    },
+    {
+      "name": "outer_air_gap",
+      "r_inner_m": 0.035,
+      "r_outer_m": 0.036,
+      "thickness_m": 0.000999999999999994
+    },
+    {
+      "name": "outer_pm",
+      "r_inner_m": 0.036,
+      "r_outer_m": 0.04,
+      "thickness_m": 0.0040000000000000036
+    },
+    {
+      "name": "outer_back_iron",
+      "r_inner_m": 0.04,
+      "r_outer_m": 0.05,
+      "thickness_m": 0.010000000000000002
+    }
+  ],
+  "topology": {
+    "inner_poles": 4,
+    "inner_pole_pairs": 2,
+    "outer_poles": 10,
+    "outer_pole_pairs": 5,
+    "modulator_teeth": 7,
+    "harmonic_relation_residual": 0,
+    "speed_ratio_inner_over_outer": -2.5,
+    "slot_span_fraction": 0.55,
+    "tooth_fill_fraction": 0.44999999999999996,
+    "kinematic_max_residual": 1.7763568394002505e-15
+  },
+  "materials": {
+    "ferromagnetic_relative_permeability": 2000,
+    "pm_recoil_relative_permeability": 1,
+    "pm_remanence_t": 1
+  },
+  "sector_counts": {
+    "inner_pm": 4,
+    "outer_pm": 10,
+    "modulator_teeth": 7,
+    "total": 24
+  },
+  "sector_occupied_cell_counts": {
+    "shaft": 15360,
+    "inner_back_iron": 10240,
+    "inner_pm_00": 816,
+    "inner_pm_01": 816,
+    "inner_pm_02": 816,
+    "inner_pm_03": 816,
+    "modulator_tooth_00": 320,
+    "modulator_tooth_01": 330,
+    "modulator_tooth_02": 330,
+    "modulator_tooth_03": 330,
+    "modulator_tooth_04": 330,
+    "modulator_tooth_05": 330,
+    "modulator_tooth_06": 330,
+    "outer_pm_00": 320,
+    "outer_pm_01": 328,
+    "outer_pm_02": 328,
+    "outer_pm_03": 328,
+    "outer_pm_04": 328,
+    "outer_pm_05": 320,
+    "outer_pm_06": 328,
+    "outer_pm_07": 328,
+    "outer_pm_08": 328,
+    "outer_pm_09": 328,
+    "outer_back_iron": 10240
+  },
+  "stress_contours": {
+    "inner": {
+      "radius_m": 0.0295,
+      "air_gap_bounds_m": [
+        0.029,
+        0.03
+      ],
+      "interpolation_radial_indices": [
+        58,
+        59
+      ],
+      "interpolation_cells_are_air_and_remanence_free": true
+    },
+    "outer": {
+      "radius_m": 0.035500000000000004,
+      "air_gap_bounds_m": [
+        0.035,
+        0.036
+      ],
+      "interpolation_radial_indices": [
+        70,
+        71
+      ],
+      "interpolation_cells_are_air_and_remanence_free": true
+    }
+  },
+  "limitations": [
+    "geometry/schema preflight only; no PDE solve or torque calculation",
+    "radial-alternating PM magnetization remains an assumed scenario",
+    "absolute rotor/modulator phase reconstruction remains unresolved",
+    "2D linear model omits nonlinear steel, axial end effects, eddy currents and motion"
+  ]
+}

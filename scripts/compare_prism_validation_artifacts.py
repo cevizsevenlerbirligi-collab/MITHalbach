@@ -235,7 +235,10 @@ def _validate_shell_labels(grid: dict, points, centre, dimensions, label: str):
                 first_values = np.unique(face_points[:, tangential_axes[0]])
                 second_values = np.unique(face_points[:, tangential_axes[1]])
                 if len(first_values) != len(second_values):
-                    raise ValueError(f"{label} face sampling must form a square Cartesian grid")
+                    raise ValueError(
+                        f"{label} face sampling must form a complete uniform "
+                        "Cartesian sampling grid"
+                    )
                 samples_per_axis = len(first_values)
                 expected_first = np.linspace(-half[tangential_axes[0]], half[tangential_axes[0]], samples_per_axis)
                 expected_second = np.linspace(-half[tangential_axes[1]], half[tangential_axes[1]], samples_per_axis)

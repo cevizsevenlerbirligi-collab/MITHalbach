@@ -2,7 +2,13 @@ import unittest
 
 import numpy as np
 
-from mithalbach.multimagnet import field, field_angle_gradients, field_contributions, validate_system
+from mithalbach.multimagnet import (
+    field,
+    field_angle_gradients,
+    field_contributions,
+    interaction_analysis,
+    validate_system,
+)
 from mithalbach.prism_analytic import field as single_prism_field
 
 
@@ -43,6 +49,43 @@ class MultiMagnetTests(unittest.TestCase):
             result["total_B_T"],
             result["contributions_B_T"]["A"] + result["contributions_B_T"]["B"],
         )
+
+    def test_normalization_and_interaction_report_preserve_ring_provenance(self):
+        magnets = [
+            {
+                **self.magnet_a,
+                "ring_id": "LOWER",
+                "magnetization_angle_from_radial_rad": 0.31,
+            },
+            {
+                **self.magnet_b,
+                "ring_id": "UPPER",
+                "magnetization_angle_from_radial_rad": -0.22,
+            },
+        ]
+        normalized = validate_system(magnets)
+        self.assertEqual(normalized[0]["ring_id"], "LOWER")
+        self.assertEqual(
+            normalized[0]["magnetization_angle_from_radial_rad"], 0.31
+        )
+
+        result = interaction_analysis(magnets)
+        self.assertEqual(result["n_pair_records"], 2)
+        records = {
+            item["magnet_id"]: item
+            for item in result["individual_magnet_records"]
+        }
+        self.assertEqual(records["A"]["ring_id"], "LOWER")
+        self.assertEqual(records["B"]["ring_id"], "UPPER")
+        self.assertFalse(result["torque_supported"])
+
+    def test_interaction_analysis_rejects_unbounded_assemblies(self):
+        magnets = [
+            dict(self.magnet_a, magnet_id=f"M{index}")
+            for index in range(65)
+        ]
+        with self.assertRaisesRegex(ValueError, "between 1 and 64"):
+            interaction_analysis(magnets)
 
     def test_volume_integral_solver_available(self):
         analytic = field(self.points, [self.magnet_a, self.magnet_b], solver="analytic")
@@ -137,6 +180,102 @@ class MultiMagnetTests(unittest.TestCase):
     def test_invalid_solver_rejected(self):
         with self.assertRaises(ValueError):
             field(self.points, [self.magnet_a], solver="unknown")
+
+    def test_interaction_analysis_reports_all_directed_pairs_and_external_fields(self):
+        magnets = [
+            {
+                "magnet_id": "A",
+                "ring_id": "LOWER",
+                "center_m": [-0.020, 0.0, 0.0],
+                "dimensions_m": [0.01, 0.01, 0.01],
+                "magnetization_global_Am": [0.0, 0.0, 8e5],
+            },
+            {
+                "magnet_id": "B",
+                "ring_id": "UPPER",
+                "center_m": [0.020, 0.0, 0.0],
+                "dimensions_m": [0.01, 0.01, 0.01],
+                "magnetization_global_Am": [0.0, 0.0, -8e5],
+            },
+        ]
+        result = interaction_analysis(magnets)
+        self.assertEqual(result["n_magnets"], 2)
+        self.assertEqual(result["n_pair_records"], 2)
+        self.assertEqual(len(result["individual_magnet_records"]), 2)
+        self.assertFalse(result["torque_supported"])
+        self.assertFalse(result["interaction_energy_supported"])
+        self.assertFalse(result["magnetization_response_supported"])
+
+        for pair in result["pairwise_records"]:
+            affected = next(
+                item["center_m"] for item in magnets
+                if item["magnet_id"] == pair["affected_magnet_id"]
+            )
+            source = next(
+                item for item in magnets
+                if item["magnet_id"] == pair["source_magnet_id"]
+            )
+            direct = field(
+                np.asarray([affected], dtype=float),
+                [source],
+                solver="analytic",
+            )[0]
+            self.assertEqual(pair["status"], "COMPUTED")
+            np.testing.assert_array_equal(pair["field_T"], direct)
+
+    def test_interaction_analysis_canonical_16_magnet_counts(self):
+        from mithalbach.canonical_geometry import canonical_geometry_snapshot
+        magnets = canonical_geometry_snapshot()["magnets"]
+        result = interaction_analysis(magnets)
+        self.assertEqual(result["n_magnets"], 16)
+        self.assertEqual(result["n_pair_records"], 16 * 15)
+        self.assertEqual(len(result["individual_magnet_records"]), 16)
+        self.assertTrue(all(
+            record["pair_count"] == 15
+            for record in result["individual_magnet_records"]
+        ))
+
+    def test_assembly_rotation_and_translation_covariance(self):
+        angle = 0.41
+        rotation = np.array([
+            [np.cos(angle), -np.sin(angle), 0.0],
+            [np.sin(angle), np.cos(angle), 0.0],
+            [0.0, 0.0, 1.0],
+        ])
+        translation = np.array([0.031, -0.017, 0.009])
+        magnets = [self.magnet_a, self.magnet_b]
+        base_points = np.array([
+            [0.040, 0.018, 0.033],
+            [-0.027, -0.015, 0.024],
+        ])
+        transformed_magnets = []
+        for magnet in magnets:
+            item = dict(magnet)
+            item["center_m"] = (
+                rotation @ np.asarray(magnet["center_m"], dtype=float) + translation
+            ).tolist()
+            item["magnetization_global_Am"] = (
+                rotation @ np.asarray(magnet["magnetization_global_Am"], dtype=float)
+            ).tolist()
+            local_rotation = np.asarray(
+                magnet.get("rotation_global_from_local", np.eye(3)), dtype=float
+            )
+            item["rotation_global_from_local"] = (
+                rotation @ local_rotation
+            ).tolist()
+            transformed_magnets.append(item)
+
+        transformed_points = (
+            base_points @ rotation.T + translation
+        )
+        base = field(base_points, magnets)
+        transformed = field(transformed_points, transformed_magnets)
+        np.testing.assert_allclose(
+            transformed,
+            base @ rotation.T,
+            rtol=2e-11,
+            atol=2e-13,
+        )
 
 
 if __name__ == "__main__":

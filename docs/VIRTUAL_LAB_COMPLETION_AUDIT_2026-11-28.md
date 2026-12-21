@@ -145,7 +145,7 @@ This audit is a static inspection record. It does not claim that tests passed, F
 ## 8. Post-audit CI evidence update
 
 **CI assessed commit:** `5186e31d22153b2d86a6cc0f4cd3c5b5911a138e0`  
-**Workflow run:** [scientific-engine-tests #46159920245](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46159920245)  
+**Workflow run:** [scientific-engine-tests #46159920245](https://github.com/[original repository owner]/MITHalbach/actions/runs/46159920245)  
 **Result:** 219 tests passed in 29.031 seconds on GitHub Actions, Python 3.12.
 
 This updates the execution status for the Python software test suite only. It does not retroactively mean that tests were executed during the original static audit.
@@ -162,7 +162,7 @@ The weighted acceptance rules are now defined in [VIRTUAL_LAB_COMPLETION_SCORECA
 
 ## 9. First actual Gmsh/GetDP execution and failure-driven repair
 
-**Attempted run:** [real-fem-smoke #46160726209](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)  
+**Attempted run:** [real-fem-smoke #46160726209](https://github.com/[original repository owner]/MITHalbach/actions/runs/46160726209)  
 **Toolchain:** Gmsh 4.14.0; GetDP 3.5.0  
 **Outcome:** Both tools ran and produced a mesh and solution files, but the smoke test correctly failed because all three sampled B vectors were zero. This is an invalid model execution, not a successful FEM evidence gate.
 
@@ -175,13 +175,13 @@ Corrective commits:
 - `1763995`: add MSH4 physical-group validation to the real FEM smoke runner.
 - `3cedc3a`: record the failure, artifact evidence and root-cause analysis in [LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md](LEARNING_LOG_FEM_ZERO_FIELD_2026-11-28.md).
 
-The corrected rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) confirms magnet volume tag 1 and air volume tag 2, but GetDP still returned zero exterior B. Diagnostic artifact [#46161175889](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161175889) showed the immediate cause: the topology-based boundary subtraction assigned the Dirichlet physical group to all 12 surfaces, including the magnet-air interface. `hc.pos` was non-zero and `b.pos` showed 1.2 T inside the magnet, but `phi.pos` and air B were approximately zero because the magnet interface was also pinned to phi=0. The generator now uses the six external air-box face queries with the OCC-safe tolerance, and the smoke validator requires exactly six positive outer-boundary surfaces. Successful actual run [#46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207) used Gmsh 4.14.0 and GetDP 3.5.0, passed physical-group validation, and parsed three finite non-zero exterior B vectors. Mesh SHA-256: `96efa4d40b86830fac22f5b5766562914ef819a0efe3f54ca741b063ab57df47`; official GetDP library SHA-256: `a23ad8ddf888c0c1728b7a369c8b8e2f92a0de2aaca6dd10ba19b5f77b61d639`. The actual FEM execution smoke gate is **PASSED**. The first quadratic three-level study [#46162684988](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162684988) also passed the independent analytic prism comparison (1.4816% maximum vector error against a 10% limit) and air-domain sensitivity (1.6753% against a 2% limit), but finest adjacent mesh change was 4.6585%, above the 3% convergence limit. A fourth ultra-fine level has been added; the mesh-convergence gate remains **NOT PASSED** until it passes.
+The corrected rerun [#46161027456](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161027456) confirms magnet volume tag 1 and air volume tag 2, but GetDP still returned zero exterior B. Diagnostic artifact [#46161175889](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161175889) showed the immediate cause: the topology-based boundary subtraction assigned the Dirichlet physical group to all 12 surfaces, including the magnet-air interface. `hc.pos` was non-zero and `b.pos` showed 1.2 T inside the magnet, but `phi.pos` and air B were approximately zero because the magnet interface was also pinned to phi=0. The generator now uses the six external air-box face queries with the OCC-safe tolerance, and the smoke validator requires exactly six positive outer-boundary surfaces. Successful actual run [#46161387207](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161387207) used Gmsh 4.14.0 and GetDP 3.5.0, passed physical-group validation, and parsed three finite non-zero exterior B vectors. Mesh SHA-256: `96efa4d40b86830fac22f5b5766562914ef819a0efe3f54ca741b063ab57df47`; official GetDP library SHA-256: `a23ad8ddf888c0c1728b7a369c8b8e2f92a0de2aaca6dd10ba19b5f77b61d639`. The actual FEM execution smoke gate is **PASSED**. The first quadratic three-level study [#46162684988](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162684988) also passed the independent analytic prism comparison (1.4816% maximum vector error against a 10% limit) and air-domain sensitivity (1.6753% against a 2% limit), but finest adjacent mesh change was 4.6585%, above the 3% convergence limit. A fourth ultra-fine level has been added; the mesh-convergence gate remains **NOT PASSED** until it passes.
 
 
 ## 10. Four-level FEM convergence gate: post-audit evidence update
 
 **Assessed commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
-**Workflow:** [fem-refinement-and-analytic-check #46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215)  
+**Workflow:** [fem-refinement-and-analytic-check #46162983215](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983215)  
 **Artifact:** `mithalbach-fem-refinement`, ID `15271030830`, downloaded and inspected.  
 **Artifact ZIP SHA-256:** `ed80f0af9f9a0d33dea12cbbbdcdb33650c797d71cb25637a518544a84e8b521`
 
@@ -196,7 +196,7 @@ The artifact contains four actual Gmsh/GetDP P2 solves (coarse, medium, fine, ul
 
 The four-level FEM convergence gate and aggregate FEM refinement gate are **PASSED** for the single, axis-aligned 10 mm cuboid case with P2 tetrahedra, prescribed uniform remanence 1.2 T, relative permeability 1.0, a linear recoil-line material law and the recorded finite-air-box boundary. This result is not experimental validation and does not yet generalize to rotated magnets, other material parameters, multiple magnets or Halbach arrays.
 
-The ultra-fine GetDP solve took 258.98 s and generated a 35.05 MB mesh on a hosted runner. Peak RAM was not recorded; target-laptop runtime and memory remain unmeasured. The Python CI run [#46162983193](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983193) passed 219 tests in 22.446 s on Python 3.12. The real FEM smoke workflow [#46162983207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983207) also passed.
+The ultra-fine GetDP solve took 258.98 s and generated a 35.05 MB mesh on a hosted runner. Peak RAM was not recorded; target-laptop runtime and memory remain unmeasured. The Python CI run [#46162983193](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983193) passed 219 tests in 22.446 s on Python 3.12. The real FEM smoke workflow [#46162983207](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983207) also passed.
 
 **Gate update:** the prior 79/100 hard cap is lifted because both the actual FEM and FEM convergence gates now pass. The next cap is 89/100 until the independent numerical-method and uncertainty gates pass. A weighted completion score remains unassigned until all domain checks are scored; 89 is only the current ceiling, not the measured completion percentage.
 
@@ -205,20 +205,20 @@ The earlier static-audit statements in sections 1-9 describe the state at their 
 
 ## 11. Independent volume-integral verification evidence
 
-**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944)  
+**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/[original repository owner]/MITHalbach/actions/runs/46164618944)  
 **Commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
 **Artifact:** ID `15270817847`; ZIP SHA-256 `f668f5c5885e025fafc836fda76def865c6548ac8dd780d75b615f6d391a8b41`; evidence JSON SHA-256 `a8ba53c91322aea656b45753732e55e297ee83d92a5582a9ae397d7db05c46e6`.
 
 The executed 3D volume integral of the dipole kernel was compared with the closed-form prism solution using quadrature orders 12, 20, 32 and 48. Four cases passed: generic cuboid, high-aspect-ratio cuboid, rotated cuboid and geometrically scaled micro-cuboid. The worst final relative vector error was 4.98e-13; the worst order-32-to-48 relative change was 1.37e-14. Preregistered limits were 1e-4 and 2e-5 respectively. The independent numerical-method gate is **PASSED for this declared matrix**. This is numerical-method agreement under a shared uniform-magnetization assumption, not physical validation.
 
-Python CI [#46164618761](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618761) passed 219 tests on commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`; real FEM smoke [#46164618769](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618769) also passed. The four-level FEM refinement evidence remains the inspected artifact from #46162983215; the repeated refinement workflow on the newer commit is being rerun because a documentation-only commit changed the checkout SHA.
+Python CI [#46164618761](https://github.com/[original repository owner]/MITHalbach/actions/runs/46164618761) passed 219 tests on commit `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`; real FEM smoke [#46164618769](https://github.com/[original repository owner]/MITHalbach/actions/runs/46164618769) also passed. The four-level FEM refinement evidence remains the inspected artifact from #46162983215; the repeated refinement workflow on the newer commit is being rerun because a documentation-only commit changed the checkout SHA.
 
 **Remaining hard-gate blocker:** the unified correlated uncertainty system. The current cap remains 89/100 until that gate and all other required gates are completed. No weighted completion score is assigned yet.
 
 
 ## 12. Joint correlated uncertainty software gate
 
-**End-to-end workflow:** [#46165007455](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007455)  
+**End-to-end workflow:** [#46165007455](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165007455)  
 **Assessed commit:** `d9731ef164a3fe143cc56aafc6fa25b8175546f6`  
 **Artifact:** ID `15270679847`; ZIP SHA-256 `f955c17ac6dc34296161265b3214df564ed3ffa4edb28179261242b0dffbe4dd`; JSON SHA-256 `0f6afb5cc199085e817f5e33be1d00f6b58bf9007a4c92fdfc13981949a3f0b9`.
 
@@ -226,12 +226,12 @@ The joint uncertainty engine executed with 12 ordered state variables, four sour
 
 The input covariance and source records are synthetic fixtures. The engine's software capability is verified; actual sensor calibration, probe alignment, specimen dimensions/orientation and data-derived covariance remain unmeasured. Therefore, this result does not constitute a physical uncertainty budget.
 
-The full Python CI [#46165007380](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165007380) passed 225 tests on the assessed commit. The software hard-gate ceiling is now 94/100; the clean-install, target-machine resource and learning/auditor gates remain open. The weighted score remains unassigned.
+The full Python CI [#46165007380](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165007380) passed 225 tests on the assessed commit. The software hard-gate ceiling is now 94/100; the clean-install, target-machine resource and learning/auditor gates remain open. The weighted score remains unassigned.
 
 
 ## 13. Clean-install end-to-end reproducibility gate
 
-**Workflow:** [clean-install-end-to-end #46165314772](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46165314772)  
+**Workflow:** [clean-install-end-to-end #46165314772](https://github.com/[original repository owner]/MITHalbach/actions/runs/46165314772)  
 **Commit:** `c6feeff6047da5d2b3e592ba8038b77621ec302b`  
 **Artifact:** ID `15270889239`; ZIP SHA-256 `e96aab039e0d44ad6c5c6bcf43e0f9992c862fe1af9079ab7dbdc6b9511c5394`.
 

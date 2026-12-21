@@ -15,6 +15,9 @@ This suite probes numerical/software behavior of the uniformly magnetized rectan
 | Inversion symmetry | B(r) = B(-r) for a centered inversion-symmetric prism with fixed uniform M | Checks parity and corner-sum signs |
 | Zero magnetization | B = 0 | Checks linearity and degenerate physical input |
 | Invalid geometry | Non-positive or non-finite dimensions are rejected | Prevents meaningless solver output |
+| Surface edges/corners | Finite face rectangles, including edges and corners, are rejected explicitly | Defines the unsupported surface boundary instead of relying on singular arithmetic |
+| Exterior Maxwell consistency | Central finite differences show divergence and curl approaching zero outside a prism | Adds a documented numerical consistency check, not a physical proof |
+| Assembly rigid transforms | Whole-assembly rotation and translation preserve vector and point covariance | Checks that global-frame composition agrees across multi-magnet superposition |
 
 ## Numerical boundary policy
 
@@ -25,6 +28,19 @@ The analytic and quadrature solvers reject points on the finite prism surface. T
 An absolute metre-scale tolerance would break geometric similarity for sufficiently small specimens.
 
 This tolerance is a numerical classification threshold, not a physical sensor resolution and not a measurement uncertainty.
+
+For the actual finite-prism formulation, a point is treated by the exterior
+closed-form solver only when it is outside the prism volume. Interior points
+and the finite surface, including face edges and vertices, are rejected as
+unsupported. This is distinct from a physical constitutive inside-magnet
+solution: the repository currently models exterior fixed-uniform-magnetization
+fields only and does not implement `B = mu0(H + M)` for interior observations.
+
+An executed far-field sweep for the documented 10 x 12 x 8 mm prism with
+`M = (1e5, -2e5, 6e5) A/m` measured relative prism-versus-dipole errors of
+`1.16525e-4`, `2.91288e-5`, and `7.28218e-6` at distances `0.5`, `1.0`, and
+`2.0 m`, respectively. This is an asymptotic software consistency check, not
+experimental evidence.
 
 ## Evidence interpretation
 

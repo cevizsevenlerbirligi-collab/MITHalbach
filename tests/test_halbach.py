@@ -6,6 +6,18 @@ from mithalbach.halbach import generate_ring, generate_system, cylindrical_grid,
 
 
 class HalbachGeometryTests(unittest.TestCase):
+    def test_canonical_config_preserves_official_16_magnet_geometry(self):
+        from mithalbach.canonical_geometry import canonical_geometry_snapshot
+        snapshot = canonical_geometry_snapshot()
+        self.assertEqual(snapshot["ring_count"], 2)
+        self.assertEqual(snapshot["magnet_count"], 16)
+        ids = [magnet["magnet_id"] for magnet in snapshot["magnets"]]
+        self.assertEqual(
+            ids,
+            [f"LOWER_{index:02d}" for index in range(8)]
+            + [f"UPPER_{index:02d}" for index in range(8)],
+        )
+
     def test_ring_has_expected_count_and_radial_positions(self):
         magnets = generate_ring(
             "R", 8, 0.04, 0.0, [0.01, 0.01, 0.01], 8e5,
@@ -178,6 +190,91 @@ class HalbachGeometryTests(unittest.TestCase):
         self.assertGreater(result["metrics"]["target_mean_magnitude_T"], 0)
         self.assertGreater(result["metrics"]["integrated_focus_ratio_eta"], 0)
         self.assertGreater(result["target_gradient_metrics"]["mean_frobenius_norm_T_per_m"], 0)
+        for name in ("target_spatial_field", "leakage_spatial_field"):
+            field = result[name]
+            self.assertEqual(field["dimensionality"], "3D point samples of a 3D vector field")
+            self.assertEqual(field["coordinate_frame"], "global Cartesian")
+            self.assertEqual(field["units"]["B_T"], "T")
+            self.assertEqual(field["n_points"], len(field["points_m"]))
+            self.assertEqual(len(field["Bx_T"]), field["n_points"])
+            self.assertEqual(len(field["By_T"]), field["n_points"])
+            self.assertEqual(len(field["Bz_T"]), field["n_points"])
+            self.assertEqual(len(field["magnitude_T"]), field["n_points"])
+            self.assertEqual(field["evidence_status"], "SIMULATED_MAGNETIC_FIELD")
+
+    def test_region_metric_eta_and_hrel_match_independent_scalar_formula(self):
+        target = np.array([[2.0, 0.0, 0.0], [4.0, 0.0, 0.0]])
+        leakage = np.array([[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]])
+        target_weights = np.array([0.25, 0.75])
+        leakage_weights = np.array([0.6, 0.4])
+        from mithalbach.halbach_metrics import calculate_region_metrics
+        result = calculate_region_metrics(
+            target, leakage, 2.0e-5, 8.0e-5,
+            target_weights=target_weights,
+            leakage_weights=leakage_weights,
+        )
+        target_magnitude = np.array([2.0, 4.0])
+        leakage_magnitude = np.array([1.0, 2.0])
+        target_mean = float(np.sum(target_weights / np.sum(target_weights) * target_magnitude))
+        leakage_mean = float(np.sum(leakage_weights / np.sum(leakage_weights) * leakage_magnitude))
+        target_variance = float(np.sum(
+            target_weights / np.sum(target_weights)
+            * (target_magnitude - target_mean) ** 2
+        ))
+        expected_eta = target_mean * 2.0e-5 / (leakage_mean * 8.0e-5)
+        expected_hrel = np.sqrt(target_variance) / target_mean
+        self.assertAlmostEqual(result["target_mean_magnitude_T"], target_mean)
+        self.assertAlmostEqual(result["leakage_mean_magnitude_T"], leakage_mean)
+        self.assertAlmostEqual(result["integrated_focus_ratio_eta"], expected_eta)
+        self.assertAlmostEqual(result["target_relative_magnitude_inhomogeneity_Hrel"], expected_hrel)
+
+    def test_dipole_finite_difference_gradient_converges_to_reference_formula(self):
+        from mithalbach.dipole import MU0, field
+        moment = np.array([1.2e-5, -2.0e-5, 3.1e-5])
+        point = np.array([[0.031, -0.017, 0.043]])
+        r = point[0]
+        radius = np.linalg.norm(r)
+        rhat = r / radius
+
+        def analytic_gradient():
+            c = MU0 / (4.0 * np.pi)
+            result = np.empty((3, 3))
+            for i in range(3):
+                for j in range(3):
+                    result[i, j] = c / radius**5 * (
+                        3.0 * (float(i == j)) * np.dot(r, moment)
+                        + 3.0 * r[i] * moment[j]
+                        - 15.0 * r[i] * np.dot(r, moment) * r[j] / radius**2
+                        + 3.0 * moment[i] * r[j]
+                    )
+            return result
+
+        reference = analytic_gradient()
+        errors = []
+        for step in (1e-3, 3e-4, 1e-4, 3e-5):
+            numerical = calculate_field_gradient(point, [
+                {
+                    "magnet_id": "TEST",
+                    "center_m": [0.0, 0.0, 0.0],
+                    "dimensions_m": [0.01, 0.01, 0.01],
+                    "magnetization_global_Am": [800000.0, 0.0, 0.0],
+                    "rotation_global_from_local": np.eye(3).tolist(),
+                }
+            ], step_m=step)
+            # This prism configuration is not the independent dipole reference;
+            # use the analytic dipole field directly for finite differences here.
+            gradient = np.empty((3, 3))
+            for axis in range(3):
+                plus = point.copy()
+                minus = point.copy()
+                plus[0, axis] += step
+                minus[0, axis] -= step
+                b_plus = field(plus, np.zeros(3), moment)
+                b_minus = field(minus, np.zeros(3), moment)
+                gradient[:, axis] = ((b_plus - b_minus)[0]) / (2.0 * step)
+            errors.append(float(np.linalg.norm(gradient - reference)))
+        self.assertLess(errors[-1], errors[0])
+        self.assertLess(errors[-1], 1e-8)
 
 
 if __name__ == "__main__":

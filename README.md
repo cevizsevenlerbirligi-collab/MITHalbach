@@ -90,6 +90,9 @@ Multi-magnet and Halbach geometry/optimization are available through both CLI wo
 - [Model comparison](docs/MODEL_COMPARISON.md)
 - [Reproducibility reporting](docs/REPRODUCIBILITY_REPORTING.md)
 - [Virtual laboratory architecture and dependency gates](docs/VIRTUAL_LAB_ARCHITECTURE.md)
+- [Master system audit and prioritized implementation gates](docs/MASTER_SYSTEM_AUDIT.md)
+- [Versioned spatial field API contract](docs/SPATIAL_FIELD_API_V1.md)
+- [Claim-to-evidence ledger](docs/EVIDENCE_LEDGER.md)
 - [Model-selection pre-registration template](docs/MODEL_SELECTION_PREREGISTRATION_TEMPLATE.md)
 - [Validation matrix and evidence boundaries](docs/VALIDATION_MATRIX.md)
 
@@ -165,7 +168,7 @@ An axis-aligned cuboid Gmsh/GetDP model-deck generator, external process runner,
 
 - All prism solvers assume uniform magnetization. The three-formulation cross-check and executed independent volume-integral study test numerical agreement, not independent physical validation or measured-magnet accuracy.
 - No third-party FEM cross-check or real A/B measurement validation is included yet.
-- The generic joint uncertainty engine supports full correlated covariance, seeded Monte Carlo and cross-point output covariance. Its current end-to-end evidence uses synthetic source values; actual sensor/probe/specimen uncertainty distributions and integration with the calibration/evaluation data pipeline remain open.
+- The generic joint uncertainty engine supports full correlated covariance, seeded Monte Carlo and cross-point output covariance; frozen same-specimen held-out evaluation can consume a bound joint-covariance specification. Optional fixed-geometry GLS accepts full B-field covariance, and a latent-position errors-in-variables fit accepts full joint XYZ/B covariance for dipole and prism models. These workflows are tested with synthetic source values; real covariance, geometry uncertainty, transfer uncertainty and experimental validation remain open.
 - The optimizer is a local coordinate search, not a global-optimum solver.
 - Tolerance distributions are assumed until independently measured manufacturing/assembly distributions are available.
 - Mutual demagnetization, nonlinear material response, temperature dependence, chamfers and sensor averaging are not automatically modeled.

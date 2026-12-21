@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "public",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/health.py": {
+      "maxDuration": 1
+    },
+    "api/v1/preview.py": {
+      "maxDuration": 10,
+      "includeFiles": "{config/halbach.example.json,config/regions.example.json,src/mithalbach/**}"
+    },
+    "api/v1/field.py": {
+      "maxDuration": 15,
+      "includeFiles": "{config/regions.example.json,src/mithalbach/**}"
+    },
+    "api/v1/halbach.py": {
+      "maxDuration": 15,
+      "includeFiles": "{config/regions.example.json,src/mithalbach/**}"
+    }
+  }
+}

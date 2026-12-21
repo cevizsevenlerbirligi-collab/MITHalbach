@@ -7,6 +7,8 @@ from .prism import field as surface_quadrature_field
 from .prism_analytic import field as analytic_field
 from .prism_volume import field as volume_integral_field
 
+MAX_INTERACTION_MAGNETS = 64
+
 
 def _rotation(value):
     if value is None:
@@ -35,13 +37,27 @@ def _normalize_magnet(item):
         raise ValueError(f"Invalid dimensions_m for magnet {magnet_id}")
     if magnetization.shape != (3,) or not np.all(np.isfinite(magnetization)):
         raise ValueError(f"Invalid magnetization_global_Am for magnet {magnet_id}")
-    return {
+    normalized = {
         "magnet_id": magnet_id,
         "center_m": center,
         "dimensions_m": dimensions,
         "magnetization_global_Am": magnetization,
         "rotation_global_from_local": _rotation(item.get("rotation_global_from_local")),
     }
+    # Preserve ring-level provenance and magnet-specific angle metadata for
+    # inspections and downstream optimization. These fields are not used by
+    # the geometric overlap field and are therefore optional.
+    optional_fields = (
+        "ring_id",
+        "azimuth_rad",
+        "magnetization_angle_from_radial_rad",
+        "rotor_phase_rad",
+        "magnetization_pattern_phase_rad",
+    )
+    for field_name in optional_fields:
+        if field_name in item:
+            normalized[field_name] = item[field_name]
+    return normalized
 
 
 def _obb_overlap(a, b):
@@ -222,3 +238,132 @@ def field_angle_gradients(points_global_m, magnets, solver="analytic", order=16)
 def field(points_global_m, magnets, solver="analytic", order=16):
     """Return total field [T] from a non-overlapping rectangular-prism system."""
     return field_contributions(points_global_m, magnets, solver, order)["total_B_T"]
+
+
+def interaction_analysis(magnets, solver="analytic", order=16):
+    """Report fixed-magnetization pair fields at each magnet's center.
+
+    The calculation uses uniform prescribed magnetization and linear vector
+    superposition. It does not model torque, interaction energy, magnetic
+    permeability, or magnetization response.
+    """
+    if (not isinstance(magnets, (list, tuple))
+            or not 1 <= len(magnets) <= MAX_INTERACTION_MAGNETS):
+        raise ValueError(
+            f"magnets must contain between 1 and {MAX_INTERACTION_MAGNETS} items"
+        )
+    normalized = validate_system(magnets)
+    if solver != "analytic":
+        raise ValueError("interaction analysis currently supports only analytic")
+    if isinstance(order, bool) or not isinstance(order, int) or order < 4:
+        raise ValueError("order must be an integer >= 4")
+
+    individual = []
+    pairwise = []
+    for affected in normalized:
+        affected_id = affected["magnet_id"]
+        affected_center = np.asarray(affected["center_m"], dtype=float)
+        affected_magnetization = np.asarray(
+            affected["magnetization_global_Am"], dtype=float
+        )
+        magnetization_norm = float(np.linalg.norm(affected_magnetization))
+        external_sources = []
+        source_records = []
+        for source in normalized:
+            source_id = source["magnet_id"]
+            if source_id == affected_id:
+                continue
+            source_field = None
+            status = "COMPUTED"
+            try:
+                source_field = field(
+                    affected_center[None, :],
+                    [source],
+                    solver="analytic",
+                )[0]
+                external_sources.append(source_field)
+            except ValueError:
+                status = "UNSUPPORTED_AT_TARGET_CENTER"
+                source_field = None
+            record = {
+                "source_magnet_id": source_id,
+                "affected_magnet_id": affected_id,
+                "evaluation_location_m": affected_center.tolist(),
+                "status": status,
+                "field_T": (
+                    source_field.tolist() if source_field is not None else None
+                ),
+                "magnitude_T": (
+                    float(np.linalg.norm(source_field))
+                    if source_field is not None
+                    else None
+                ),
+            }
+            source_records.append(record)
+            pairwise.append(record)
+
+        unsupported_count = sum(
+            record["status"] != "COMPUTED" for record in source_records
+        )
+        if unsupported_count:
+            external_field = None
+            external_status = "PARTIAL_UNSUPPORTED"
+            parallel_field = None
+            transverse_field = None
+        else:
+            external_field = (
+                np.sum(external_sources, axis=0)
+                if external_sources
+                else np.zeros(3, dtype=float)
+            )
+            external_status = "COMPUTED"
+            if magnetization_norm > 0:
+                direction = affected_magnetization / magnetization_norm
+                parallel_field = float(np.dot(external_field, direction)) * direction
+                transverse_field = external_field - parallel_field
+            else:
+                external_status = "ZERO_MAGNETIZATION"
+                parallel_field = None
+                transverse_field = None
+
+        individual.append({
+            "magnet_id": affected_id,
+            "ring_id": affected.get("ring_id"),
+            "center_m": affected_center.tolist(),
+            "magnetization_global_Am": affected_magnetization.tolist(),
+            "status": external_status,
+            "external_field_at_center_T": (
+                external_field.tolist() if external_field is not None else None
+            ),
+            "external_magnitude_T": (
+                float(np.linalg.norm(external_field))
+                if external_field is not None else None
+            ),
+            "parallel_external_field_T": (
+                parallel_field.tolist() if parallel_field is not None else None
+            ),
+            "transverse_external_field_T": (
+                transverse_field.tolist() if transverse_field is not None else None
+            ),
+            "unsupported_source_count": unsupported_count,
+            "pair_count": len(source_records),
+        })
+
+    return {
+        "evidence_status": "FIXED_MAGNETIZATION_INTERACTION_SIMULATION",
+        "physical_assumption": (
+            "Uniform prescribed magnetization and linear vector superposition; "
+            "mutual demagnetization, torque, interaction energy and magnetization "
+            "response are not modeled"
+        ),
+        "coordinate_frame": "global_cartesian",
+        "units": {"position": "m", "field": "T"},
+        "solver": "analytic",
+        "n_magnets": len(normalized),
+        "n_pair_records": len(pairwise),
+        "individual_magnet_records": individual,
+        "pairwise_records": pairwise,
+        "torque_supported": False,
+        "interaction_energy_supported": False,
+        "magnetization_response_supported": False,
+    }

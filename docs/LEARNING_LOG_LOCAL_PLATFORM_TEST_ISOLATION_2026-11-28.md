@@ -23,8 +23,8 @@ The first strict-JSON and result-retention hardening run failed the same job-com
 
 ## Regression evidence
 
-- [Local security audit #46176988151](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46176988151): Linux 249-test suite and Windows 19-test focused suite passed after fixture isolation correction.
-- [Latest security audit #46177408930](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46177408930): Linux 253-test suite and Windows 19-test focused suite passed.
+- [Local security audit #46176988151](https://github.com/[original repository owner]/MITHalbach/actions/runs/46176988151): Linux 249-test suite and Windows 19-test focused suite passed after fixture isolation correction.
+- [Latest security audit #46177408930](https://github.com/[original repository owner]/MITHalbach/actions/runs/46177408930): Linux 253-test suite and Windows 19-test focused suite passed.
 
 ## Lesson and limits
 

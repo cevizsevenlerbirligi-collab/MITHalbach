@@ -3,7 +3,7 @@
 **Date:** 2026-12-15  
 **Engine branch:** `virtual-lab-development`  
 **Engine head at report creation:** `14dbd4153422069bfe56477e66dd6d61bee084dc`  
-**Research governance repository:** `salihdursun127-fesdpr/MITHalbach-Research-Roadmap` (`main`)  
+**Research governance repository:** `[original repository owner]/MITHalbach-Research-Roadmap` (`main`)  
 **Scope:** repository review and source-code inspection. No local numerical run or new CI run was performed as part of this report.
 
 ## 1. Repository roles discovered

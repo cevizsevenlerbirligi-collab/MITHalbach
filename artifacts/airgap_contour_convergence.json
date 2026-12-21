@@ -1,0 +1,152 @@
+{
+  "schema_version": 2,
+  "study": "2D Maxwell-stress air-gap contour and mesh convergence",
+  "evidence_status": "NUMERICAL_STUDY_OUTPUT_NOT_YET_REVIEWED",
+  "model_scope": "2D linear isotropic fixed-permeability magnetostatic synthetic geometry; no 3D end effects, nonlinear B-H, recoil coupling, eddy currents, motion, or experimental validation",
+  "geometry_alignment_verified": true,
+  "source_hashes": {
+    "runner_sha256": "126f4548e8d9e9c4b270cd8824604a2970dbfa16b9f9c82ad067d5f61726ef41",
+    "solver_sha256": "d6242b77b05246a8ad9162a155e5fa8532c8245210c85ad995cc9f85dd53f274"
+  },
+  "input_sha256": "83af810f5dc75d2b130512e9399c8a6a508ebe15d736ca0ea844445fb8ce265c",
+  "input": {
+    "r_max_m": 0.08,
+    "axial_length_m": 0.02,
+    "contour_radii_m": [
+      0.025,
+      0.03,
+      0.035
+    ],
+    "comparison_air_annulus_m": [
+      0.0225,
+      0.04
+    ],
+    "meshes": [
+      [
+        64,
+        128
+      ],
+      [
+        128,
+        256
+      ],
+      [
+        256,
+        512
+      ]
+    ],
+    "sectors": [
+      {
+        "sector_id": "inner_rotor_sector",
+        "r_inner_m": 0.0125,
+        "r_outer_m": 0.0225,
+        "theta_center_rad": 0.0,
+        "angular_width_rad": 1.5707963267948966,
+        "mu_r": 1.05,
+        "remanence_t": 0.8,
+        "magnetization_angle_rad": 0.17
+      },
+      {
+        "sector_id": "outer_stator_sector",
+        "r_inner_m": 0.04,
+        "r_outer_m": 0.05,
+        "theta_center_rad": 1.5707963267948966,
+        "angular_width_rad": 1.5707963267948966,
+        "mu_r": 1.05,
+        "remanence_t": 0.8,
+        "magnetization_angle_rad": 1.13
+      }
+    ],
+    "solver_relative_tolerance": 1e-09,
+    "geometry_cell_face_alignment_required": true
+  },
+  "results": [
+    {
+      "radial_cells": 64,
+      "angular_cells": 128,
+      "dr_m": 0.00125,
+      "dtheta_rad": 0.04908738521234052,
+      "pcg_iterations": 485,
+      "pcg_relative_residual": 8.922833625102229e-10,
+      "converged": true,
+      "torque_by_contour": {
+        "0.025": {
+          "torque_Nm": 0.022298050862955446,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0025000000000000022,
+          "relative_change_from_previous_mesh": null
+        },
+        "0.03": {
+          "torque_Nm": 0.022303223255623797,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0075,
+          "relative_change_from_previous_mesh": null
+        },
+        "0.035": {
+          "torque_Nm": 0.022306334165010006,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0049999999999999975,
+          "relative_change_from_previous_mesh": null
+        }
+      },
+      "absolute_contour_spread_Nm": 8.283302054559738e-06,
+      "relative_contour_spread": 0.0003713430451316841,
+      "mean_contour_torque_Nm": 0.022302536094529746
+    },
+    {
+      "radial_cells": 128,
+      "angular_cells": 256,
+      "dr_m": 0.000625,
+      "dtheta_rad": 0.02454369260617026,
+      "pcg_iterations": 1037,
+      "pcg_relative_residual": 9.933288740116854e-10,
+      "converged": true,
+      "torque_by_contour": {
+        "0.025": {
+          "torque_Nm": 0.022278462656671966,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0025000000000000022,
+          "relative_change_from_previous_mesh": 0.0008784716836404482
+        },
+        "0.03": {
+          "torque_Nm": 0.022279754017462412,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0075,
+          "relative_change_from_previous_mesh": 0.0010522801073368094
+        },
+        "0.035": {
+          "torque_Nm": 0.022280532162849188,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0049999999999999975,
+          "relative_change_from_previous_mesh": 0.0011567118994071136
+        }
+      },
+      "absolute_contour_spread_Nm": 2.0695061772220413e-06,
+      "relative_contour_spread": 9.288405510676084e-05,
+      "mean_contour_torque_Nm": 0.02227958294566119
+    },
+    {
+      "radial_cells": 256,
+      "angular_cells": 512,
+      "dr_m": 0.0003125,
+      "dtheta_rad": 0.01227184630308513,
+      "pcg_iterations": 2135,
+      "pcg_relative_residual": 9.85286130257873e-10,
+      "converged": true,
+      "torque_by_contour": {
+        "0.025": {
+          "torque_Nm": 0.02227700888902688,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0025000000000000022,
+          "relative_change_from_previous_mesh": 6.525439692534144e-05
+        },
+        "0.03": {
+          "torque_Nm": 0.0222773294081213,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0075,
+          "relative_change_from_previous_mesh": 0.0001088256782015098
+        },
+        "0.035": {
+          "torque_Nm": 0.02227752264152354,
+          "minimum_radial_clearance_to_sector_boundary_m": 0.0049999999999999975,
+          "relative_change_from_previous_mesh": 0.00013507403250743219
+        }
+      },
+      "absolute_contour_spread_Nm": 5.13752496659331e-07,
+      "relative_contour_spread": 2.3061473437882944e-05,
+      "mean_contour_torque_Nm": 0.022277286979557238
+    }
+  ]
+}

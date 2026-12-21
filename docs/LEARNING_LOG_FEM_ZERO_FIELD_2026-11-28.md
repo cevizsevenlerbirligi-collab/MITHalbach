@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-28  
 **Affected subsystem:** Gmsh geometry generation / GetDP scalar-potential FEM  
-**First real-solver run:** [run #46160726209](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46160726209)  
+**First real-solver run:** [run #46160726209](https://github.com/[original repository owner]/MITHalbach/actions/runs/46160726209)  
 **Initial commit:** `cf7e920753574d5d73fe2f35a7817ea52337d619`  
 **Failure classification:** TWO CONFIRMED GMSH REGION-SELECTION DEFECTS; FINAL REPAIR AWAITS RERUN
 
@@ -59,7 +59,7 @@ The source function itself is present. The next repair is to select only the six
 
 ## 5. Verification status after the two diagnoses
 
-Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161027456) verifies Defect A's repair but exposes Defect B. Its diagnostic artifact [#46161175889](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161175889) contains:
+Rerun [#46161027456](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161027456) verifies Defect A's repair but exposes Defect B. Its diagnostic artifact [#46161175889](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161175889) contains:
 - non-zero `hc.pos` in the magnet, matching the requested -954929.6586 A/m x-component;
 - `b.pos` equal to 1.2 T inside the magnet;
 - approximately zero `phi.pos` and zero B in the air region;
@@ -67,7 +67,7 @@ Rerun [#46161027456](https://github.com/salihdursun127-fesdpr/MITHalbach/actions
 
 Defect B was repaired by selecting the six external air-box faces with bounding-box queries using the larger OCC-safe tolerance. The smoke validator requires exactly six positive group-3 surface entities and rejects signed negative group-3 records.
 
-**Successful real-solver smoke:** [run #46161387207](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46161387207), on branch commit `ad3f36c615bac0d4d4ad58bd0eb6e2d7747d7d8a`.
+**Successful real-solver smoke:** [run #46161387207](https://github.com/[original repository owner]/MITHalbach/actions/runs/46161387207), on branch commit `ad3f36c615bac0d4d4ad58bd0eb6e2d7747d7d8a`.
 - Gmsh 4.14.0 and GetDP 3.5.0 completed successfully.
 - Physical-group validation passed with magnet volume tag 1, air volume tag 2 and exactly six exterior surfaces tag 3.
 - Three exact-point B vectors were parsed and were finite/non-zero: `[0.0129495660, 0.0029629397, 0.0089556572] T`, `[0.0259039098, 0.0118409083, 0.0030624320] T`, `[-0.0018378242, 0.0087160295, 0.0023164819] T`.

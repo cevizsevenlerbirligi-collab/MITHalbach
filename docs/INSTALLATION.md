@@ -13,7 +13,7 @@ The core package has no paid API, cloud service or proprietary solver dependency
 Clone the repository or download the source from the development branch:
 
 ```bash
-git clone https://github.com/salihdursun127-fesdpr/MITHalbach.git
+git clone https://github.com/[original repository owner]/MITHalbach.git
 cd MITHalbach
 git checkout virtual-lab-development
 ```

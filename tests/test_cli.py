@@ -10,7 +10,22 @@ from mithalbach.cli import build_parser, _spatial_edges, main
 
 class CliParserTests(unittest.TestCase):
 
+    def test_fit_accepts_full_measurement_covariance_specification(self):
+        args = build_parser().parse_args([
+            "fit", "--data", "measurements.csv", "--magnet-config", "magnets.json",
+            "--magnet-id", "A", "--eiv-covariance", "joint-covariance.json",
+            "--out", "fit.json",
+        ])
+        self.assertEqual(args.command, "fit")
+        self.assertEqual(args.eiv_covariance, "joint-covariance.json")
 
+    def test_fit_rejects_both_covariance_modes(self):
+        with self.assertRaises(SystemExit):
+            build_parser().parse_args([
+                "fit", "--data", "measurements.csv", "--magnet-config", "magnets.json",
+                "--magnet-id", "A", "--measurement-covariance", "field-covariance.json",
+                "--eiv-covariance", "joint-covariance.json", "--out", "fit.json",
+            ])
 
 
     def test_fem_validate_cli_writes_benchmark_result(self):
@@ -142,11 +157,12 @@ class CliParserTests(unittest.TestCase):
             "evaluate", "--data", "d.csv", "--params", "p.json",
             "--magnet-id", "A", "--split", "validation", "--out", "o.json",
             "--uncertainty-method", "monte_carlo", "--uncertainty-samples", "250",
-            "--uncertainty-seed", "9",
+            "--uncertainty-seed", "9", "--joint-uncertainty", "joint.json",
         ])
         self.assertEqual(args.uncertainty_method, "monte_carlo")
         self.assertEqual(args.uncertainty_samples, 250)
         self.assertEqual(args.uncertainty_seed, 9)
+        self.assertEqual(args.joint_uncertainty, "joint.json")
 
 
     def test_transfer_accepts_monte_carlo_uncertainty_options(self):

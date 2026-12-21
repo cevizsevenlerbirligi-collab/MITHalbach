@@ -22,6 +22,18 @@ from mithalbach.prism_demagnetization import solve_prism_recoil_cells
 from mithalbach.newell_demagnetization import build_newell_prism_mesh_tensor
 
 
+REFERENCE_FIELD_ABSOLUTE_FLOOR_A_PER_M = 1e-9
+
+
+def _relative_field_rms(difference_rms: float, reference_rms: float) -> float | None:
+    """Return a relative RMS only above the declared absolute field floor."""
+    if not np.isfinite(difference_rms) or not np.isfinite(reference_rms):
+        return None
+    if reference_rms <= REFERENCE_FIELD_ABSOLUTE_FLOOR_A_PER_M:
+        return None
+    return difference_rms / reference_rms
+
+
 def _material() -> PermanentMagnetMaterial:
     return PermanentMagnetMaterial(
         grade="N50 candidate",
@@ -316,9 +328,6 @@ def compare_case(
     average_max_iterations = 500
     average_converged = False
     for average_iteration in range(1, average_max_iterations + 1):
-        averaged_tiles.M = (
-            average_magnetization[:, None] * easy_axis[None, :]
-        ).tolist()
         h_average_iter = np.einsum(
             "spab,sb->pa",
             magtense_volume_demag_tensor,
@@ -353,9 +362,6 @@ def compare_case(
             "MagTense volume-averaged constitutive iteration did not converge; "
             f"last relative residual={average_iteration_history[-1]:.6g}"
         )
-    averaged_tiles.M = (
-        average_magnetization[:, None] * easy_axis[None, :]
-    ).tolist()
     h_magtense_volume_average = np.einsum(
         "spab,sb->pa",
         magtense_volume_demag_tensor,
@@ -447,9 +453,7 @@ def compare_case(
 
     reference_rms = float(np.sqrt(np.mean(np.sum(h_magtense**2, axis=1))))
     difference_rms = float(np.sqrt(np.mean(np.sum(delta**2, axis=1))))
-    relative_rms = (
-        difference_rms / reference_rms if reference_rms > 0.0 else None
-    )
+    relative_rms = _relative_field_rms(difference_rms, reference_rms)
     parallel_mithalbach = h_mithalbach_point @ easy_axis
     parallel_magtense = h_magtense @ easy_axis
     try:
@@ -639,7 +643,7 @@ def compare_case(
             ]["demagnetizing_energy_J"],
             "energy_interpretation": result[
                 "linear_system_diagnostic"
-            ]["energy_interpretation"],
+            ].get("energy_interpretation", "NOT_AVAILABLE_IN_SOLVER_RESULT"),
         },
         "material_fixture": {
             "grade": "N50 candidate",
@@ -717,8 +721,10 @@ def compare_case(
             "rms_point_vs_volume_average_difference_A_per_m": point_vs_volume_average_rms,
             "rms_volume_averaged_reference_field_A_per_m": volume_average_reference_rms,
             "relative_rms_difference_to_volume_average": (
-                point_vs_volume_average_rms / volume_average_reference_rms
-                if volume_average_reference_rms > 0.0 else None
+                _relative_field_rms(
+                    point_vs_volume_average_rms,
+                    volume_average_reference_rms,
+                )
             ),
             "interpretation": (
                 "DISCRETIZATION_SENSITIVITY: point-centred and receiver-volume-averaged "
@@ -759,8 +765,10 @@ def compare_case(
             "rms_vector_difference_A_per_m": external_difference_rms,
             "rms_reference_field_A_per_m": external_reference_rms,
             "relative_rms_vector_difference": (
-                external_difference_rms / external_reference_rms
-                if external_reference_rms > 0.0 else None
+                _relative_field_rms(
+                    external_difference_rms,
+                    external_reference_rms,
+                )
             ),
             "max_abs_component_difference_A_per_m": float(
                 np.max(np.abs(external_delta))
@@ -792,6 +800,7 @@ def compare_case(
             ))),
         },
         "analytic_self_demagnetization_check": analytic_self_reference,
+        "source_decomposition": source_decomposition,
         "iteration": {
             "iterations": result["iterations"],
             "max_constitutive_residual_A_per_m": result[

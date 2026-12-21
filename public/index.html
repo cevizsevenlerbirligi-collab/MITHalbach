@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore finite permanent-magnet fields with the MITHalbach scientific model.">
+    <meta name="theme-color" content="#080d14">
+    <title>MITHalbach | Magnetic Field Laboratory</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to laboratory</a>
+    <header class="site-header">
+      <a class="wordmark" href="#home" aria-label="MITHalbach home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>MITHALBACH</span>
+      </a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="#home">Overview</a>
+        <a href="#field-lab">Field lab</a>
+        <a href="#halbach-lab">Halbach workspace</a>
+        <a href="#methods">Methods &amp; evidence</a>
+      </nav>
+      <p class="service-state" id="service-state" role="status">Checking calculation service</p>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">Explore fields from finite magnets.</h1>
+          <p class="hero-lede">
+            Configure real magnet geometry, run the MITHalbach field model, and inspect
+            every component with its units and limits in view.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#field-lab">Open the field lab</a>
+            <a class="text-link" href="#methods">Read the model notes</a>
+          </div>
+          <p class="hero-footnote">
+            Calculations are model outputs. No physical measurements or complete machine
+            validation are claimed.
+          </p>
+        </div>
+        <figure class="geometry-figure">
+          <svg viewBox="0 0 540 330" role="img" aria-labelledby="geometry-title geometry-desc">
+            <title id="geometry-title">Rectangular magnet geometry schematic</title>
+            <desc id="geometry-desc">A finite magnet prism with a magnetization direction and global coordinate axes. This is a geometry diagram, not a calculated field plot.</desc>
+            <g class="diagram-grid">
+              <path d="M56 270H486M56 218H486M56 166H486M56 114H486M56 62H486"></path>
+              <path d="M110 32V286M196 32V286M282 32V286M368 32V286M454 32V286"></path>
+            </g>
+            <g class="diagram-axes">
+              <path d="M285 218V60M285 218H478M285 218L208 272"></path>
+              <path d="M285 60l-6 12m6-12 6 12M478 218l-12-6m12 6-12 6M208 272l3-12m-3 12 12-4"></path>
+              <text x="297" y="65">z</text>
+              <text x="483" y="223">x</text>
+              <text x="194" y="286">y</text>
+            </g>
+            <g class="magnet-prism">
+              <path d="M174 127l112-45 104 39-112 47z"></path>
+              <path d="M174 127v92l104 43v-94z"></path>
+              <path d="M278 168v94l112-47v-94z"></path>
+              <path d="M174 219l104 43 112-47"></path>
+            </g>
+            <g class="magnet-vector">
+              <path d="M281 191l73-29"></path>
+              <path d="M354 162l-14 1 7 11z"></path>
+              <text x="315" y="148">M</text>
+            </g>
+            <text class="diagram-caption" x="30" y="312">FINITE PRISM · PRESCRIBED MAGNETIZATION</text>
+          </svg>
+          <figcaption>Geometry schematic only — field values appear after a calculation.</figcaption>
+        </figure>
+      </section>
+
+      <div class="scope-strip" aria-label="Calculation scope">
+        <p><span>FIELD SOLVER</span><strong>Analytic finite prism</strong></p>
+        <p><span>FIELD DOMAIN</span><strong>Exterior points only</strong></p>
+        <p><span>CALCULATION</span><strong>Runs when requested</strong></p>
+        <p><span>EXPERIMENTS</span><strong>Not performed</strong></p>
+      </div>
+
+      <section class="lab-section" id="field-lab" aria-labelledby="field-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="field-title">Build a field map</h2>
+          </div>
+          <p>Each request evaluates a bounded XY plane using the finite-prism engine. Geometry and magnetization angles are editable per magnet.</p>
+        </div>
+        <div class="workbench-grid">
+          <form id="field-form" class="control-panel">
+            <div class="panel-heading">
+              <h3>Magnet arrangement</h3>
+              <span class="small-note">1–12 prisms</span>
+            </div>
+            <div id="magnet-list" class="magnet-list"></div>
+            <button type="button" class="button button-secondary add-button" id="add-magnet">Add a magnet</button>
+            <p class="field-hint">Set each prism's centre and size to define its surface clearance or air gap. Overlapping prisms are rejected. Results stay in this page and are not saved by the service.</p>
+
+            <fieldset class="settings-group">
+              <legend>Sampling plane</legend>
+              <div class="input-grid">
+                <label class="field-control">
+                  <span>Plane height <abbr title="millimetres">mm</abbr></span>
+                  <input name="plane-z" type="number" value="25" min="-500" max="500" step="1" required>
+                </label>
+                <label class="field-control">
+                  <span>Square span <abbr title="millimetres">mm</abbr></span>
+                  <input name="span" type="number" value="80" min="1" max="500" step="1" required>
+                </label>
+                <label class="field-control">
+                  <span>Samples per axis</span>
+                  <select name="samples">
+                    <option value="11">11 × 11</option>
+                    <option value="17" selected>17 × 17</option>
+                    <option value="25">25 × 25</option>
+                  </select>
+                </label>
+              </div>
+              <p class="field-hint">The plane must stay outside every magnet. The service rejects samples on a prism surface or inside its volume.</p>
+            </fieldset>
+            <button class="button button-primary submit-button" type="submit" id="field-submit">Calculate field</button>
+            <p class="form-status" id="field-status" role="status" aria-live="polite">No field calculation has been run.</p>
+          </form>
+
+          <section class="result-panel" aria-labelledby="field-result-title">
+            <div class="panel-heading result-heading">
+              <div>
+                <h3 id="field-result-title">XY field distribution</h3>
+              </div>
+              <button type="button" class="button button-secondary" id="field-download" disabled>Download JSON</button>
+            </div>
+            <div class="empty-state" id="field-empty">
+              <div class="empty-glyph" aria-hidden="true"><span></span><span></span><span></span></div>
+              <h4>Ready for a calculation</h4>
+              <p>Choose magnet geometry and run the model to populate this view. No demonstration values are preloaded.</p>
+            </div>
+            <div id="field-output" hidden>
+              <div class="map-frame">
+                <canvas id="field-map" width="720" height="460" aria-label="Calculated magnetic flux density magnitude map"></canvas>
+              </div>
+              <div class="map-legend">
+                <span>|B| scale</span>
+                <span id="map-min">—</span>
+                <div class="legend-ramp" aria-hidden="true"></div>
+                <span id="map-max">—</span>
+                <span>mT</span>
+              </div>
+              <p class="map-caption" id="map-caption"></p>
+              <div class="result-summary" id="field-summary"></div>
+              <div class="table-wrap">
+                <table>
+                  <caption>Field components at the nearest sample to the origin</caption>
+                  <thead><tr><th scope="col">Bx (mT)</th><th scope="col">By (mT)</th><th scope="col">Bz (mT)</th><th scope="col">|B| (mT)</th></tr></thead>
+                  <tbody id="field-components"></tbody>
+                </table>
+              </div>
+              <details class="result-details">
+                <summary>Inputs and reproducibility</summary>
+                <div id="field-metadata"></div>
+                <pre id="field-json" class="raw-result"></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="lab-section halbach-section" id="halbach-lab" aria-labelledby="halbach-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="halbach-title">Explore a Halbach ring</h2>
+          </div>
+          <p>Set each magnet's local angle, compare it with a deterministic coordinate-search candidate, then load either arrangement into the field workspace.</p>
+        </div>
+        <div class="workbench-grid">
+          <form id="halbach-form" class="control-panel">
+            <div class="panel-heading">
+              <h3>Ring geometry</h3>
+              <span class="small-note">3–6 magnets</span>
+            </div>
+            <div class="input-grid">
+              <label class="field-control">
+                <span>Magnet count</span>
+                <select name="count" id="ring-count">
+                  <option value="3">3</option><option value="4">4</option>
+                  <option value="5">5</option><option value="6" selected>6</option>
+                </select>
+              </label>
+              <label class="field-control">
+                <span>Ring radius <abbr title="millimetres">mm</abbr></span>
+                <input name="radius" type="number" value="40" min="40" max="50" step="1" required>
+              </label>
+              <label class="field-control">
+                <span>Centre height <abbr title="millimetres">mm</abbr></span>
+                <input name="z-center" type="number" value="0" min="-30" max="30" step="1" required>
+              </label>
+              <label class="field-control">
+                <span>Magnetization <abbr title="kiloampere per metre">kA/m</abbr></span>
+                <input name="magnetization" type="number" value="800" min="0.001" max="2000" step="1" required>
+              </label>
+              <label class="field-control">
+                <span>Radial size <abbr title="millimetres">mm</abbr></span>
+                <input name="dimension-r" type="number" value="10" min="3" max="15" step="0.5" required>
+              </label>
+              <label class="field-control">
+                <span>Tangential size <abbr title="millimetres">mm</abbr></span>
+                <input name="dimension-t" type="number" value="10" min="3" max="15" step="0.5" required>
+              </label>
+              <label class="field-control">
+                <span>Axial size <abbr title="millimetres">mm</abbr></span>
+                <input name="dimension-z" type="number" value="10" min="3" max="15" step="0.5" required>
+              </label>
+              <label class="field-control">
+                <span>Rotor phase <abbr title="degrees">°</abbr></span>
+                <input name="rotor-phase" type="number" value="0" min="-360" max="360" step="1" required>
+              </label>
+            </div>
+            <fieldset class="settings-group angle-settings">
+              <legend>Magnetization angles</legend>
+              <p class="field-hint">Local angle from each magnet's radial direction. Positive rotation points toward its tangential direction.</p>
+              <div id="angle-list" class="angle-list"></div>
+            </fieldset>
+            <fieldset class="settings-group">
+              <legend>Objective weights</legend>
+              <div class="input-grid weight-grid">
+                <label class="field-control"><span>Focus ratio</span><input name="weight-focus" type="number" value="1" min="0" max="10" step="0.1" required></label>
+                <label class="field-control"><span>Homogeneity</span><input name="weight-homogeneity" type="number" value="0.2" min="0" max="10" step="0.1" required></label>
+                <label class="field-control"><span>Direction</span><input name="weight-direction" type="number" value="0.1" min="0" max="10" step="0.1" required></label>
+              </div>
+              <p class="field-hint">One bounded coordinate-search pass; no global-optimum guarantee. The search uses fixed 2 × 8 × 2 quadrature.</p>
+            </fieldset>
+            <button class="button button-primary submit-button" type="submit" id="halbach-submit">Compare and search angles</button>
+            <p class="form-status" id="halbach-status" role="status" aria-live="polite">No Halbach calculation has been run.</p>
+          </form>
+
+          <section class="result-panel" aria-labelledby="halbach-result-title">
+            <div class="panel-heading result-heading">
+              <div>
+                <h3 id="halbach-result-title">Region metrics</h3>
+              </div>
+              <button type="button" class="button button-secondary" id="halbach-download" disabled>Download JSON</button>
+            </div>
+            <div class="empty-state" id="halbach-empty">
+              <div class="empty-glyph angle-glyph" aria-hidden="true"><span></span><span></span><span></span></div>
+              <h4>Configure the ring</h4>
+              <p>The local search is bounded and deterministic. It optimizes the real finite-prism objective used by the scientific engine.</p>
+            </div>
+            <div id="halbach-output" hidden>
+              <div class="comparison-table table-wrap">
+                <table>
+                  <caption>Shared target and leakage regions; metrics at the declared quadrature resolution</caption>
+                  <thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Candidate</th><th scope="col">Change</th></tr></thead>
+                  <tbody id="halbach-comparison"></tbody>
+                </table>
+              </div>
+              <div class="angle-result">
+                <div>
+                  <h4>Candidate local angles</h4>
+                  <p id="optimized-angles"></p>
+                </div>
+                <div class="load-actions">
+                  <button type="button" class="button button-secondary" id="load-baseline" disabled>Load baseline into field lab</button>
+                  <button type="button" class="button button-secondary" id="load-candidate" disabled>Load candidate into field lab</button>
+                </div>
+              </div>
+              <p class="result-caveat" id="halbach-caveat"></p>
+              <details class="result-details">
+                <summary>Inputs, search trace, and reproducibility</summary>
+                <div id="halbach-metadata"></div>
+                <pre id="halbach-json" class="raw-result"></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="methods-section" id="methods" aria-labelledby="methods-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="methods-title">What the model can — and cannot — say</h2>
+          </div>
+          <p>Every result is tied to a specific calculation, model version, input hash, solver, and stated evidence boundary.</p>
+        </div>
+        <div class="methods-grid">
+          <article class="equation-panel">
+            <h3>Field model</h3>
+            <p class="equation" aria-label="Total magnetic flux density equals the vector sum of finite-prism contributions">B(r) = Σ B<sub>j</sub>(r)</p>
+            <p>Each term is the analytic exterior field of a uniformly magnetized rectangular prism. The field workspace superposes the individual vectors in the global Cartesian frame.</p>
+            <p class="equation" aria-label="In-plane magnetization vector equals its magnitude multiplied by cosine and sine of the angle">M = M [cos θ, sin θ, 0]</p>
+            <p>The field sampler rejects points inside or on a prism. It does not model mutual demagnetization response, nonlinear material behavior, temperature, or manufacturing tolerances.</p>
+          </article>
+          <div class="evidence-panel">
+            <h3>Evidence and implementation status</h3>
+            <dl class="evidence-list">
+              <div><dt>Finite-prism exterior field</dt><dd><span class="status-chip">IMPLEMENTED</span><span class="status-chip">TESTED</span><span class="status-chip">NUMERICALLY VERIFIED</span></dd></div>
+              <div><dt>Variable-angle Halbach evaluation</dt><dd><span class="status-chip">IMPLEMENTED</span><span class="status-chip">TESTED</span><span class="evidence-note">Local search only</span></dd></div>
+              <div><dt>Wind, PMSG, MPPT, thermal equations</dt><dd><span class="evidence-note">Formula modules only; not integrated subsystems</span></dd></div>
+              <div><dt>Wind-to-load machine simulation</dt><dd><span class="status-chip status-muted">NOT IMPLEMENTED</span></dd></div>
+              <div><dt>Physical measurements</dt><dd><span class="status-chip status-muted">NOT PERFORMED</span></dd></div>
+            </dl>
+            <p class="evidence-footnote">Numerical checks and software tests are not physical experiments. No complete machine, gear torque, or energy-system validation is claimed.</p>
+          </div>
+        </div>
+        <details class="assumptions-panel">
+          <summary>Calculation limits and security boundaries</summary>
+          <ul>
+            <li>Field requests support up to 12 non-overlapping prisms and at most 25 × 25 exterior sample points.</li>
+            <li>The public Halbach calculation supports one ring of 3–6 magnets and one coordinate-search pass.</li>
+            <li>Requests are schema-validated, capped at 32 KiB, stateless, and do not accept paths, files, shell commands, or arbitrary code.</li>
+            <li>No job queue, durable storage, sign-in, or user data retention is used by these calculation routes.</li>
+            <li>Unrestricted request volume is not controlled by the function itself; hosting-level rate limits must be reviewed before public deployment.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="wordmark footer-brand" href="#home">MITHALBACH</a>
+      <p>Scientific model output, not experimental validation.</p>
+      <a href="#methods">Model assumptions and evidence</a>
+    </footer>
+  </body>
+</html>

@@ -99,6 +99,75 @@ def geometry_tensor(point_local_m, dimensions_m):
     return q
 
 
+def _geometry_tensors(points_local_m, dimensions_m):
+    """Evaluate the scalar vertex sum over points with array operations."""
+    points = np.asarray(points_local_m, dtype=float)
+    dimensions = np.asarray(dimensions_m, dtype=float)
+    half = dimensions / 2.0
+    tol = 64.0 * np.finfo(float).eps * float(np.max(dimensions))
+    if np.any(np.all(np.abs(points) < half - tol, axis=1)):
+        raise ValueError("Closed-form exterior solver does not accept interior points")
+
+    for axis in range(3):
+        other_axes = [index for index in range(3) if index != axis]
+        on_face_plane = np.abs(np.abs(points[:, axis]) - half[axis]) <= tol
+        inside_face_bounds = np.all(
+            np.abs(points[:, other_axes]) <= half[other_axes] + tol, axis=1
+        )
+        if np.any(on_face_plane & inside_face_bounds):
+            raise ValueError("Field on prism surface is unsupported")
+
+    r = np.stack((points + half, points - half), axis=2)
+    q = np.zeros((len(points), 3, 3), dtype=float)
+    cyclic = ((1, 2), (2, 0), (0, 1))
+
+    for i in range(3):
+        j, k = cyclic[i]
+        total = np.zeros(len(points), dtype=float)
+        for a in range(2):
+            for b in range(2):
+                for c in range(2):
+                    sign = -1.0 if ((a + b + c) % 2 == 0) else 1.0
+                    x, y, z = r[:, i, a], r[:, j, b], r[:, k, c]
+                    radius = np.sqrt(x*x + y*y + z*z)
+                    numerator = y * z
+                    denominator = x * radius
+                    singular = denominator == 0.0
+                    if np.any(singular & (numerator == 0.0)):
+                        raise ValueError(
+                            "Singular edge-aligned evaluation; use a nearby exterior point"
+                        )
+                    angle = np.empty(len(points), dtype=float)
+                    regular = ~singular
+                    angle[regular] = np.arctan(
+                        numerator[regular] / denominator[regular]
+                    )
+                    angle[singular] = np.copysign(
+                        np.pi / 2.0, numerator[singular]
+                    )
+                    total += sign * angle
+        q[:, i, i] = total
+
+    for i in range(3):
+        for j in range(3):
+            if i == j:
+                continue
+            k = 3 - i - j
+            total = np.zeros(len(points), dtype=float)
+            for a in range(2):
+                for b in range(2):
+                    for c in range(2):
+                        sign = -1.0 if ((a + b + c) % 2 == 0) else 1.0
+                        x, y, z = r[:, i, a], r[:, j, b], r[:, k, c]
+                        radius = np.sqrt(x*x + y*y + z*z)
+                        argument = z + radius
+                        if np.any(argument <= 0.0) or np.any(~np.isfinite(argument)):
+                            raise ValueError("Singular logarithm in prism geometry tensor")
+                        total += sign * np.log(argument)
+            q[:, i, j] = -total
+    return q
+
+
 def field(points_global_m, center_global_m, dimensions_m, magnetization_global_Am,
           rotation_global_from_local=None):
     """Return exterior B [T] for a uniformly magnetized rectangular prism."""
@@ -117,10 +186,7 @@ def field(points_global_m, center_global_m, dimensions_m, magnetization_global_A
     rotation = _rotation_matrix(rotation_global_from_local)
     local_points = (points - center) @ rotation
     local_magnetization = rotation.T @ magnetization
-    result = np.empty((len(points), 3), dtype=float)
-    for index, point in enumerate(local_points):
-        q = geometry_tensor(point, dimensions)
-        result[index] = (MU0 / (4.0 * np.pi)) * (
-            rotation @ q @ local_magnetization
-        )
-    return result
+    tensors = _geometry_tensors(local_points, dimensions)
+    return (MU0 / (4.0 * np.pi)) * np.matmul(
+        np.matmul(rotation[None, :, :], tensors), local_magnetization
+    )

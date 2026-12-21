@@ -11,11 +11,15 @@ header{height:58px;display:flex;align-items:center;gap:22px;padding:0 20px;borde
 .brand{font-weight:800;letter-spacing:.12em;font-size:14px}.brand b{color:var(--cyan)}.project{color:var(--muted);border-left:1px solid var(--line);padding-left:20px}.spacer{flex:1}.status{color:var(--green);font-size:11px}.status:before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:7px}
 main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}.toolbar h1{font-size:17px;margin:0 16px 0 0}.tag{font-size:10px;color:var(--cyan);border:1px solid #245268;border-radius:4px;padding:4px 7px;letter-spacing:.08em}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow:auto}.tab{white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:11px 15px;color:var(--muted)}.tab.active{border-bottom-color:var(--cyan)}
-.grid{display:grid;grid-template-columns:minmax(420px,1.6fr) minmax(280px,.8fr) minmax(260px,.7fr);gap:12px}.panel{background:linear-gradient(145deg,#111d2a,#0d1621);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}.panelhead{height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:650;letter-spacing:.04em}.panelhead small{color:var(--muted);font-weight:400}.body{padding:13px}.viewport{height:390px;background:radial-gradient(ellipse at center,#122c3a 0,#0a131e 65%);position:relative}.viewport svg{width:100%;height:100%}.viewlabel{position:absolute;left:12px;top:10px;color:#8ba6ba;font-size:10px;letter-spacing:.12em}.axis{position:absolute;right:12px;bottom:12px;color:#7791a6;font-size:10px}
+.grid{display:grid;grid-template-columns:minmax(420px,1.6fr) minmax(280px,.8fr) minmax(260px,.7fr);gap:12px}.panel{background:linear-gradient(145deg,#111d2a,#0d1621);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}.panelhead{height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:650;letter-spacing:.04em}.panelhead small{color:var(--muted);font-weight:400}.body{padding:13px}.viewport{height:390px;background:radial-gradient(ellipse at center,#122c3a 0,#0a131e 65%);position:relative}.viewport svg{width:100%;height:100%}#assemblyScene{touch-action:none;cursor:grab}#assemblyScene.dragging{cursor:grabbing}.viewlabel{position:absolute;left:12px;top:10px;color:#8ba6ba;font-size:10px;letter-spacing:.12em}.axis{position:absolute;right:12px;bottom:12px;color:#7791a6;font-size:10px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:12px;background:#0a1420;border:1px solid #1e3043;border-radius:7px}.kpi label{display:block;color:var(--muted);font-size:10px;letter-spacing:.06em;margin-bottom:7px}.kpi strong{font-size:19px;font-weight:650}.unit{font-size:10px;color:var(--muted);margin-left:4px}.wide{grid-column:span 2}
 .stack{display:grid;gap:12px}.meter{height:5px;background:#1c2b3b;border-radius:9px;margin-top:9px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1c2a39}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.empty{min-height:150px;display:grid;place-content:center;text-align:center;color:var(--muted);padding:25px}.empty b{color:#b6c9d8;font-weight:550;margin-bottom:6px}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.controls label{color:var(--muted);font-size:11px}.controls select{min-width:68px}
+#fieldMap{width:100%;height:auto;max-height:620px;background:#07101a;border:1px solid var(--line);border-radius:6px;touch-action:pan-y}
+.field-cell{stroke:#07101a;stroke-width:.7;cursor:crosshair}.field-cell.probe{stroke:#fff;stroke-width:2}
+.field-legend{height:10px;border-radius:5px;background:linear-gradient(90deg,#2458a6,#39c9cf,#f2c14e,#d94e54);margin:7px 0}
+.field-readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.field-readout div{background:#0a1420;border:1px solid #1e3043;border-radius:6px;padding:8px}.field-readout small{display:block;color:var(--muted)}
 #status{color:var(--muted);margin:10px 0 0}pre{white-space:pre-wrap;overflow:auto;max-height:440px;color:#b8d1e2;background:#07101a;border:1px solid var(--line);padding:12px;border-radius:6px;font-size:11px}
 .view{display:none}.view.active{display:block}.foot{color:#6f8397;font-size:10px;padding:14px 2px}.notice{border-left:3px solid var(--amber);background:#211c13;padding:10px 12px;color:#d7c49e;font-size:11px;border-radius:3px}
 @media(max-width:1100px){.grid{grid-template-columns:1fr 1fr}.grid>.panel:first-child{grid-column:span 2}.wide{grid-column:span 2}}
@@ -26,18 +30,11 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <main>
 <div class="toolbar"><h1>Scientific Workstation</h1><span class="tag">DEVELOPMENT BUILD 0.2</span><div class="spacer"></div><button id="refresh">↻ Refresh</button><button id="runTop">▶ Run analysis</button></div>
 <nav class="tabs">
-<button class="tab active" data-view="overview">Overview</button><button class="tab" data-view="geometry">CAD / Geometry</button><button class="tab" data-view="field">Field Analysis</button><button class="tab" data-view="metrics">Performance Metrics</button><button class="tab" data-view="jobs">Jobs & Evidence</button>
+<button class="tab active" data-view="overview">Overview</button><button class="tab" data-view="geometry">CAD / Geometry</button><button class="tab" data-view="field">Field Analysis</button><button class="tab" data-view="inverse">Inverse Design</button><button class="tab" data-view="interaction">Magnet Interactions</button><button class="tab" data-view="metrics">Performance Metrics</button><button class="tab" data-view="jobs">Jobs & Evidence</button>
 </nav>
 <section id="overview" class="view active">
 <div class="grid">
-<article class="panel"><div class="panelhead">3D ASSEMBLY VIEWPORT <small>16 MAGNETS · 2 RINGS · SCHEMATIC</small></div><div class="viewport"><div class="viewlabel">GLOBAL COORDINATE SYSTEM · METRES</div>
-<svg viewBox="0 0 720 390" role="img" aria-label="Two-ring Halbach assembly schematic">
-<defs><linearGradient id="mag" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#42d8e7"/><stop offset="1" stop-color="#176b91"/></linearGradient><linearGradient id="mag2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#6d9fff"/><stop offset="1" stop-color="#294c9b"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<g opacity=".22" stroke="#5b8199" fill="none"><ellipse cx="350" cy="130" rx="205" ry="66"/><ellipse cx="350" cy="250" rx="205" ry="66"/><path d="M145 130v120M555 130v120M350 64v120M350 184v132"/></g>
-<g fill="none" stroke="#42d8e7" opacity=".18" stroke-width="2" filter="url(#glow)"><ellipse cx="350" cy="130" rx="160" ry="48"/><ellipse cx="350" cy="250" rx="160" ry="48"/></g>
-<g id="upper"></g><g id="lower"></g>
-<g stroke="#9bb4c7" stroke-width="1.2" opacity=".8"><path d="M350 188V45M350 188H600M350 188L250 300"/></g><g fill="#9bb4c7" font-size="11"><text x="358" y="49">Z</text><text x="605" y="192">X</text><text x="238" y="310">Y</text></g>
-<g fill="#8da7ba" font-size="10"><text x="25" y="360">MODEL VIEW · CONFIGURATION SNAPSHOT</text><text x="25" y="375">CAD editing and live field overlay are planned next integration layers.</text></g></svg><div class="axis">X / Y / Z · mm</div></div></article>
+<article class="panel"><div class="panelhead">3D ASSEMBLY VIEWPORT <small id="assemblySummary">Loading backend geometry…</small></div><div class="viewport"><div class="viewlabel">GLOBAL CARTESIAN · METRES</div><svg id="assemblyScene" viewBox="0 0 720 390" role="img" aria-label="Interactive perspective view of backend magnet geometry"></svg><div class="axis">Drag: orbit · Shift+drag: pan · Wheel: zoom</div></div><div class="body controls"><button id="resetCamera">Reset camera</button><span id="assemblyStatus" role="status">Loading canonical geometry…</span></div></article>
 <article class="panel"><div class="panelhead">LIVE PERFORMANCE <small>LAST COMPLETED JOB</small></div><div class="body"><div class="kpis">
 <div class="kpi"><label>TARGET MEAN |B|</label><strong id="target">—</strong><span class="unit">T</span></div>
 <div class="kpi"><label>LEAKAGE MEAN |B|</label><strong id="leakage">—</strong><span class="unit">T</span></div>
@@ -47,19 +44,22 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <div class="kpi"><label>SAMPLE COUNT</label><strong id="samples">—</strong></div>
 </div><p id="status" role="status">No analysis run in this session.</p></div></article>
 <article class="panel"><div class="panelhead">SYSTEM MONITOR <small>LOCAL PROCESS</small></div><div class="body"><div class="kv"><span>Engine</span><b id="engineState">Checking</b></div><div class="kv"><span>Execution</span><b>Analytic</b></div><div class="kv"><span>Worker queue</span><b>1 active / 1 queued</b></div><div class="kv"><span>Bind address</span><b>127.0.0.1</b></div><div class="kv"><span>Evidence class</span><b id="evidence">Not run</b></div><div class="kv"><span>Latest job</span><b id="jobid">—</b></div><div class="notice" style="margin-top:12px">Simulation output is not a physical measurement. The current UI uses the fixed example configuration.</div></div></article>
-<article class="panel wide"><div class="panelhead">MAGNETIC FIELD MAP <small>|B| · FALSE COLOUR · FIELD DATA REQUIRED</small></div><div class="body"><div class="empty"><b>Field map is not yet available from the current API</b><span>Current engine returns volume-integrated metrics, not spatial field samples.</span><span>Next backend layer: export B(x,y,z), then render XY / XZ / YZ slices with a calibrated colour scale.</span></div></div></article>
-<article class="panel"><div class="panelhead">ANALYSIS CONTROLS <small>BOUNDED PRESET</small></div><div class="body"><div class="controls"><label>Operation</label><select id="action"><option value="preflight">Geometry preflight</option><option value="evaluate" selected>Halbach field evaluation</option></select></div><div class="controls" style="margin-top:10px"><label>nᵣ</label><select id="nr"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><label>nφ</label><select id="nphi"><option>4</option><option selected>8</option><option>12</option><option>16</option></select><label>n_z</label><select id="nz"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div><button id="run" style="margin-top:13px">▶ Start local calculation</button></div></article>
+<article class="panel wide"><div class="panelhead">MAGNETIC FIELD EXPLORER <small>BACKEND-CALCULATED · SIMULATED</small></div><div class="body"><div class="empty"><b>Spatial field data is available</b><span>Open Field Analysis to load the bounded z=0 XY slice, inspect Bx, By, Bz and |B|, and select a sampled probe position.</span><button id="openField">Open Field Analysis</button></div></div></article>
+<article class="panel"><div class="panelhead">ANALYSIS CONTROLS <small>BOUNDED PRESET</small></div><div class="body"><div class="controls"><label>Operation</label><select id="action"><option value="preflight">Geometry preflight</option><option value="evaluate" selected>Halbach field evaluation</option></select></div><div class="controls" style="margin-top:10px"><label>nᵣ</label><select id="nr"><option selected>2</option><option>3</option><option>4</option></select><label>nφ</label><select id="nphi"><option>4</option><option selected>8</option><option>12</option><option>16</option></select><label>n_z</label><select id="nz"><option selected>2</option><option>3</option><option>4</option></select></div><button id="run" style="margin-top:13px">▶ Start local calculation</button></div></article>
 <article class="panel"><div class="panelhead">RECENT OUTPUT <small>RAW RESULT</small></div><div class="body"><pre id="result">No result yet.</pre></div></article>
 </div></section>
-<section id="geometry" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">GEOMETRY / CAD WORKSPACE <small>READ-ONLY CONFIG SNAPSHOT</small></div><div class="body"><div class="empty"><b>Current assembly: 2 concentric Halbach rings</b><span>16 rectangular magnets · 8 per ring · nominal radius 40 mm</span><span>Ring centre planes: z = −12 mm and +12 mm · magnet dimensions 10 × 10 × 10 mm</span><span>Magnetization pattern: ideal dipole Halbach · 800,000 A·m⁻¹ moment magnitude parameter</span></div><div class="notice">These are illustrative repository configuration values, not measured magnet properties. Editable CAD constraints, drag controls, Boolean geometry and export are not implemented yet.</div></div></article><article class="panel"><div class="panelhead">GEOMETRY PARAMETERS</div><div class="body" id="geometryFacts"></div></article></div></section>
-<section id="field" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">FIELD DISTRIBUTION WORKSPACE</div><div class="body"><div class="empty"><b>No spatial B-field array is currently returned by the local API</b><span>We will not fabricate a thermal-style image from aggregate metrics.</span><span>Required backend output: coordinate grid + Bx, By, Bz + |B| + units + solver metadata.</span></div></div></article><article class="panel"><div class="panelhead">AVAILABLE REGION DEFINITIONS</div><div class="body"><div class="kv"><span>Target r</span><b>0–20 mm</b></div><div class="kv"><span>Leakage r</span><b>60–80 mm</b></div><div class="kv"><span>Axial extent</span><b>±4 mm</b></div></div></article></div></section>
+<section id="geometry" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">GEOMETRY / ASSEMBLY INSPECTOR <small id="geometrySummary">READ-ONLY BACKEND REFERENCE</small></div><div class="body"><div class="controls"><label for="magnetSelect">Selected magnet</label><select id="magnetSelect" aria-label="Select magnet"></select><button id="duplicateGeometry">Duplicate &amp; edit</button><button id="undoGeometry" disabled>Undo</button><button id="redoGeometry" disabled>Redo</button><button id="resetGeometry" disabled>Reset reference</button></div><pre id="selectedMagnetInfo">Select a magnet in the 3D view.</pre><div class="controls" id="geometryEditor" style="display:none"><label>Center x <input id="centerX" type="number" step="0.001"></label><label>y <input id="centerY" type="number" step="0.001"></label><label>z <input id="centerZ" type="number" step="0.001"></label><label>Size x <input id="dimensionX" type="number" step="0.001" min="0"></label><label>y <input id="dimensionY" type="number" step="0.001" min="0"></label><label>z <input id="dimensionZ" type="number" step="0.001" min="0"></label><label>Mx <input id="magnetizationX" type="number" step="1000"></label><label>My <input id="magnetizationY" type="number" step="1000"></label><label>Mz <input id="magnetizationZ" type="number" step="1000"></label><button id="applyGeometry">Validate &amp; apply</button></div><div class="controls"><button id="saveGeometry" disabled>Save snapshot</button><input id="loadGeometryHash" type="text" maxlength="64" pattern="[0-9a-f]{64}" placeholder="64-character geometry SHA-256"><button id="loadGeometry" disabled>Load snapshot</button></div><div id="geometryEditStatus" role="status" class="notice">Canonical reference is immutable. Duplicate it before editing.</div></div></article><article class="panel"><div class="panelhead">GEOMETRY PARAMETERS</div><div class="body" id="geometryFacts"></div></article></div></section>
+<section id="field" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">FIELD EXPLORER <small id="fieldPlaneSummary">BACKEND SAMPLES · XY · z = 0 m</small></div><div class="body"><div class="controls"><button id="loadField">Load / refresh field samples</button><label for="fieldPlane">Plane</label><select id="fieldPlane"><option value="xy" selected>XY</option><option value="xz">XZ</option><option value="yz">YZ</option></select><label for="fieldCoordinate">Fixed coordinate m</label><input id="fieldCoordinate" type="number" step="0.001" value="0"><label for="fieldComponent">Color by</label><select id="fieldComponent"><option value="B_magnitude_T">|B|</option><option value="Bx_T">Bx</option><option value="By_T">By</option><option value="Bz_T">Bz</option></select><span id="fieldStatus" role="status">No field samples loaded.</span></div><div class="field-legend" id="fieldLegend" aria-label="Per-slice field color scale"></div><div class="kv"><span id="fieldScaleMin">Minimum |B|: —</span><span id="fieldScaleMax">Maximum |B|: —</span></div><svg id="fieldMap" viewBox="0 0 640 640" role="img" aria-label="Backend-calculated magnetic field on the XY plane"></svg><p class="foot">Color scale is normalized to this slice only; it is not a calibrated physical scale. Click a sample cell to move the virtual probe to that exact backend sample.</p><div class="field-readout" aria-live="polite"><div><small>Probe position</small><b id="probePosition">—</b></div><div><small>Bx</small><b id="probeBx">—</b> T</div><div><small>By</small><b id="probeBy">—</b> T</div><div><small>Bz / |B|</small><b id="probeBz">—</b> / <span id="probeMagnitude">—</span> T</div></div><div class="kv"><span>Evidence / solver</span><b id="fieldEvidence">—</b></div><div class="kv"><span>Geometry / calculation</span><b id="fieldProvenance">—</b></div></div></article></div></section>
+<section id="inverse" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">TARGET-FIELD INVERSE DESIGN <small>16 ANGLES · SIMULATED</small></div><div class="body"><div class="controls"><label>Target Bx T <input id="targetBx" type="number" step="0.001" value="0"></label><label>By <input id="targetBy" type="number" step="0.001" value="0"></label><label>Bz <input id="targetBz" type="number" step="0.001" value="0.01"></label><label>Method</label><select id="inverseMethod"><option value="coordinate_search">Coordinate search</option><option value="differential_evolution">Differential evolution</option></select><label>Seed <input id="inverseSeed" type="number" value="29"></label><button id="runInverse">Run inverse design</button></div><div id="inverseStatus" role="status" class="notice">Numerical fixed-magnetization simulation. No calibration or measurement evidence.</div><pre id="inverseResult">No inverse-design run yet.</pre><div id="inverseAngles"></div></div></article></div></section>
+<section id="interaction" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">COUPLED MAGNET INTERACTION <small>FIXED-MAGNETIZATION · SIMULATED</small></div><div class="body"><div class="controls"><button id="loadInteraction">Load interaction analysis</button><label for="interactionMagnet">Affected magnet</label><select id="interactionMagnet"></select><span id="interactionStatus" role="status">Not loaded.</span></div><div class="kvs" id="interactionSummary"></div><table style="width:100%;border-collapse:collapse;margin-top:10px"><thead><tr><th>Source</th><th>Status</th><th>Bx T</th><th>By T</th><th>Bz T</th><th>|B| T</th></tr></thead><tbody id="interactionTable"></tbody></table><p class="foot">The table reports the actual analytic fixed-magnetization field contribution from each source prism at the selected magnet's center. Mutual demagnetization, torque, interaction energy and magnetization response are not modeled.</p></div></article></div></section>
 <section id="metrics" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">SCIENTIFIC PERFORMANCE METRICS <small>POPULATED AFTER EVALUATION</small></div><div class="body"><div class="kpis">
 <div class="kpi"><label>Target mean |B|</label><strong id="m_target">—</strong><span class="unit">T</span></div><div class="kpi"><label>Leakage mean |B|</label><strong id="m_leakage">—</strong><span class="unit">T</span></div><div class="kpi"><label>Integrated focus ratio η</label><strong id="m_eta">—</strong></div><div class="kpi"><label>Relative magnitude inhomogeneity</label><strong id="m_hom">—</strong></div><div class="kpi"><label>Mean direction deviation</label><strong id="m_direction">—</strong><span class="unit">deg</span></div><div class="kpi"><label>Target / leakage sample points</label><strong id="m_points">—</strong></div></div><p class="foot">Gradient, peak field, spatial percentiles, uncertainty propagation, thermal metrics and measured-vs-model residuals are not included in this API result yet. They must be added as separately computed metrics, not inferred.</p></div></article><article class="panel"><div class="panelhead">METRIC DEFINITIONS</div><div class="body"><div class="kv"><span>η</span><b>(mean |B|ₜ × Vₜ) / (mean |B|ₗ × Vₗ)</b></div><div class="kv"><span>Hrel</span><b>σ(|B|ₜ) / mean(|B|ₜ)</b></div><div class="kv"><span>Direction</span><b>Weighted mean angular spread</b></div></div></article></div></section>
 <section id="jobs" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">JOB & EVIDENCE INSPECTOR</div><div class="body"><div class="kv"><span>Job ID</span><b id="j_id">—</b></div><div class="kv"><span>Job state</span><b id="j_state">Idle</b></div><div class="kv"><span>Evidence status</span><b id="j_evidence">—</b></div><div class="kv"><span>Solver</span><b id="j_solver">—</b></div><div class="kv"><span>Result SHA-256</span><b id="j_sha">—</b></div><pre id="fullResult">No job result.</pre></div></article></div></section>
 <div class="foot">MITHalbach Virtual Lab · Local-only workstation · No network exposure · Analytic simulation ≠ experimental validation</div>
 </main>
 <script>
-const $=id=>document.getElementById(id);let latest=null;
+const $=id=>document.getElementById(id);let latest=null;let fieldSamples=null;let fieldResponse=null;let selectedFieldSample=-1;let assemblyGeometry=null;let referenceGeometry=null;let workingGeometry=null;let selectedMagnetId=null;let geometryUndo=[];let geometryRedo=[];let interactionResponse=null;
+const camera={yaw:.75,pitch:.6,distance:.2,panX:0,panY:0};
 function fmt(v,d=5){return typeof v==="number"&&Number.isFinite(v)?v.toFixed(d):"—"}
 function setMetric(id,v,d=5){$(id).textContent=fmt(v,d)}
 function showResult(d){
@@ -71,11 +71,508 @@ function showResult(d){
  $("evidence").textContent=res.evidence_status||"—";$("jobid").textContent=d.job_id||"—";$("j_id").textContent=d.job_id||"—";$("j_state").textContent=d.status||"—";$("j_evidence").textContent=res.evidence_status||"—";$("j_solver").textContent=res.solver||"—";$("j_sha").textContent=d.result_sha256||"—";
  $("result").textContent=JSON.stringify(res,null,2);$("fullResult").textContent=JSON.stringify(d,null,2);
 }
+function createSvgNode(name,attributes){
+ const node=document.createElementNS("http://www.w3.org/2000/svg",name);
+ for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));
+ return node
+}
+function projectAssemblyPoint(point){
+ const cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch);
+ const forward=[cp*cy,cp*sy,sp],right=[-sy,cy,0],up=[-sp*cy,-sp*sy,cp];
+ const depth=point[0]*forward[0]+point[1]*forward[1]+point[2]*forward[2];
+ const denominator=camera.distance-depth;
+ if(denominator<.025)return null;
+ const perspective=680/denominator;
+ return {
+  x:360+camera.panX+(point[0]*right[0]+point[1]*right[1]+point[2]*right[2])*perspective,
+  y:190+camera.panY-(point[0]*up[0]+point[1]*up[1]+point[2]*up[2])*perspective,
+  depth
+ }
+}
+function shadeColor(hex,factor){
+ const value=parseInt(hex.slice(1),16),channels=[(value>>16)&255,(value>>8)&255,value&255];
+ return "#"+channels.map(channel=>Math.max(0,Math.min(255,Math.round(channel*factor))).toString(16).padStart(2,"0")).join("")
+}
+function showSelectedMagnet(magnetId){
+ const magnet=assemblyGeometry.magnets.find(item=>item.magnet_id===magnetId);
+ if(!magnet)return;
+ selectedMagnetId=magnetId;$("magnetSelect").value=magnetId;
+ $("selectedMagnetInfo").textContent=JSON.stringify({
+  magnet_id:magnet.magnet_id,ring_id:magnet.ring_id,center_m:magnet.center_m,
+  dimensions_m:magnet.dimensions_m,magnetization_global_Am:magnet.magnetization_global_Am,
+  rotation_global_from_local:magnet.rotation_global_from_local
+ },null,2);
+ populateGeometryEditor(magnet);
+ renderAssembly()
+}
+function renderAssembly(){
+ if(!assemblyGeometry)return;
+ const svg=$("assemblyScene");
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ const defs=createSvgNode("defs",{});
+ const marker=createSvgNode("marker",{id:"magnetArrow",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:5,markerHeight:5,orient:"auto-start-reverse"});
+ marker.appendChild(createSvgNode("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:"#f2d879"}));defs.appendChild(marker);svg.appendChild(defs);
+ const faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+ const palette=["#38c8d8","#6592ff","#c17be8","#e7a951","#66cf91","#e66c82"];
+ const ringIds=[...new Set(assemblyGeometry.magnets.map(magnet=>magnet.ring_id))];
+ const faceRecords=[];
+ assemblyGeometry.magnets.forEach(magnet=>{
+  const center=magnet.center_m,dimensions=magnet.dimensions_m,rotation=magnet.rotation_global_from_local;
+  const corners=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const worldCorners=corners.map(signs=>[0,1,2].map(axis=>center[axis]+[0,1,2].reduce(
+   (sum,localAxis)=>sum+rotation[axis][localAxis]*signs[localAxis]*dimensions[localAxis]/2,0
+  )));
+  const projected=worldCorners.map(projectAssemblyPoint);
+  if(projected.some(point=>point===null))return;
+  const color=palette[ringIds.indexOf(magnet.ring_id)%palette.length];
+  faces.forEach((face,index)=>{
+   const points=face.map(vertex=>projected[vertex]);
+   faceRecords.push({
+    magnet,points,
+    depth:points.reduce((sum,point)=>sum+point.depth,0)/points.length,
+    color:shadeColor(color,[.72,.92,.78,1,.62,.84][index])
+   })
+  })
+ });
+ faceRecords.sort((a,b)=>a.depth-b.depth);
+ faceRecords.forEach(record=>{
+  const selected=record.magnet.magnet_id===selectedMagnetId;
+  const polygon=createSvgNode("polygon",{
+   points:record.points.map(point=>point.x.toFixed(2)+","+point.y.toFixed(2)).join(" "),
+   fill:record.color,stroke:selected?"#ffffff":"#9db5c8",
+   "stroke-width":selected?2.2:0.8,"fill-opacity":selected?0.98:0.9,
+   "data-magnet-id":record.magnet.magnet_id,tabindex:0,role:"button",
+   "aria-label":"Select magnet "+record.magnet.magnet_id
+  });
+  polygon.addEventListener("click",()=>showSelectedMagnet(record.magnet.magnet_id));
+  polygon.addEventListener("keydown",event=>{
+   if(event.key==="Enter"||event.key===" "){event.preventDefault();showSelectedMagnet(record.magnet.magnet_id)}
+  });
+  svg.appendChild(polygon)
+ });
+ assemblyGeometry.magnets.forEach(magnet=>{
+  const center=magnet.center_m,vector=magnet.magnetization_global_Am;
+  const magnitude=Math.hypot(...vector);
+  if(magnitude===0)return;
+  const end=center.map((value,axis)=>value+vector[axis]/magnitude*.009);
+  const startPoint=projectAssemblyPoint(center),endPoint=projectAssemblyPoint(end);
+  if(!startPoint||!endPoint)return;
+  svg.appendChild(createSvgNode("line",{
+   x1:startPoint.x,y1:startPoint.y,x2:endPoint.x,y2:endPoint.y,
+   stroke:"#f2d879","stroke-width":2,"marker-end":"url(#magnetArrow)",
+   "pointer-events":"none"
+  }))
+ });
+ const axes=[
+  {label:"X",end:[.025,0,0],color:"#ff7777"},
+  {label:"Y",end:[0,.025,0],color:"#65d6a2"},
+  {label:"Z",end:[0,0,.025],color:"#4e91ff"}
+ ];
+ axes.forEach(axis=>{
+  const origin=projectAssemblyPoint([0,0,0]),end=projectAssemblyPoint(axis.end);
+  if(!origin||!end)return;
+  svg.appendChild(createSvgNode("line",{x1:origin.x,y1:origin.y,x2:end.x,y2:end.y,stroke:axis.color,"stroke-width":1.5}));
+  const label=createSvgNode("text",{x:end.x+4,y:end.y,fill:axis.color,"font-size":12});
+  label.textContent=axis.label;svg.appendChild(label)
+ });
+ if(selectedMagnetId){
+  const selected=assemblyGeometry.magnets.find(magnet=>magnet.magnet_id===selectedMagnetId);
+  if(selected){
+   const point=projectAssemblyPoint(selected.center_m);
+   if(point){const label=createSvgNode("text",{x:point.x+7,y:point.y-7,fill:"#ffffff","font-size":11});label.textContent=selected.magnet_id;svg.appendChild(label)}
+  }
+ }
+}
+function populateGeometryFacts(){
+ const target=$("geometryFacts");while(target.firstChild)target.removeChild(target.firstChild);
+ const counts=new Map();
+ assemblyGeometry.magnets.forEach(magnet=>counts.set(magnet.ring_id,(counts.get(magnet.ring_id)||0)+1));
+ const addRow=(label,value)=>{
+  const row=document.createElement("div"),name=document.createElement("span"),text=document.createElement("b");
+  row.className="kv";name.textContent=label;text.textContent=value;row.append(name,text);target.appendChild(row)
+ };
+ addRow("Magnets",String(assemblyGeometry.magnet_count));
+ addRow("Rings",String(assemblyGeometry.ring_count));
+ addRow("Geometry ID",assemblyGeometry.geometry_id);
+ addRow("Evidence",assemblyGeometry.configuration_evidence_status);
+ counts.forEach((count,ring)=>addRow(ring,count+" magnets"))
+}
+
+function cloneGeometry(geometry){
+ return JSON.parse(JSON.stringify(geometry))
+}
+
+function geometryRequestPayload(geometry){
+ return {
+  schema_version:geometry.schema_version||1,
+  coordinate_frame:"global_cartesian",
+  units:{length:"m",magnetization:"A/m"},
+  magnets:geometry.magnets.map(magnet=>({
+   magnet_id:magnet.magnet_id,
+   ring_id:magnet.ring_id,
+   center_m:[...magnet.center_m],
+   dimensions_m:[...magnet.dimensions_m],
+   magnetization_global_Am:[...magnet.magnetization_global_Am],
+   rotation_global_from_local:magnet.rotation_global_from_local.map(row=>[...row])
+  }))
+ }
+}
+
+function populateGeometryEditor(magnet){
+ if(!workingGeometry)return;
+ $("geometryEditor").style.display="flex";
+ $("centerX").value=magnet.center_m[0];
+ $("centerY").value=magnet.center_m[1];
+ $("centerZ").value=magnet.center_m[2];
+ $("dimensionX").value=magnet.dimensions_m[0];
+ $("dimensionY").value=magnet.dimensions_m[1];
+ $("dimensionZ").value=magnet.dimensions_m[2];
+ $("magnetizationX").value=magnet.magnetization_global_Am[0];
+ $("magnetizationY").value=magnet.magnetization_global_Am[1];
+ $("magnetizationZ").value=magnet.magnetization_global_Am[2];
+}
+async function loadAssembly(){
+ $("assemblyStatus").textContent="Loading canonical geometry from Python backend…";
+ try{
+  const response=await fetch("/api/v1/geometry/reference"),payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||("Geometry request failed ("+response.status+")"));
+  if(payload.api_version!=="v1"||payload.schema_version!==1||payload.coordinate_frame!=="global_cartesian"||!Array.isArray(payload.magnets)||payload.magnets.length!==payload.magnet_count||payload.magnets.length>64)throw new Error("Geometry response contract is invalid");
+  const validVector=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite);
+  const validRotation=value=>Array.isArray(value)&&value.length===3&&value.every(validVector);
+  if(payload.magnets.some(magnet=>typeof magnet.magnet_id!=="string"||typeof magnet.ring_id!=="string"||!validVector(magnet.center_m)||!validVector(magnet.dimensions_m)||!validVector(magnet.magnetization_global_Am)||!validRotation(magnet.rotation_global_from_local)))throw new Error("Geometry response has invalid magnet data");
+  assemblyGeometry=payload;selectedMagnetId=payload.magnets[0]?.magnet_id||null;
+  $("assemblySummary").textContent=payload.magnet_count+" magnets · "+payload.ring_count+" rings";
+  $("geometrySummary").textContent=payload.geometry_id+" · read-only reference";
+  $("magnetSelect").replaceChildren(...payload.magnets.map(magnet=>{
+   const option=document.createElement("option");option.value=magnet.magnet_id;option.textContent=magnet.magnet_id;return option
+  }));
+   referenceGeometry=cloneGeometry(payload);
+   workingGeometry=null;
+   geometryUndo=[];geometryRedo=[];
+   $("resetGeometry").disabled=true;$("undoGeometry").disabled=true;$("redoGeometry").disabled=true;
+   $("geometryEditor").style.display="none";
+   $("geometryEditStatus").textContent="Canonical reference is immutable. Duplicate it before editing.";
+  populateGeometryFacts();showSelectedMagnet(selectedMagnetId);
+  $("assemblyStatus").textContent=payload.configuration_evidence_status+" · "+payload.geometry_sha256;
+ }catch(error){$("assemblyStatus").textContent="Geometry load failed: "+error.message}
+}
 async function health(){try{const r=await fetch("/api/health");const d=await r.json();$("health").textContent="ENGINE ONLINE";$("engineState").textContent=d.status==="ok"?"Ready":"Unavailable"}catch(e){$("health").textContent="ENGINE OFFLINE";$("engineState").textContent="Unavailable"}}
-async function poll(id){for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,600));const r=await fetch("/api/jobs/"+id);const d=await r.json();$("status").textContent="Job "+d.status;if(d.status==="completed"||d.status==="failed"){showResult(d);$("run").disabled=false;$("runTop").disabled=false;return}}$("status").textContent="Job still running; polling stopped.";$("run").disabled=false;$("runTop").disabled=false}
-async function run(){if($("run").disabled)return;$("run").disabled=true;$("runTop").disabled=true;$("status").textContent="Submitting bounded calculation…";try{const payload={action:$("action").value,n_r:Number($("nr").value),n_phi:Number($("nphi").value),n_z:Number($("nz").value)};const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request rejected");$("j_id").textContent=d.job_id;$("j_state").textContent="Queued";await poll(d.job_id)}catch(e){$("status").textContent="Request failed: "+e.message;$("run").disabled=false;$("runTop").disabled=false}}
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view))}));
+async function poll(id){
+ for(let i=0;i<300;i++){
+  await new Promise(r=>setTimeout(r,600));
+  let r;
+  try{r=await fetch("/api/jobs/"+id)}catch(e){$("status").textContent="Server restart or connection lost.";clearResult();enableRun();return}
+  let d;
+  try{d=await r.json()}catch(e){$("status").textContent="Polling response was not valid JSON.";clearResult();enableRun();return}
+  if(r.status===404){$("status").textContent="Job was lost; the local server may have restarted.";clearResult();enableRun();return}
+  if(!r.ok){$("status").textContent=d.error||("Job query failed ("+r.status+")");clearResult(d);enableRun();return}
+  if(d.status==="queued")$("status").textContent="Job queued.";
+  if(d.status==="running")$("status").textContent="Job running.";
+  if(d.status==="completed"){showResult(d);enableRun();return}
+  if(d.status==="failed"){$("status").textContent="Job failed: "+(d.error_code||"CALCULATION_FAILED");clearResult(d);enableRun();return}
+ }
+ $("status").textContent="Job timed out after polling stopped.";clearResult();enableRun();
+}
+function enableRun(){$("run").disabled=false;$("runTop").disabled=false}
+function clearResult(d){
+ latest=null;
+ for(const id of ["target","leakage","eta","hom","direction","samples","m_target","m_leakage","m_eta","m_hom","m_direction","m_points"])$(id).textContent="—";
+ if(d){$("j_state").textContent=d.status||"Failed";$("j_id").textContent=d.job_id||"—";$("fullResult").textContent=JSON.stringify(d,null,2)}
+ else{$("j_state").textContent="Unavailable"}
+}
+function fieldColor(value,min,max,signed){
+ const magnitudeScale=Math.max(Math.abs(min),Math.abs(max));
+ const stops=signed?[[36,88,166],[240,245,249],[217,78,84]]:[[36,88,166],[57,201,207],[242,193,78],[217,78,84]];
+ const fraction=signed?(magnitudeScale===0?0.5:0.5+0.5*value/magnitudeScale):(max===min?0.5:Math.max(0,Math.min(1,(value-min)/(max-min))));
+ const position=fraction*(stops.length-1),index=Math.min(stops.length-2,Math.floor(position));
+ const local=position-index;
+ const rgb=stops[index].map((channel,axis)=>Math.round(channel+(stops[index+1][axis]-channel)*local));
+ return "rgb("+rgb.join(",")+")"
+}
+function showProbe(sample){
+ $("probePosition").textContent="("+sample.x_m.toPrecision(4)+", "+sample.y_m.toPrecision(4)+", "+sample.z_m.toPrecision(4)+") m";
+ $("probeBx").textContent=sample.Bx_T.toExponential(4);$("probeBy").textContent=sample.By_T.toExponential(4);
+ $("probeBz").textContent=sample.Bz_T.toExponential(4);$("probeMagnitude").textContent=sample.B_magnitude_T.toExponential(4)
+}
+function renderField(payload){
+ if(payload.api_version!=="v1"||payload.coordinate_frame!=="global_cartesian"||payload.evidence_status!=="SIMULATED_SPATIAL_FIELD"||payload.solver!=="analytic")throw new Error("Unexpected field response contract");
+ const {nx,ny,nz,point_count}=payload.grid||{};
+ if(!Number.isInteger(nx)||!Number.isInteger(ny)||!Number.isInteger(nz)||nx*ny*nz!==point_count||point_count>4096||!Array.isArray(payload.samples)||payload.samples.length!==point_count)throw new Error("Field response grid is invalid");
+ if(payload.units?.coordinate!=="m"||payload.units?.field!=="T"||payload.units?.magnitude!=="T"||!Array.isArray(payload.grid.x_range_m)||!Array.isArray(payload.grid.y_range_m)||!Array.isArray(payload.grid.z_range_m)||typeof payload.geometry_id!=="string"||typeof payload.provenance?.calculation_sha256!=="string"||!Number.isFinite(payload.provenance?.elapsed_ms))throw new Error("Field response metadata is invalid");
+ const plane=$("fieldPlane").value,coordinate=Number($("fieldCoordinate").value);
+ if(!Number.isFinite(coordinate))throw new Error("Field plane coordinate is invalid");
+ const epsilon=1e-7;
+ const fixedAxis=plane==="xy"?"z_m":plane==="xz"?"y_m":"x_m";
+ const hAxis=plane==="yz"?"y_m":"x_m";
+ const vAxis=plane==="xy"?"y_m":"z_m";
+ const hRange=plane==="xy"||plane==="xz"?payload.grid.x_range_m:payload.grid.y_range_m;
+ const vRange=plane==="xy"?payload.grid.y_range_m:payload.grid.z_range_m;
+ const rawSamples=payload.samples.filter(sample=>Math.abs(sample[fixedAxis]-coordinate)<=epsilon);
+ const samples=rawSamples.sort((a,b)=>(a[vAxis]-b[vAxis])||(a[hAxis]-b[hAxis]));
+ if(samples.some(sample=>![sample.x_m,sample.y_m,sample.z_m,sample.Bx_T,sample.By_T,sample.Bz_T,sample.B_magnitude_T].every(Number.isFinite)))throw new Error("Field response contains invalid samples");
+ const hCount=plane==="yz"?ny:nx;
+ const vCount=plane==="xy"?ny:nz;
+ if(samples.length!==hCount*vCount)throw new Error("Field plane sample count is invalid");
+ const componentKey=$("fieldComponent").value,componentNames={B_magnitude_T:"|B|",Bx_T:"Bx",By_T:"By",Bz_T:"Bz"},componentName=componentNames[componentKey],signed=componentKey!=="B_magnitude_T";
+ const values=samples.map(sample=>sample[componentKey]),min=Math.min(...values),max=Math.max(...values);
+ const svg=$("fieldMap"),ns="http://www.w3.org/2000/svg",margin=42,size=556,cellWidth=size/hCount,cellHeight=size/vCount;
+ while(svg.firstChild)svg.removeChild(svg.firstChild);
+ const make=(name,attrs)=>{const node=document.createElementNS(ns,name);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));return node};
+ $("fieldLegend").style.background=signed?"linear-gradient(90deg,#2458a6,#f0f5f9,#d94e54)":"linear-gradient(90deg,#2458a6,#39c9cf,#f2c14e,#d94e54)";
+ const background=make("rect",{x:margin,y:margin,width:size,height:size,fill:"#07101a"});svg.appendChild(background);
+ samples.forEach((sample,index)=>{
+  const column=index%hCount,row=Math.floor(index/hCount);
+  const fieldValue=sample[componentKey],rect=make("rect",{x:margin+column*cellWidth,y:margin+(ny-1-row)*cellHeight,width:cellWidth,height:cellHeight,fill:fieldColor(fieldValue,min,max,signed),class:"field-cell"+(index===selectedFieldSample?" probe":"")});
+  rect.setAttribute("aria-label","x "+sample.x_m+" m, y "+sample.y_m+" m, "+componentName+" "+fieldValue+" T");
+  rect.addEventListener("click",()=>{selectedFieldSample=index;svg.querySelectorAll(".field-cell").forEach((cell,cellIndex)=>cell.classList.toggle("probe",cellIndex===index));showProbe(sample)});
+  svg.appendChild(rect)
+ });
+ const axisLabel=(text,x,y,anchor)=>{const node=make("text",{x,y,fill:"#9bb4c7","font-size":13,"text-anchor":anchor});node.textContent=text;svg.appendChild(node)};
+ const hName=plane==="yz"?"Y (m)":"X (m)",vName=plane==="xy"?"Y (m)":"Z (m)";
+ axisLabel(hName,margin+size/2,628,"middle");axisLabel(vName,14,margin+size/2,"middle");
+ axisLabel(hRange[0].toFixed(3),margin,margin+size+18,"start");axisLabel(hRange[1].toFixed(3),margin+size,margin+size+18,"end");
+ axisLabel(vRange[0].toFixed(3),margin-8,margin+size,"end");axisLabel(vRange[1].toFixed(3),margin-8,margin+8,"end");
+ $("fieldScaleMin").textContent="Minimum "+componentName+": "+min.toExponential(3)+" T";$("fieldScaleMax").textContent="Maximum "+componentName+": "+max.toExponential(3)+" T";
+ $("fieldEvidence").textContent=payload.evidence_status+" / "+payload.solver;
+ $("fieldProvenance").textContent=payload.geometry_id+" / "+payload.provenance.calculation_sha256;
+ fieldSamples=samples;fieldResponse=payload;if(selectedFieldSample<0)selectedFieldSample=Math.floor(samples.length/2);selectedFieldSample=Math.max(0,Math.min(selectedFieldSample,samples.length-1));showProbe(samples[selectedFieldSample]);
+ $("fieldPlaneSummary").textContent="BACKEND SAMPLES · "+plane.toUpperCase()+" · "+fixedAxis+" = "+coordinate.toPrecision(4)+" m";
+ $("fieldStatus").textContent=hCount+" × "+vCount+" "+plane.toUpperCase()+" samples from Python backend; fixed "+fixedAxis+"="+coordinate.toPrecision(4)+" m; "+payload.provenance.elapsed_ms.toFixed(1)+" ms."
+}
+async function loadField(){
+ $("loadField").disabled=true;$("fieldStatus").textContent="Requesting bounded samples from the Python engine…";
+ try{
+  const plane=$("fieldPlane").value,coordinate=Number($("fieldCoordinate").value);
+  if(!Number.isFinite(coordinate))throw new Error("Field plane coordinate is invalid");
+  const epsilon=1e-6;
+  const request=plane==="xy"
+   ?{x_range_m:[-0.08,0.08],y_range_m:[-0.08,0.08],z_range_m:[coordinate,coordinate+epsilon],nx:25,ny:25,nz:2}
+   :plane==="xz"
+   ?{x_range_m:[-0.08,0.08],y_range_m:[coordinate,coordinate+epsilon],z_range_m:[-0.08,0.08],nx:25,ny:2,nz:25}
+   :{x_range_m:[coordinate,coordinate+epsilon],y_range_m:[-0.08,0.08],z_range_m:[-0.08,0.08],nx:2,ny:25,nz:25};
+  if(workingGeometry)request.geometry=geometryRequestPayload(workingGeometry);
+  const response=await fetch("/api/v1/field/samples",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||("Field request failed ("+response.status+")"));
+  renderField(payload)
+ }catch(error){$("fieldStatus").textContent="Field sampling failed: "+error.message}
+ finally{$("loadField").disabled=false}
+}
+async function pollInverseJob(jobId){
+ for(let i=0;i<900;i++){
+  const response=await fetch("/api/v1/inverse-design/jobs/"+jobId);
+  const payload=await response.json();
+  if(payload.status==="completed")return payload;
+  if(payload.status==="failed")throw new Error("Inverse design failed");
+  await new Promise(resolve=>setTimeout(resolve,50))
+ }
+ throw new Error("Inverse design poll timeout")
+}
+async function runInverse(){
+ const ringSpecs=[
+  {ring_id:"LOWER",count:8,radius_m:.04,z_center_m:-.012,dimensions_m:[.01,.01,.01],magnetization_magnitude_Am:8e5,pattern:"custom",phase_rad:0},
+  {ring_id:"UPPER",count:8,radius_m:.04,z_center_m:.012,dimensions_m:[.01,.01,.01],magnetization_magnitude_Am:8e5,pattern:"custom",phase_rad:0}
+ ];
+ const bx=Number($("targetBx").value),by=Number($("targetBy").value),bz=Number($("targetBz").value);
+ if(![bx,by,bz].every(Number.isFinite)){ $("inverseStatus").textContent="Invalid target vector";return}
+ const payload={
+  ring_specs:ringSpecs,
+  points_m:[[0,0,0],[.020,0,0]],
+  target_B_T:[[bx,by,bz],[0,0,0]],
+  initial_angles_rad:Array.from({length:16},(_,index)=>2*Math.PI*index/16),
+  method:$("inverseMethod").value,
+  seed:Number($("inverseSeed").value)
+ };
+ $("runInverse").disabled=true;$("inverseStatus").textContent="Queueing fixed-magnetization inverse solve…";
+ try{
+  const response=await fetch("/api/v1/inverse-design/solve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const queued=await response.json();
+  if(!response.ok)throw new Error(queued.error||"Inverse design rejected");
+  $("inverseStatus").textContent="Running "+queued.job_id+"…";
+  const completed=await pollInverseJob(queued.job_id);
+  const result=completed.result;
+  $("inverseStatus").textContent=result.evidence_status+" · "+result.method;
+  $("inverseResult").textContent=JSON.stringify(result.objective_metrics,null,2);
+  $("inverseAngles").replaceChildren(...result.best_angles_rad.map((angle,index)=>{
+   const row=document.createElement("div");row.className="kv";
+   const name=document.createElement("span"),value=document.createElement("b");
+   name.textContent=(index<8?"LOWER_":"UPPER_")+String(index%8).padStart(2,"0");
+   value.textContent=angle.toFixed(6)+" rad";row.append(name,value);return row
+  }));
+ }catch(error){$("inverseStatus").textContent="Inverse design failed: "+error.message}
+ finally{$("runInverse").disabled=false}
+}
+function renderInteraction(){
+ if(!interactionResponse)return;
+ const magnetId=$("interactionMagnet").value;
+ const individual=interactionResponse.individual_magnet_records.find(item=>item.magnet_id===magnetId);
+ if(!individual)return;
+ const formatVector=value=>value?value.map(v=>v.toExponential(4)).join(", "):"—";
+ $("interactionSummary").textContent=
+  "External |B| "+(individual.external_magnitude_T==null?"—":individual.external_magnitude_T.toExponential(6)+" T")+
+  " · external B "+formatVector(individual.external_field_at_center_T)+" T"+
+  " · parallel "+formatVector(individual.parallel_external_field_T)+" T"+
+  " · transverse "+formatVector(individual.transverse_external_field_T)+" T";
+ const rows=interactionResponse.pairwise_records.filter(item=>item.affected_magnet_id===magnetId);
+ while($("interactionTable").firstChild)$("interactionTable").removeChild($("interactionTable").firstChild);
+ rows.forEach(record=>{
+  const tr=document.createElement("tr");
+  const values=[record.source_magnet_id,record.status,...(record.field_T?record.field_T:[null,null,null]),record.magnitude_T];
+  values.forEach((value,index)=>{
+   const td=document.createElement("td");td.style.padding="6px 8px";td.style.borderBottom="1px solid #1c2a39";
+   td.textContent=index>=2&&index<=4&&typeof value==="number"?value.toExponential(5):typeof value==="number"?value.toExponential(5):(value??"—");
+   tr.appendChild(td)
+  });
+  $("interactionTable").appendChild(tr)
+ });
+ $("interactionStatus").textContent=individual.status+" · "+individual.pair_count+" sources · "+individual.unsupported_source_count+" unsupported";
+}
+async function loadInteraction(){
+ $("loadInteraction").disabled=true;$("interactionStatus").textContent="Requesting backend interaction analysis…";
+ try{
+  let response;
+  if(workingGeometry){
+   response=await fetch("/api/v1/interaction/analysis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(geometryRequestPayload(workingGeometry))})
+  }else{
+   response=await fetch("/api/v1/interaction/analysis")
+  }
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"Interaction request failed");
+  interactionResponse=payload;
+  $("interactionMagnet").replaceChildren(...payload.individual_magnet_records.map(record=>{
+   const option=document.createElement("option");option.value=record.magnet_id;option.textContent=record.magnet_id;return option
+  }));
+  renderInteraction()
+ }catch(error){$("interactionStatus").textContent="Interaction analysis failed: "+error.message}
+ finally{$("loadInteraction").disabled=false}
+}
+async function run(){
+ if($("run").disabled)return;
+ $("run").disabled=true;$("runTop").disabled=true;clearResult();
+ $("status").textContent="Submitting bounded calculation…";
+ try{
+  const payload={action:$("action").value,n_r:Number($("nr").value),n_phi:Number($("nphi").value),n_z:Number($("nz").value)};
+  const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  let d;try{d=await r.json()}catch(e){throw new Error("Server returned invalid JSON")}
+  if(!r.ok)throw new Error(d.error||("Request rejected ("+r.status+")"));
+  $("j_id").textContent=d.job_id;$("j_state").textContent="Queued";await poll(d.job_id)
+ }catch(e){$("status").textContent="Request failed: "+e.message;enableRun()}
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));if(b.dataset.view==="field"&&!fieldSamples)loadField();if(b.dataset.view==="interaction"&&!interactionResponse)loadInteraction()}));
 $("run").addEventListener("click",run);$("runTop").addEventListener("click",run);$("refresh").addEventListener("click",health);
-$("geometryFacts").innerHTML='<div class="kv"><span>Magnets</span><b>16</b></div><div class="kv"><span>Rings</span><b>2 × 8</b></div><div class="kv"><span>Radius</span><b>40 mm</b></div><div class="kv"><span>Magnet size</span><b>10 mm cube</b></div><div class="kv"><span>Ring planes</span><b>±12 mm</b></div><div class="kv"><span>Pattern</span><b>Ideal dipole Halbach</b></div>';
-health();
+$("loadField").addEventListener("click",loadField);
+$("fieldComponent").addEventListener("change",()=>{if(fieldResponse)renderField(fieldResponse)});
+$("fieldPlane").addEventListener("change",()=>{const plane=$("fieldPlane").value;$("fieldCoordinate").value=plane==="xy"?0:0.02;fieldSamples=null;fieldResponse=null;selectedFieldSample=-1;loadField()});
+$("fieldCoordinate").addEventListener("change",()=>{fieldSamples=null;fieldResponse=null;selectedFieldSample=-1;loadField()});
+$("loadInteraction").addEventListener("click",loadInteraction);
+$("interactionMagnet").addEventListener("change",renderInteraction);
+$("runInverse").addEventListener("click",runInverse);
+$("loadGeometryHash").addEventListener("input",()=>{$("loadGeometry").disabled=! /^[0-9a-f]{64}$/.test($("loadGeometryHash").value.trim())});
+$("magnetSelect").addEventListener("change",()=>showSelectedMagnet($("magnetSelect").value));
+$("duplicateGeometry").addEventListener("click",()=>{
+ if(!referenceGeometry)return;
+ workingGeometry=cloneGeometry(referenceGeometry);
+ workingGeometry.geometry_id="editable-"+referenceGeometry.geometry_id;
+ geometryUndo=[];geometryRedo=[];
+ assemblyGeometry=cloneGeometry(workingGeometry);
+ $("geometryEditor").style.display="flex";
+ $("saveGeometry").disabled=false;$("loadGeometry").disabled=false;
+ $("geometrySummary").textContent="Editable immutable revision · "+workingGeometry.geometry_id;
+ $("geometryEditStatus").textContent="Editable snapshot created. Apply validates before use.";
+ $("resetGeometry").disabled=false;$("undoGeometry").disabled=true;$("redoGeometry").disabled=true;
+ populateGeometryFacts();showSelectedMagnet(selectedMagnetId||workingGeometry.magnets[0].magnet_id)
+});
+$("applyGeometry").addEventListener("click",async()=>{
+ if(!workingGeometry||!selectedMagnetId)return;
+ const magnet=workingGeometry.magnets.find(item=>item.magnet_id===selectedMagnetId);
+ if(!magnet)return;
+ const updated=cloneGeometry(workingGeometry);
+ const target=updated.magnets.find(item=>item.magnet_id===selectedMagnetId);
+ target.center_m=[Number($("centerX").value),Number($("centerY").value),Number($("centerZ").value)];
+ target.dimensions_m=[Number($("dimensionX").value),Number($("dimensionY").value),Number($("dimensionZ").value)];
+ target.magnetization_global_Am=[Number($("magnetizationX").value),Number($("magnetizationY").value),Number($("magnetizationZ").value)];
+ try{
+  const response=await fetch("/api/v1/geometry/validate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(geometryRequestPayload(updated))});
+  const validated=await response.json();
+  if(!response.ok)throw new Error(validated.error||"Geometry validation failed");
+  geometryUndo.push(cloneGeometry(workingGeometry));geometryRedo=[];
+  workingGeometry=cloneGeometry(validated);assemblyGeometry=cloneGeometry(validated);
+  $("geometrySummary").textContent=validated.geometry_id+" · validated editable revision";
+  $("geometryEditStatus").textContent="Validated geometry revision "+validated.geometry_sha256;
+  $("undoGeometry").disabled=false;$("redoGeometry").disabled=true;
+  $("saveGeometry").disabled=false;$("loadGeometry").disabled=false;
+  populateGeometryFacts();showSelectedMagnet(selectedMagnetId)
+ }catch(error){$("geometryEditStatus").textContent="Geometry validation failed: "+error.message}
+});
+$("undoGeometry").addEventListener("click",()=>{
+ if(!workingGeometry||geometryUndo.length===0)return;
+ geometryRedo.push(cloneGeometry(workingGeometry));workingGeometry=geometryUndo.pop();assemblyGeometry=cloneGeometry(workingGeometry);
+ $("redoGeometry").disabled=false;$("undoGeometry").disabled=geometryUndo.length===0;
+ populateGeometryFacts();showSelectedMagnet(selectedMagnetId)
+});
+$("redoGeometry").addEventListener("click",()=>{
+ if(!workingGeometry||geometryRedo.length===0)return;
+ geometryUndo.push(cloneGeometry(workingGeometry));workingGeometry=geometryRedo.pop();assemblyGeometry=cloneGeometry(workingGeometry);
+ $("undoGeometry").disabled=false;$("redoGeometry").disabled=geometryRedo.length===0;
+ populateGeometryFacts();showSelectedMagnet(selectedMagnetId)
+});
+$("resetGeometry").addEventListener("click",()=>{
+ workingGeometry=null;assemblyGeometry=cloneGeometry(referenceGeometry);geometryUndo=[];geometryRedo=[];
+ $("geometryEditor").style.display="none";$("geometrySummary").textContent="READ-ONLY BACKEND REFERENCE";
+ $("geometryEditStatus").textContent="Canonical reference restored.";
+ $("resetGeometry").disabled=true;$("undoGeometry").disabled=true;$("redoGeometry").disabled=true;
+ populateGeometryFacts();showSelectedMagnet(selectedMagnetId||referenceGeometry.magnets[0].magnet_id)
+});
+$("saveGeometry").addEventListener("click",async()=>{
+ if(!workingGeometry)return;
+ try{
+  const response=await fetch("/api/v1/geometry/snapshots",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(geometryRequestPayload(workingGeometry))});
+  const saved=await response.json();
+  if(!response.ok)throw new Error(saved.error||"Snapshot save failed");
+  $("loadGeometryHash").value=saved.geometry_sha256;
+  $("geometryEditStatus").textContent="Snapshot saved: "+saved.geometry_sha256;
+ }catch(error){$("geometryEditStatus").textContent="Snapshot save failed: "+error.message}
+});
+$("loadGeometry").addEventListener("click",async()=>{
+ const digest=$("loadGeometryHash").value.trim();
+ if(!/^[0-9a-f]{64}$/.test(digest)){ $("geometryEditStatus").textContent="Load failed: enter a 64-character lowercase SHA-256";return}
+ try{
+  const response=await fetch("/api/v1/geometry/snapshots/"+digest);
+  const loaded=await response.json();
+  if(!response.ok)throw new Error(loaded.error||"Snapshot load failed");
+  workingGeometry=cloneGeometry(loaded);assemblyGeometry=cloneGeometry(loaded);geometryUndo=[];geometryRedo=[];
+  $("geometryEditor").style.display="flex";$("saveGeometry").disabled=false;
+  $("resetGeometry").disabled=false;$("undoGeometry").disabled=true;$("redoGeometry").disabled=true;
+  $("geometrySummary").textContent=loaded.geometry_id+" · loaded immutable snapshot";
+  $("geometryEditStatus").textContent="Snapshot loaded: "+loaded.geometry_sha256;
+  populateGeometryFacts();showSelectedMagnet(loaded.magnets[0]?.magnet_id)
+ }catch(error){$("geometryEditStatus").textContent="Snapshot load failed: "+error.message}
+});
+$("resetCamera").addEventListener("click",()=>{camera.yaw=.75;camera.pitch=.6;camera.distance=.2;camera.panX=0;camera.panY=0;renderAssembly()});
+$("openField").addEventListener("click",()=>document.querySelector('.tab[data-view="field"]').click());
+let cameraDrag=null;
+$("assemblyScene").addEventListener("pointerdown",event=>{
+ if(event.button!==0)return;
+ const magnet=event.target.closest("[data-magnet-id]");
+ cameraDrag={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,shift:event.shiftKey,moved:false,magnetId:magnet?.getAttribute("data-magnet-id")||null};
+ $("assemblyScene").classList.add("dragging");$("assemblyScene").setPointerCapture(event.pointerId)
+});
+$("assemblyScene").addEventListener("pointermove",event=>{
+ if(!cameraDrag)return;
+ const dx=event.clientX-cameraDrag.x,dy=event.clientY-cameraDrag.y;
+ if(Math.hypot(event.clientX-cameraDrag.startX,event.clientY-cameraDrag.startY)>4)cameraDrag.moved=true;
+ if(cameraDrag.shift){camera.panX+=dx;camera.panY+=dy}
+ else{camera.yaw+=dx*.008;camera.pitch=Math.max(-1.25,Math.min(1.25,camera.pitch+dy*.008))}
+ cameraDrag.x=event.clientX;cameraDrag.y=event.clientY;renderAssembly()
+});
+const finishCameraDrag=selectMagnet=>{
+ const drag=cameraDrag;cameraDrag=null;$("assemblyScene").classList.remove("dragging");
+ if(selectMagnet&&drag&&!drag.moved&&drag.magnetId)showSelectedMagnet(drag.magnetId)
+};
+$("assemblyScene").addEventListener("pointerup",()=>finishCameraDrag(true));
+$("assemblyScene").addEventListener("pointercancel",()=>finishCameraDrag(false));
+$("assemblyScene").addEventListener("wheel",event=>{
+ event.preventDefault();camera.distance=Math.max(.09,Math.min(.8,camera.distance*Math.exp(event.deltaY*.001)));renderAssembly()
+},{passive:false});
+health();loadAssembly();
 </script></body></html>

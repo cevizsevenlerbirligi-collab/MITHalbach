@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "study": "Independent post-processing cross-check of 2D Maxwell-stress torque",
+  "evidence_status": "NUMERICAL_CROSSCHECK_OUTPUT_NOT_YET_REVIEWED",
+  "model_scope": "Same 2D linear isotropic fixed-permeability synthetic Az solution; independent field-derivative, contour-interpolation and torque-integration post-processing only; not an independent PDE solver or experiment",
+  "geometry": {
+    "r_max_m": 0.08,
+    "axial_length_m": 0.02,
+    "contour_radii_m": [
+      0.025,
+      0.03,
+      0.035
+    ],
+    "meshes": [
+      [
+        64,
+        128
+      ],
+      [
+        128,
+        256
+      ],
+      [
+        256,
+        512
+      ]
+    ],
+    "sectors": [
+      {
+        "sector_id": "inner_rotor_sector",
+        "r_inner_m": 0.0125,
+        "r_outer_m": 0.0225,
+        "theta_center_rad": 0.0,
+        "angular_width_rad": 1.5707963267948966,
+        "mu_r": 1.05,
+        "remanence_t": 0.8,
+        "magnetization_angle_rad": 0.17
+      },
+      {
+        "sector_id": "outer_stator_sector",
+        "r_inner_m": 0.04,
+        "r_outer_m": 0.05,
+        "theta_center_rad": 1.5707963267948966,
+        "angular_width_rad": 1.5707963267948966,
+        "mu_r": 1.05,
+        "remanence_t": 0.8,
+        "magnetization_angle_rad": 1.13
+      }
+    ],
+    "solver_relative_tolerance": 1e-09
+  },
+  "source_hashes": {
+    "runner_sha256": "ec0122361eb8d64ef32dbb95a8b86c28963934b30f69f60587c5202cb3b5cb33",
+    "solver_sha256": "d6242b77b05246a8ad9162a155e5fa8532c8245210c85ad995cc9f85dd53f274"
+  },
+  "results": [
+    {
+      "mesh": "64x128",
+      "pcg_converged": true,
+      "pcg_relative_residual": 8.922833625102229e-10,
+      "pcg_iterations": 485,
+      "contours": [
+        {
+          "radius_m": 0.025,
+          "production_torque_Nm": 0.022298050862955446,
+          "independent_torque_Nm": 0.019141420293991265,
+          "absolute_difference_Nm": 0.003156630568964182,
+          "relative_difference": 0.14156531386375146,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.03,
+          "production_torque_Nm": 0.022303223255623797,
+          "independent_torque_Nm": 0.022301080503661395,
+          "absolute_difference_Nm": 2.142751962402184e-06,
+          "relative_difference": 9.607364540288523e-05,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.035,
+          "production_torque_Nm": 0.022306334165010006,
+          "independent_torque_Nm": 0.02229465661985068,
+          "absolute_difference_Nm": 1.1677545159325536e-05,
+          "relative_difference": 0.0005235080346659147,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        }
+      ],
+      "maximum_relative_difference": 0.14156531386375146
+    },
+    {
+      "mesh": "128x256",
+      "pcg_converged": true,
+      "pcg_relative_residual": 9.933288740116854e-10,
+      "pcg_iterations": 1037,
+      "contours": [
+        {
+          "radius_m": 0.025,
+          "production_torque_Nm": 0.022278462656671966,
+          "independent_torque_Nm": 0.02221612554895549,
+          "absolute_difference_Nm": 6.233710771647721e-05,
+          "relative_difference": 0.002798088390439655,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.03,
+          "production_torque_Nm": 0.022279754017462412,
+          "independent_torque_Nm": 0.022279247299756385,
+          "absolute_difference_Nm": 5.067177060273653e-07,
+          "relative_difference": 2.2743415642300646e-05,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.035,
+          "production_torque_Nm": 0.022280532162849188,
+          "independent_torque_Nm": 0.022277651983460278,
+          "absolute_difference_Nm": 2.88017938891022e-06,
+          "relative_difference": 0.00012926887777450234,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        }
+      ],
+      "maximum_relative_difference": 0.002798088390439655
+    },
+    {
+      "mesh": "256x512",
+      "pcg_converged": true,
+      "pcg_relative_residual": 9.85286130257873e-10,
+      "pcg_iterations": 2135,
+      "contours": [
+        {
+          "radius_m": 0.025,
+          "production_torque_Nm": 0.02227700888902688,
+          "independent_torque_Nm": 0.022277857411971046,
+          "absolute_difference_Nm": 8.485229441648756e-07,
+          "relative_difference": 3.8088175558073204e-05,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.03,
+          "production_torque_Nm": 0.0222773294081213,
+          "independent_torque_Nm": 0.022277199380552858,
+          "absolute_difference_Nm": 1.3002756844154861e-07,
+          "relative_difference": 5.836766430097608e-06,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        },
+        {
+          "radius_m": 0.035,
+          "production_torque_Nm": 0.02227752264152354,
+          "independent_torque_Nm": 0.02227680286057009,
+          "absolute_difference_Nm": 7.197809534509325e-07,
+          "relative_difference": 3.230973950888586e-05,
+          "production_method": "numpy.gradient + linear radial interpolation",
+          "independent_method": "Fourier spectral angular derivative + fourth-order five-point radial derivative + five-node Lagrange evaluation"
+        }
+      ],
+      "maximum_relative_difference": 3.8088175558073204e-05
+    }
+  ]
+}

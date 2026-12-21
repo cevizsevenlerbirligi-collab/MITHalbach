@@ -2,8 +2,8 @@
 
 **Date:** 2026-11-28  
 **Subsystem:** GetDP scalar-potential FEM discretization and mesh refinement  
-**First failed refinement:** [run #46162192737](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162192737)  
-**Quadratic-element integration failure:** [run #46162450859](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162450859)
+**First failed refinement:** [run #46162192737](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162192737)  
+**Quadratic-element integration failure:** [run #46162450859](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162450859)
 
 ## 1. First-order refinement evidence
 
@@ -39,7 +39,7 @@ GetDP's official elasticity template includes a 6-point rule for `Triangle2` and
 
 ## 4. First successful quadratic-element refinement result
 
-Run [#46162684988](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162684988) executed the three P2 levels plus the larger-domain case. The case-local Triangle2/Tetrahedron2 integration extension worked. Results:
+Run [#46162684988](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162684988) executed the three P2 levels plus the larger-domain case. The case-local Triangle2/Tetrahedron2 integration extension worked. Results:
 - finest adjacent mesh change: **4.6585%**, failing the preregistered 3% threshold;
 - maximum analytic vector error: **1.4816%**, passing the 10% threshold;
 - air-domain sensitivity: **1.6753%**, passing the 2% threshold.
@@ -51,7 +51,7 @@ A passing P2 run would still be a numerical validation of the idealized uniform-
 
 ## 5. Four-level P2 convergence: successful resolution
 
-**Successful run:** [#46162983215](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46162983215)  
+**Successful run:** [#46162983215](https://github.com/[original repository owner]/MITHalbach/actions/runs/46162983215)  
 **Exact commit:** `db590f11ad1454dd5e635c813741647cb52062be`  
 **Artifact:** `mithalbach-fem-refinement`, artifact ID `15271030830`  
 **Artifact SHA-256:** `ed80f0af9f9a0d33dea12cbbbdcdb33650c797d71cb25637a518544a84e8b521`
@@ -85,7 +85,7 @@ The next engineering gate is now **independent numerical verification and the un
 
 ## 6. Executed independent volume-integral verification
 
-**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/salihdursun127-fesdpr/MITHalbach/actions/runs/46164618944)  
+**Workflow:** [independent-volume-integral-verification #46164618944](https://github.com/[original repository owner]/MITHalbach/actions/runs/46164618944)  
 **Commit:** `fdcb19463dad9c924ffa10bbd1ad44f78ecc7d68`  
 **Artifact:** `mithalbach-independent-volume-verification`, ID `15270817847`  
 **Artifact ZIP SHA-256:** `f668f5c5885e025fafc836fda76def865c6548ac8dd780d75b615f6d391a8b41`  
