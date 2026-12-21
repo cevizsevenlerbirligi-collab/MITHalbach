@@ -4,6 +4,8 @@ Status date: 2026-12-21
 Deployment status: NOT_DEPLOYED  
 Public URL: none
 
+> **Latest audit:** The existing project `mit-halbach-z97x` is not visible in the authenticated account's only accessible Hobby team. No project was linked or changed. See [the deployment completion report](MITHALBACH_VERCEL_DEPLOYMENT_COMPLETION_REPORT.md) for the Vercel discovery, configuration audit, exact test results, and required owner action.
+
 ## Locally implemented and published
 
 - `public/` provides the responsive homepage, magnetic-field workspace, bounded Halbach comparison, and model/evidence explanation.

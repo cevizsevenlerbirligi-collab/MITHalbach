@@ -2,7 +2,7 @@
 
 Run date: 2026-12-21  
 Repository: public GitHub repository, branch `main`  
-Revision tested: `ecc15d5df33065ac7e429b295ebf13999b8f445b`
+Revision tested: `47808f223cea5e4e595e1f7e5d0ffe4d322285d7`
 
 ## Independent clean-clone verification
 
@@ -16,10 +16,10 @@ Revision tested: `ecc15d5df33065ac7e429b295ebf13999b8f445b`
 | Tests run | 572 |
 | Passed | 572 |
 | Failed / errors / skipped | 0 / 0 / 0 |
-| unittest-reported duration | 104.837 s |
+| unittest-reported duration | 157.116 s |
 | Exit code | 0 |
 
-The verification environment installed the declared NumPy and optional `mpmath` dependencies. No original source checkout was used as the test working tree.
+The verification environment installed the declared NumPy and optional `mpmath` dependencies. No original source checkout was used as the test working tree. A prior staging run reported two skips; these correspond to the two optional high-precision Newell tests guarded by `mpmath`. With the `verification` extra installed in this clean clone, both ran and passed.
 
 ## Transfer integrity
 
