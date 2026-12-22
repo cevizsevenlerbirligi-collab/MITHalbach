@@ -196,7 +196,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   ringX(generator,"GeneratorStatorCoreRim",.51,.05,m.steel).position.x=1.79;
   const genRotor=new THREE.Group(); genRotor.name="GeneratorRotor"; generator.add(genRotor);
   cylX(genRotor,"GeneratorRotorCore",1.79,1.02,.29,m.shaft,32);
-  ringX(genRotor,"GeneratorRotorRim",.30,.045,m.cyan);
+  ringX(genRotor,"GeneratorRotorRim",.30,.045,m.cyan).position.x=1.79;
   for(let i=0;i<12;i++){
     const a=i*Math.PI*2/12;
     const coil=add(generator,"WindingRepresentation"+(i+1),new THREE.BoxGeometry(.68,.08,.08),i%2?m.blue:m.cyan);
