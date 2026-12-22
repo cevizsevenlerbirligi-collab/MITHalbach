@@ -262,13 +262,13 @@ The artifact is reproducible from `scripts/run_cmg_magnetization_cross_validatio
 | Table 3 radii, pole counts, widths, material values | SOURCE-CONFIRMED |
 | 2024 source does not specify active axial length in Table 3 | SOURCE-CONFIRMED |
 | Two magnetization frames are mathematically different | ANALYTICALLY-DERIVED |
-| Fourier coefficient and reconstruction implementation | NUMERICALLY-VERIFIED after CI |
-| Sector/Fourier field comparison with shared PCG solver | NUMERICALLY-VERIFIED after CI; not independent solver validation |
-| Agreement against independent analytical SVM/FEM | UNRESOLVED / not performed |
-| Physical experimental validation | Not performed |
+| Analytic Fourier coefficients against independent dense quadrature | INDEPENDENTLY-CROSS-CHECKED (CI run #48) |
+| Fourier truncation and sector/Fourier field comparisons with shared PCG solver | NUMERICALLY-VERIFIED (CI run #50); not independent field-solver validation |
+| Agreement against an independent analytical SVM or FEM field solver | UNRESOLVED |
+| Physical experimental validation | UNRESOLVED |
 | Exact magnetization pattern and absolute phase of the 2024 case | UNRESOLVED |
 
-No conclusion in this phase is EXPERIMENTALLY-VALIDATED.
+No conclusion in this phase is EXPERIMENTALLY-VALIDATED. The dense-quadrature check independently verifies the Fourier coefficient formulas, but the two field runs still share one PDE solver.
 
 ## 11. Next research task
 
