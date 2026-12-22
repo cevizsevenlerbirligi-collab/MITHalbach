@@ -33,12 +33,12 @@ def run() -> dict:
     for pattern in ("piecewise_global_vector", "radial_local_components"):
         sweep = []
         for angular_cells, order in (
-            (256, 16), (256, 32), (512, 32), (512, 64), (512, 128)
+            (128, 16), (128, 32), (256, 32), (256, 64)
         ):
             result = compare_sector_and_fourier_magnetization(
                 CASE,
                 outer_radius_m=0.1,
-                radial_cells=100,
+                radial_cells=200,
                 angular_cells=angular_cells,
                 maximum_harmonic_order=order,
                 magnetization_pattern=pattern,
@@ -50,21 +50,26 @@ def run() -> dict:
                 "magnetization_error": result["magnetization_error"],
             })
         report["representation_sweeps"][pattern] = sweep
-        field_result = compare_sector_and_fourier_magnetization(
-            CASE,
-            outer_radius_m=0.1,
-            radial_cells=80,
-            angular_cells=256,
-            maximum_harmonic_order=64,
-            magnetization_pattern=pattern,
-            solve_fields=True,
-            relative_tolerance=1e-7,
-        )
-        report["shared_solver_field_comparisons"][pattern] = {
-            "grid": field_result["grid"],
-            "magnetization_error": field_result["magnetization_error"],
-            "field_solver_comparison": field_result["field_solver_comparison"],
-        }
+        field_grid_results = []
+        for radial_cells, angular_cells, order in (
+            (200, 128, 32), (240, 256, 64)
+        ):
+            field_result = compare_sector_and_fourier_magnetization(
+                CASE,
+                outer_radius_m=0.1,
+                radial_cells=radial_cells,
+                angular_cells=angular_cells,
+                maximum_harmonic_order=order,
+                magnetization_pattern=pattern,
+                solve_fields=True,
+                relative_tolerance=1e-7,
+            )
+            field_grid_results.append({
+                "grid": field_result["grid"],
+                "magnetization_error": field_result["magnetization_error"],
+                "field_solver_comparison": field_result["field_solver_comparison"],
+            })
+        report["shared_solver_field_comparisons"][pattern] = field_grid_results
     return report
 
 
