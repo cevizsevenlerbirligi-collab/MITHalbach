@@ -203,6 +203,10 @@
     box(3.05+separation,0,-0.05,0.86,0.82,1.05,palette.graphite,{stroke:"#527187"});
     box(3.05+separation,-0.42,0.18,0.45,0.025,0.5,palette.cyan,{stroke:"#1b3a4b"});
     for(let i=0;i<3;i++) box(2.55+separation,0.15-i*0.16,-0.05,0.28,0.045,0.045,palette.copper);
+    // Dedicated MPPT controller cabinet, distinct from the power converter.
+    box(4.08+separation,0,-0.05,0.58,0.68,0.82,palette.blueDark,{stroke:"#6b9fff"});
+    box(4.08+separation,-0.35,0.16,0.27,0.025,0.38,palette.cyan,{stroke:"#1b3a4b"});
+    edge([3.52+separation,0,-0.05],[3.78+separation,0,-0.05],palette.copper,3,0.95);
     // Nacelle cutaway window and support frame.
     if(xray||magnetic||exploded){
       edge([-3.55,-0.37,0.62],[0.92, -0.37,0.62],"#78aabd",1.2,0.75);
