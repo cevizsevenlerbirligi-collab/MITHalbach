@@ -27,6 +27,14 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
         outer = [s for s in sectors if s["sector_id"].startswith("outer_pm_")]
         self.assertEqual(len(inner), 4)
         self.assertEqual(len(outer), 10)
+        self.assertEqual(
+            [item["sector_id"] for item in inner],
+            [f"inner_pm_{index:02d}" for index in range(4)],
+        )
+        self.assertEqual(
+            [item["sector_id"] for item in outer],
+            [f"outer_pm_{index:02d}" for index in range(10)],
+        )
         self.assertEqual(metadata["magnetization_scenario"],
                          "piecewise_global_vector_radial_at_magnet_centres_assumed_not_source_confirmed")
         for group in (inner, outer):
@@ -238,7 +246,19 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
         self.assertIsNotNone(result["field_solver_comparison"])
         self.assertTrue(result["field_solver_comparison"]["inner_solution"]["converged"])
         self.assertTrue(result["field_solver_comparison"]["fourier_solution"]["converged"])
+        self.assertLess(
+            result["field_solver_comparison"]["inner_solution"]["relative_residual"],
+            1e-7,
+        )
+        self.assertLess(
+            result["field_solver_comparison"]["fourier_solution"]["relative_residual"],
+            1e-7,
+        )
         self.assertIn("inner_airgap", result["field_solver_comparison"]["airgap_metrics"])
+        for gap in ("inner_airgap", "outer_airgap"):
+            metrics = result["field_solver_comparison"]["airgap_metrics"][gap]
+            self.assertLess(metrics["B_magnitude_T"]["relative_rms"], 0.07)
+            self.assertLess(metrics["B_theta_T"]["relative_rms"], 0.12)
         self.assertFalse(result["evidence_scope"]["experimental_validation"])
         self.assertIn("same", result["evidence_scope"]["field_comparison"])
 
