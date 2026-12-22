@@ -187,6 +187,8 @@
     for(let i=0;i<3;i++) beamBlade(state.bladeAngle+TAU*i/3,2.15,0.35,0.11,i===1?palette.white:palette.steel);
     // Main shaft and coupling, aligned on drivetrain axis.
     cylinderX(-4.08,-0.65,0.105,palette.copper,24);
+    const shaftMarkAngle=state.innerAngle;
+    box(-2.0,0.14*Math.cos(shaftMarkAngle),0.14*Math.sin(shaftMarkAngle),0.62,0.065,0.065,palette.gold,{rotateX:shaftMarkAngle});
     cylinderX(-0.75,-0.45,0.19,palette.steel,24);
     cylinderX(-0.6,0.9,0.11,palette.copper,20);
     // Gear body and axial separators.
