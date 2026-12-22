@@ -264,7 +264,7 @@ At (N_r=240), (N_\theta=512), and maximum harmonic order 192, the field differen
 
 Both sector-source and Fourier-source PCG solves converged, with relative residuals from approximately (9.62\times10^{-8}\) to (9.98\times10^{-8}\). The magnetization-vector RMS truncation error remains about 6.71% (global-fixed) and 6.75% (local-radial) at order 192. The smaller field discrepancy is consistent with spatial smoothing by the elliptic field operator; it does not make the magnetization vectors themselves equivalent at this finite order.
 
-A separate CI run #52 (commit `b529f0fac824670ca89962ade6fb4cc1f9b4962c`) failed one unrelated HTTP integration test, `test_inverse_design_http_route_returns_bounded_simulation_result`, because its local server request timed out after 3 seconds. The FEM benchmark gate passed in that run. The same 617-test suite passed in run #53. The failure is retained as a transient integration-test failure, not hidden or reclassified as a CMG test failure.
+A separate CI run #52 (commit `b529f0fac824670ca89962ade6fb4cc1f9b4962c`) failed one unrelated HTTP integration test, `test_inverse_design_http_route_returns_bounded_simulation_result`, because its local server request timed out after 3 seconds. The FEM benchmark gate passed in that run. The same 617-test suite passed in runs #53, #54 and #56. Run #55 showed the same unrelated 3-second HTTP timeout. These failures are retained as transient local-platform integration-test failures, not hidden or reclassified as CMG test failures.
 
 ## 9. Discrepancies and unresolved questions
 
