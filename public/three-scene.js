@@ -45,7 +45,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     tower:{mastLength:2.1,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
     designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
-    mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
+    mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05,bearingStations:[-3.2,-1.0],bearingHousingOuterRadius:0.26},
     cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.025,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
   };
@@ -148,6 +148,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   cylX(shaft,"GearInputCoupling",-.16,.48,.19,m.steel,24);
   cylX(shaft,"GearOutputCoupling",.58,.8,.12,m.shaft,20);
   cylX(shaft,"GeneratorInputShaft",1.12,.52,.10,m.shaft,20);
+  // Two visible bearing stations support the long rotor shaft inside the nacelle.
+  for(const [index,x] of [-3.2,-1.0].entries()){
+    const pedestal=add(shaft,"MainBearingPedestal"+(index+1),new THREE.BoxGeometry(.46,.62,.72),m.dark);
+    pedestal.position.set(x,0,-.48);
+    const housing=ringX(shaft,"MainBearingHousing"+(index+1),.22,.065,m.steel);
+    housing.position.x=x;housing.position.z=.05;
+    const race=ringX(shaft,"MainBearingInnerRace"+(index+1),.145,.025,m.gold);
+    race.position.x=x;race.position.z=.05;
+  }
 
   // Coaxial magnetic gear: the seven-piece modulator is physically nested
   // between the inner and outer PM rotors. Counts are source-backed; all
