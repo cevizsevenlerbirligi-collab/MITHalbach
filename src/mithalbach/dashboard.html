@@ -58,10 +58,10 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <label><input id="cmgShowIron" type="checkbox" checked> Back iron</label>
 <label><input id="cmgShowModulator" type="checkbox" checked> Modulator</label>
 <label><input id="cmgShowShaft" type="checkbox" checked> Shaft</label>
-<label><input id="cmgSection" type="checkbox"> Hide -X PM/tooth sectors</label>
+<label><input id="cmgSection" type="checkbox"> Half-section cutaway (x ≥ 0)</label><label><input id="cmgTransparent" type="checkbox"> Transparent yokes</label>
 <label><input id="cmgExplode" type="checkbox"> Exploded view</label>
 </div>
-<div class="notice" id="cmg3dEvidence">Geometry preview only. The active axial length is not specified by the 2024 source. This is not a 3D electromagnetic solution. The sector visibility control hides discrete PM/tooth sectors on the -X half-plane; continuous back-iron rings remain intact.</div>
+<div class="notice" id="cmg3dEvidence">Geometry preview only. The active axial length is not specified by the 2024 source. This is not a 3D electromagnetic solution. Half-section mode clips all component angular intervals to x ≥ 0, including the shaft and back-iron rings; transparent yokes reveal internal PM sectors.</div>
 </article>
 <article class="panel"><div class="panelhead">SELECTED COMPONENT <small>MODEL TRACEABILITY</small></div><div class="body"><pre id="cmgComponentInfo">Select a component in the assembly.</pre></div></article>
 <article class="panel"><div class="panelhead">ASSEMBLY CONTENTS <small>CALCULATION GEOMETRY</small></div><div class="body" id="cmgAssemblyFacts"></div></article>
@@ -298,15 +298,24 @@ function renderCmgAssembly(){
   if(component.component_type==="back_iron"&&!$("cmgShowIron").checked)return false;
   if(component.component_type==="modulator_tooth"&&!$("cmgShowModulator").checked)return false;
   if(component.component_type==="shaft"&&!$("cmgShowShaft").checked)return false;
-  if($("cmgSection").checked&&Math.cos(component.geometry.theta_center_rad)<0)return false;
   return true
+ };
+ const angularIntervals=g=>{
+  const start=g.theta_center_rad-g.angular_width_rad/2,end=g.theta_center_rad+g.angular_width_rad/2;
+  if(!$("cmgSection").checked)return [[start,end]];
+  const intervals=[],tau=2*Math.PI;
+  const first=Math.floor((start-Math.PI/2)/tau)-1,last=Math.ceil((end+Math.PI/2)/tau)+1;
+  for(let k=first;k<=last;k++){
+   const low=-Math.PI/2+tau*k,high=Math.PI/2+tau*k;
+   const a=Math.max(start,low),b=Math.min(end,high);
+   if(b-a>1e-9)intervals.push([a,b])
+  }
+  return intervals
  };
  const explode=$("cmgExplode").checked;
  const records=[];
  cmgAssembly.components.filter(visible).forEach(component=>{
   const g=component.geometry,ri=g.r_inner_m,ro=g.r_outer_m;
-  const start=g.theta_center_rad-g.angular_width_rad/2,end=g.theta_center_rad+g.angular_width_rad/2;
-  const n=Math.max(4,Math.ceil(g.angular_width_rad/(Math.PI/32)));
   const zShift=explode?(component.kinematic_group==="inner_rotor"?-.018:component.kinematic_group==="outer_rotor"?.018:0):0;
   const z0=g.z_min_m+zShift,z1=g.z_max_m+zShift;
   const points=(radius,angle,z)=>[radius*Math.cos(angle),radius*Math.sin(angle),z];
@@ -317,30 +326,33 @@ function renderCmgAssembly(){
    records.push({component,projected,depth:projected.reduce((sum,p)=>sum+p.depth,0)/projected.length,
     color:shadeColor(color,factor),selected})
   };
-  for(let i=0;i<n;i++){
-   const a0=start+(end-start)*i/n,a1=start+(end-start)*(i+1)/n;
-   const oi0=points(ro,a0,z1),oi1=points(ro,a1,z1),ii0=points(ri,a0,z1),ii1=points(ri,a1,z1);
-   const ob0=points(ro,a0,z0),ob1=points(ro,a1,z0),ib0=points(ri,a0,z0),ib1=points(ri,a1,z0);
-   addFace([ii0,oi0,oi1,ii1],1.0);
-   addFace([ib1,ob1,ob0,ib0],.62);
-   addFace([ob0,ob1,oi1,oi0],.82);
-   if(ri>0)addFace([ib1,ib0,ii0,ii1],.72);
-   addFace([ib0,ob0,oi0,ii0],.92);
-   addFace([ob1,ib1,ii1,oi1],.76)
-  }
+  angularIntervals(g).forEach(([start,end])=>{
+   const n=Math.max(4,Math.ceil((end-start)/(Math.PI/32)));
+   for(let i=0;i<n;i++){
+    const a0=start+(end-start)*i/n,a1=start+(end-start)*(i+1)/n;
+    const oi0=points(ro,a0,z1),oi1=points(ro,a1,z1),ii0=points(ri,a0,z1),ii1=points(ri,a1,z1);
+    const ob0=points(ro,a0,z0),ob1=points(ro,a1,z0),ib0=points(ri,a0,z0),ib1=points(ri,a1,z0);
+    addFace([ii0,oi0,oi1,ii1],1.0);
+    addFace([ib1,ob1,ob0,ib0],.62);
+    addFace([ob0,ob1,oi1,oi0],.82);
+    if(ri>0)addFace([ib1,ib0,ii0,ii1],.72);
+    addFace([ib0,ob0,oi0,ii0],.92);
+    addFace([ob1,ib1,ii1,oi1],.76)
+   }
+  })
  });
  records.sort((a,b)=>a.depth-b.depth);
  records.forEach(record=>{
   const polygon=createSvgNode("polygon",{
    points:record.projected.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join(" "),
    fill:record.color,stroke:record.selected?"#ffffff":"#24394c",
-   "stroke-width":record.selected?2.2:.55,"fill-opacity":record.selected?1:.92,
+   "stroke-width":record.selected?2.2:.55,"fill-opacity":record.selected?1:($("cmgTransparent").checked&&["back_iron","shaft"].includes(record.component.component_type)?.32:.92),
    "data-component-id":record.component.component_id
   });
   polygon.addEventListener("click",()=>cmgSelectComponent(record.component.component_id));
   svg.appendChild(polygon)
  });
- cmgAssembly.components.filter(c=>visible(c)&&c.component_type==="permanent_magnet").forEach(component=>{
+ cmgAssembly.components.filter(c=>visible(c)&&c.component_type==="permanent_magnet"&&(!$("cmgSection").checked||Math.cos(c.geometry.theta_center_rad)>=0)).forEach(component=>{
   const g=component.geometry,v=component.material.magnetization_unit_vector_xy;
   if(!v)return;
   const z=g.z_max_m+ (explode?(component.kinematic_group==="inner_rotor"?-.018:.018):0)+.0002;
@@ -658,7 +670,7 @@ $("playCmgTrajectory").addEventListener("click",()=>{if(cmgAnimationHandle!==nul
 $("cmgTimeScrub").addEventListener("input",()=>{if(!cmgTrajectory)return;stopCmgAnimation();const index=Number($("cmgTimeScrub").value);applyCmgOperatingState(cmgTrajectory[index],index)});
 
 $("resetCmgCamera").addEventListener("click",()=>{camera.yaw=.75;camera.pitch=.6;camera.distance=.2;camera.panX=0;camera.panY=0;renderCmgAssembly()});
-["cmgShowMagnets","cmgShowIron","cmgShowModulator","cmgShowShaft","cmgSection","cmgExplode"].forEach(id=>$(id).addEventListener("change",renderCmgAssembly));
+["cmgShowMagnets","cmgShowIron","cmgShowModulator","cmgShowShaft","cmgSection","cmgTransparent","cmgExplode"].forEach(id=>$(id).addEventListener("change",renderCmgAssembly));
 $("cmgScene").addEventListener("pointerdown",event=>{
  if(event.button!==0)return;
  const target=event.target.closest("[data-component-id]");
