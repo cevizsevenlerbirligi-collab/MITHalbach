@@ -217,20 +217,31 @@ function magnitudeColor(fraction) {
   return `rgb(${channels[0]} ${channels[1]} ${channels[2]})`;
 }
 
+function fieldValues(result, component) {
+  if (component === "magnitude") return result.grid.magnitude_T;
+  const index = { bx: 0, by: 1, bz: 2 }[component];
+  return result.grid.field_B_T.map((row) => row.map((vector) => vector[index]));
+}
+
 function drawFieldMap(result) {
   const canvas = $("#field-map");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("This browser cannot draw the field map.");
-  const values = result.grid.magnitude_T;
+  const component = $("#field-component")?.value || "magnitude";
+  const values = fieldValues(result, component);
   const rows = values.length;
   const columns = values[0].length;
-  const maximum = Math.max(...values.flat());
-  const minimum = Math.min(...values.flat());
+  const isMagnitude = component === "magnitude";
+  const extrema = values.flat();
+  const maximum = isMagnitude ? Math.max(...extrema) : Math.max(...extrema.map(Math.abs));
+  const minimum = isMagnitude ? Math.min(...extrema) : -maximum;
   const cellWidth = canvas.width / columns;
   const cellHeight = canvas.height / rows;
   context.clearRect(0, 0, canvas.width, canvas.height);
-  values.forEach((row, y) => row.forEach((magnitude, x) => {
-    const fraction = maximum === minimum ? 0.5 : (magnitude - minimum) / (maximum - minimum);
+  values.forEach((row, y) => row.forEach((value, x) => {
+    const fraction = maximum === minimum ? 0.5 : isMagnitude
+      ? (value - minimum) / (maximum - minimum)
+      : (value + maximum) / (2 * maximum || 1);
     context.fillStyle = magnitudeColor(fraction);
     context.fillRect(x * cellWidth, y * cellHeight, Math.ceil(cellWidth), Math.ceil(cellHeight));
   }));
@@ -238,9 +249,30 @@ function drawFieldMap(result) {
   context.lineWidth = 1;
   context.strokeRect(0.5, 0.5, canvas.width - 1, canvas.height - 1);
   $("#map-min").textContent = formatNumber(minimum * 1000, 3);
-  $("#map-max").textContent = formatNumber(maximum * 1000, 3);
+  $("#map-max").textContent = formatNumber((isMagnitude ? maximum : maximum) * 1000, 3);
+  const unit = isMagnitude ? "|B|" : component.toUpperCase();
   $("#map-caption").textContent =
-    `|B| on the XY plane at z = ${formatNumber(result.grid.z_m * 1000, 2)} mm; ${columns} × ${rows} calculated samples. Colour encodes magnitude, not measurement uncertainty.`;
+    `${unit} on the XY plane at z = ${formatNumber(result.grid.z_m * 1000, 2)} mm; ${columns} × ${rows} calculated samples. ${isMagnitude ? "Colour encodes magnitude." : "Colour encodes signed component; scale is symmetric about zero."}`;
+}
+
+function updateProbe(result) {
+  const xInput = $("#probe-x"), yInput = $("#probe-y");
+  if (!xInput || !yInput) return;
+  const grid = result.input.grid;
+  const nx = grid.n_x, ny = grid.n_y;
+  const xRequested = Number(xInput.value) / 1000;
+  const yRequested = Number(yInput.value) / 1000;
+  const ix = Math.max(0, Math.min(nx - 1, Math.round((xRequested - grid.x_min_m) / (grid.x_max_m - grid.x_min_m) * (nx - 1))));
+  const iy = Math.max(0, Math.min(ny - 1, Math.round((yRequested - grid.y_min_m) / (grid.y_max_m - grid.y_min_m) * (ny - 1))));
+  const vector = result.grid.field_B_T[iy][ix];
+  const magnitude = Math.hypot(...vector);
+  const actualX = grid.x_min_m + ix * (grid.x_max_m - grid.x_min_m) / (nx - 1);
+  const actualY = grid.y_min_m + iy * (grid.y_max_m - grid.y_min_m) / (ny - 1);
+  const cells = [...vector, magnitude].map((value) => formatNumber(value * 1000, 6));
+  const row = document.createElement("tr");
+  for (const value of cells) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
+  $("#field-components").replaceChildren(row);
+  $("#probe-status").textContent = `Nearest grid sample: x=${formatNumber(actualX * 1000, 2)} mm, y=${formatNumber(actualY * 1000, 2)} mm; z=${formatNumber(grid.z_m * 1000, 2)} mm.`;
 }
 
 function showMetadata(container, entries) {
@@ -268,18 +300,7 @@ function showFieldResult(result) {
   appendSummary(summary, "Maximum |B|", result.summary.maximum_magnitude_T * 1000, "mT");
   appendSummary(summary, "Grid samples", result.reproducibility.grid_points, "");
 
-  const values = result.grid.field_B_T;
-  const centerY = Math.floor(values.length / 2);
-  const centerX = Math.floor(values[centerY].length / 2);
-  const vector = values[centerY][centerX];
-  const magnitude = Math.hypot(vector[0], vector[1], vector[2]);
-  const row = document.createElement("tr");
-  for (const value of [...vector, magnitude]) {
-    const cell = document.createElement("td");
-    cell.textContent = formatNumber(value * 1000, 6);
-    row.append(cell);
-  }
-  $("#field-components").replaceChildren(row);
+  updateProbe(result);
 
   showMetadata($("#field-metadata"), [
     ["Model", result.model_id],
@@ -529,6 +550,9 @@ $("#halbach-form").addEventListener("submit", async (event) => {
   }
 });
 
+$("#field-component").addEventListener("change", () => { if (state.fieldResult) drawFieldMap(state.fieldResult); });
+$("#probe-x").addEventListener("change", () => { if (state.fieldResult) updateProbe(state.fieldResult); });
+$("#probe-y").addEventListener("change", () => { if (state.fieldResult) updateProbe(state.fieldResult); });
 $("#field-download").addEventListener("click", () => {
   if (state.fieldResult) downloadJson(state.fieldResult, "mithalbach-field-result.json");
 });
