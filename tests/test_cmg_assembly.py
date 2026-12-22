@@ -40,6 +40,17 @@ class CmgAssemblyGeometryTests(unittest.TestCase):
             self.assertAlmostEqual(math.hypot(vector[0], vector[1]), 1.0)
             self.assertEqual(vector[2], 0.0)
 
+    def test_rotor_back_iron_and_shaft_belong_to_the_correct_kinematic_groups(self):
+        assembly = build_cmg_3d_assembly(BENCHMARK, axial_length_m=0.02)
+        groups = {
+            item["component_id"]: item["kinematic_group"]
+            for item in assembly["components"]
+        }
+        self.assertEqual(groups["shaft"], "inner_rotor")
+        self.assertEqual(groups["inner_back_iron"], "inner_rotor")
+        self.assertEqual(groups["outer_back_iron"], "outer_rotor")
+        self.assertEqual(groups["modulator_tooth_00"], "stationary_modulator")
+
     def test_axial_length_is_explicitly_assumed_not_source_data(self):
         assembly = build_cmg_3d_assembly(BENCHMARK, axial_length_m=0.025)
         self.assertEqual(
