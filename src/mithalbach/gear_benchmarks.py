@@ -14,6 +14,7 @@ def build_javanmardi_2024_sectors(
     inner_rotor_angle_rad: float = 0.0,
     outer_rotor_angle_rad: float = 0.0,
     modulator_phase_rad: float = 0.0,
+    magnetization_pattern: str = "piecewise_global_vector",
 ) -> tuple[list[dict], dict]:
     """Build a radial-alternating scenario from Javanmardi & Rahideh (2024).
 
@@ -37,6 +38,8 @@ def build_javanmardi_2024_sectors(
     mod_phase = float(modulator_phase_rad)
     if not all(math.isfinite(x) for x in (inner_angle, outer_angle, mod_phase)):
         raise ValueError("rotor and modulator angles must be finite")
+    if magnetization_pattern not in ("piecewise_global_vector", "radial_local_components"):
+        raise ValueError("unsupported magnetization_pattern")
 
     mu_fm = float(materials["ferromagnetic_relative_permeability"])
     mu_pm = float(materials["pm_recoil_relative_permeability"])
@@ -75,7 +78,11 @@ def build_javanmardi_2024_sectors(
         width = width_ratio * pitch
         for j in range(count):
             center = rotor_angle + j * pitch
-            alpha = center + (math.pi if j % 2 else 0.0)
+            alpha = (
+                center + (math.pi if j % 2 else 0.0)
+                if magnetization_pattern == "piecewise_global_vector"
+                else (math.pi if j % 2 else 0.0)
+            )
             sectors.append({
                 "sector_id": f"{label}_pm_{j:02d}",
                 "r_inner_m": float(r_inner),
@@ -85,6 +92,11 @@ def build_javanmardi_2024_sectors(
                 "mu_r": mu_pm,
                 "remanence_t": br,
                 "magnetization_angle_rad": alpha,
+                "magnetization_frame": (
+                    "global_cartesian_fixed"
+                    if magnetization_pattern == "piecewise_global_vector"
+                    else "local_polar_components_constant"
+                ),
             })
 
     add_radial_alternating_pm_ring(
@@ -133,7 +145,12 @@ def build_javanmardi_2024_sectors(
     metadata = {
         "benchmark_id": benchmark.get("benchmark_id"),
         "source_doi": benchmark.get("source", {}).get("doi"),
-        "magnetization_scenario": "radial_alternating_assumed_not_source_confirmed",
+        "magnetization_scenario": (
+            "piecewise_global_vector_radial_at_magnet_centres_assumed_not_source_confirmed"
+            if magnetization_pattern == "piecewise_global_vector"
+            else "radial_local_polar_components_assumed_not_source_confirmed"
+        ),
+        "magnetization_pattern_parameter": magnetization_pattern,
         "inner_rotor_angle_rad": inner_angle,
         "outer_rotor_angle_rad": outer_angle,
         "modulator_phase_rad": mod_phase,
