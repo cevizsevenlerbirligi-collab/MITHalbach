@@ -109,7 +109,7 @@
   function beamBlade(angle, radius, widthRoot, widthTip, color) {
     const direction=[0,Math.cos(angle),Math.sin(angle)];
     const side=[0,-Math.sin(angle),Math.cos(angle)];
-    const across=(r,w,sign)=>[0,direction[1]*r+side[1]*w*sign,direction[2]*r+side[2]*w*sign];
+    const across=(r,w,sign)=>[direction[1]*r+side[1]*w*sign,direction[2]*r+side[2]*w*sign];
     const x0=-0.055,x1=0.055;
     const r0=0.22,r1=radius;
     const vertices=[
