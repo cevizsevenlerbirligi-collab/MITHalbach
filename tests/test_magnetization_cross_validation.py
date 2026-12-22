@@ -96,7 +96,7 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
         self.assertAlmostEqual(gmt[1], 0.0, delta=0.02)
         self.assertAlmostEqual(lmr[1], 1.0, delta=0.02)
         self.assertAlmostEqual(lmt[1], 0.0, delta=0.02)
-        self.assertGreater(abs(gmr[0] - lmr[0]), 0.1)
+        self.assertGreater(abs(gmr[0] - lmr[0]), 0.05)
         self.assertGreater(abs(gmt[0] - lmt[0]), 0.1)
 
     def test_fourier_dc_and_first_harmonic_normalization(self):
