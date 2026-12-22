@@ -89,6 +89,7 @@ try{
   if(mode==="magnetic"){
    const opacity=await page.evaluate(()=>({shell:window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelope").material.opacity,pm:window.__MITHALBACH_SCENE__.scene.getObjectByName("InnerPermanentMagnet1").material.opacity}));
    assert.ok(opacity.shell<opacity.pm,"magnetic mode must visually isolate CMG magnets");
+   assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelopeOutline").visible),false,"nacelle outline must not obscure magnetic inspection");
   }
   if(mode==="exploded"){
    assert.ok(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("CMGModulator").position.x>0));
@@ -97,6 +98,7 @@ try{
  await page.locator('[data-scene-mode="assembly"]').click();
  const shellOpacity=await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelope").material.opacity);
  assert.ok(shellOpacity>=0.35,"assembly mode must visibly communicate the nacelle envelope");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelopeOutline").visible),true,"nacelle outline must be visible in assembly mode");
  const play=page.locator("#scene-play");
  const playLabelBefore=await play.getAttribute("aria-label");
  await play.click();
