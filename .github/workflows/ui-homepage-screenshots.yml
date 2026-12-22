@@ -63,6 +63,7 @@ jobs:
             });
             const canvasPixels = await page.locator("#wind-scene").evaluate(canvas => canvas.toDataURL().length);
             if (canvasPixels < 1000) throw new Error("3D scene canvas did not render meaningful pixels");
+            await page.locator("#scene-play").click();
             for (const mode of ["assembly", "xray", "magnetic", "exploded"]) {
               const button = page.locator('[data-scene-mode="' + mode + '"]');
               await button.click();
@@ -70,6 +71,8 @@ jobs:
             }
             await page.locator('[data-scene-mode="assembly"]').click();
             await page.waitForTimeout(650);
+            await page.locator("#scene-play").click();
+            await page.waitForTimeout(100);
             await page.locator("#scene-play").click();
             await page.locator("#scene-speed").selectOption("2");
             await page.screenshot({ path: "artifacts/ui-homepage/after-desktop.png" });
