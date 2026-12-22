@@ -42,9 +42,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const geometryDimensions={
     units:"scene units; non-metric, illustrative, not to scale",
     nacelle:{length:6.8,width:2.1,height:2.1,xMin:-4.2,xMax:2.6},
-    tower:{mastLength:2.04,baseRadius:0.34,axisX:-0.8},
+    tower:{mastLength:4.04,hubHeight:5.17,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
-    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:2.11/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
+    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:5.17/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05,bearingStations:[-3.2,-1.0],bearingHousingOuterRadius:0.26},
     cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.025,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
@@ -73,13 +73,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   // Coordinate convention: X drivetrain, Y lateral, Z vertical.
   const ground=add(root,"GroundReference",new THREE.PlaneGeometry(24,12),material(0x0b1723,.05,.92));
-  ground.position.z=-3.12; ground.userData.provenance="ILLUSTRATIVE_REFERENCE_PLANE";
+  ground.position.z=-5.12; ground.userData.provenance="ILLUSTRATIVE_REFERENCE_PLANE";
   const grid=new THREE.GridHelper(22,44,0x36566b,0x1c3447);
-  grid.rotation.x=Math.PI/2; grid.position.z=-3.105; grid.material.transparent=true; grid.material.opacity=.38; scene.add(grid);
+  grid.rotation.x=Math.PI/2; grid.position.z=-5.105; grid.material.transparent=true; grid.material.opacity=.38; scene.add(grid);
 
   const tower=makeGroup("Tower");
-  const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-3);
-  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.04,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-2.0);
+  const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-5.0);
+  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.11,.28,4.04,32,1,true),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-3.0);
+  const baseFlange=add(tower,"TowerBaseFlange",new THREE.TorusGeometry(.30,.035,12,48),m.dark);baseFlange.position.set(-.8,0,-5.02);
+  const topFlange=add(tower,"TowerTopFlange",new THREE.TorusGeometry(.135,.025,10,40),m.steel);topFlange.position.set(-.8,0,-.99);
 
   const nacelle=makeGroup("Nacelle");
   const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,2.1,2.1),m.shell); body.position.set(-.8,0,.05);
@@ -201,7 +203,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     coil.position.set(1.75,.45*Math.cos(a),.45*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
   }
 
-  const axes=new THREE.AxesHelper(1.15); axes.position.set(-5.05,-1.55,-2.8); scene.add(axes);
+  const axes=new THREE.AxesHelper(1.15); axes.position.set(-5.05,-1.55,-4.8); scene.add(axes);
   const sectionPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
   renderer.localClippingEnabled=true;
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
