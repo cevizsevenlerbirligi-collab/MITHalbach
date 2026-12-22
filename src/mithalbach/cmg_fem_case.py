@@ -53,13 +53,19 @@ def _annulus(lines: list[str], tag: int, r_inner: float, r_outer: float) -> int:
 def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
                      fine_mesh_size_m: float = 0.0008,
                      coarse_mesh_size_m: float = 0.004) -> str:
-    """Return a conformal 2D Gmsh OpenCASCADE geometry for the full CMG section."""
+    """Return a conformal structured-polar Gmsh geometry for the complete CMG section.
+
+    Every radial layer uses the union of all PM/tooth angular boundaries. Curves
+    are shared explicitly between adjacent cells, avoiding Boolean-fragment
+    ambiguity and ensuring a conformal material interface mesh.
+    """
     if not isinstance(benchmark, dict):
         raise ValueError("benchmark must be a dictionary")
     if not (0.0 < fine_mesh_size_m < coarse_mesh_size_m < outer_radius_m):
         raise ValueError("mesh sizes and outer radius are inconsistent")
     g, t = benchmark["geometry_m"], benchmark["topology"]
     radii = [
+        0.0,
         float(g["shaft_outer_radius"]),
         float(g["inner_back_iron_outer_radius"]),
         float(g["inner_pm_outer_radius"]),
@@ -68,15 +74,72 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         float(g["outer_airgap_outer_radius"]),
         float(g["outer_pm_outer_radius"]),
         float(g["outer_back_iron_outer_radius"]),
+        float(outer_radius_m),
     ]
-    if not (0 < radii[0] < radii[1] < radii[2] < radii[3] < radii[4]
-            < radii[5] < radii[6] < radii[7] < outer_radius_m):
+    if any(radii[k] >= radii[k + 1] for k in range(len(radii) - 1)):
         raise ValueError("benchmark radial interfaces must be strictly ordered")
-    if t["inner_pole_count"] % 2 or t["outer_pole_count"] % 2:
+    inner_count = int(t["inner_pole_count"])
+    outer_count = int(t["outer_pole_count"])
+    tooth_count = int(t["modulator_tooth_count"])
+    if inner_count % 2 or outer_count % 2:
         raise ValueError("alternating PM polarity requires even pole counts")
 
+    angles = [0.0]
+    for count, fraction in (
+        (inner_count, float(t["inner_pm_width_to_pole_pitch"])),
+        (tooth_count, 1.0 - float(t["slot_span_to_pitch"])),
+        (outer_count, float(t["outer_pm_width_to_pole_pitch"])),
+    ):
+        pitch = 2.0 * math.pi / count
+        half_width = 0.5 * fraction * pitch
+        for j in range(count):
+            center = j * pitch
+            for edge in (center - half_width, center + half_width):
+                value = edge % (2.0 * math.pi)
+                if value > 1e-10 and abs(value - 2.0 * math.pi) > 1e-10:
+                    angles.append(value)
+    angles.sort()
+    unique_angles = []
+    for value in angles:
+        if not unique_angles or value - unique_angles[-1] > 1e-9:
+            unique_angles.append(value)
+    angles = unique_angles
+    ntheta = len(angles)
+    if ntheta < 8:
+        raise ValueError("angular partition is unexpectedly sparse")
+
+    def sector_index(theta: float, count: int, width_fraction: float) -> int | None:
+        pitch = 2.0 * math.pi / count
+        nearest = int(round((theta % (2.0 * math.pi)) / pitch)) % count
+        delta = (theta - nearest * pitch + math.pi) % (2.0 * math.pi) - math.pi
+        return nearest if abs(delta) <= 0.5 * width_fraction * pitch + 1e-9 else None
+
+    groups: dict[str, list[int]] = {
+        "Shaft": [], "InnerBackIron": [], "InnerAirGap": [],
+        "OuterAirGap": [], "OuterBackIron": [], "OuterAir": [],
+    }
+    group_tags = {
+        "Shaft": 100, "InnerBackIron": 101, "InnerAirGap": 102,
+        "OuterAirGap": 103, "OuterBackIron": 104, "OuterAir": 105,
+    }
+    for j in range(inner_count):
+        groups[f"InnerPM{j:02d}"] = []
+        groups.setdefault("InnerPMSlots", [])
+        group_tags[f"InnerPM{j:02d}"] = 200 + j
+    group_tags["InnerPMSlots"] = 220
+    for j in range(tooth_count):
+        groups[f"ModulatorTooth{j:02d}"] = []
+        groups.setdefault("ModulatorSlots", [])
+        group_tags[f"ModulatorTooth{j:02d}"] = 300 + j
+    group_tags["ModulatorSlots"] = 320
+    for j in range(outer_count):
+        groups[f"OuterPM{j:02d}"] = []
+        groups.setdefault("OuterPMSlots", [])
+        group_tags[f"OuterPM{j:02d}"] = 400 + j
+    group_tags["OuterPMSlots"] = 420
+
     lines = [
-        'SetFactory("OpenCASCADE");',
+        "// Conformal structured-polar 2D CMG geometry; all lengths in metres.",
         f"hFine = {fine_mesh_size_m:.16g};",
         f"hCoarse = {coarse_mesh_size_m:.16g};",
         "Mesh.MeshSizeMin = hFine;",
@@ -84,155 +147,115 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         "Mesh.MeshSizeFromCurvature = 16;",
         "Mesh.MeshSizeExtendFromBoundary = 1;",
         "Point(1) = {0, 0, 0, hFine};",
-        f"Disk(10) = {{0, 0, 0, {radii[0]:.16g}, {radii[0]:.16g}}};",
     ]
-    tag = 20
-    tag = _annulus(lines, tag, radii[0], radii[1])
-    tag = _annulus(lines, tag, radii[2], radii[3])
-    tag = _annulus(lines, tag, radii[4], radii[5])
-    tag = _annulus(lines, tag, radii[6], radii[7])
-    tag = _annulus(lines, tag, radii[7], outer_radius_m)
+    point_tag = 2
+    points: dict[tuple[int, int], int] = {}
+    fine_rings = {2, 3, 4, 5, 6, 7}
+    for k in range(1, len(radii)):
+        h = "hFine" if k in fine_rings else "hCoarse"
+        for j, theta in enumerate(angles):
+            x, y = radii[k] * math.cos(theta), radii[k] * math.sin(theta)
+            lines.append(
+                f"Point({point_tag}) = {{{x:.16g}, {y:.16g}, 0, {h}}};"
+            )
+            points[(k, j)] = point_tag
+            point_tag += 1
 
-    point_id, curve_id, loop_id, surface_id = 1000, 1000, 1000, 1000
-    inner_count = int(t["inner_pole_count"])
-    inner_pitch = 2.0 * math.pi / inner_count
-    inner_width = float(t["inner_pm_width_to_pole_pitch"]) * inner_pitch
-    for j in range(inner_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[1], radii[2], j * inner_pitch, inner_width,
-        )
-    inner_slot_width = inner_pitch - inner_width
-    for j in range(inner_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[1], radii[2], j * inner_pitch + inner_pitch / 2.0,
-            inner_slot_width,
-        )
+    curve_tag = 1
+    radial_lines: dict[tuple[int, int], int] = {}
+    for k in range(len(radii) - 1):
+        for j in range(ntheta):
+            start = 1 if k == 0 else points[(k, j)]
+            end = points[(k + 1, j)]
+            lines.append(f"Line({curve_tag}) = {{{start}, {end}}};")
+            radial_lines[(k, j)] = curve_tag
+            curve_tag += 1
 
-    tooth_count = int(t["modulator_tooth_count"])
-    tooth_pitch = 2.0 * math.pi / tooth_count
-    tooth_width = (1.0 - float(t["slot_span_to_pitch"])) * tooth_pitch
-    for j in range(tooth_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[3], radii[4], j * tooth_pitch, tooth_width,
-        )
-    slot_width = tooth_pitch - tooth_width
-    for j in range(tooth_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[3], radii[4], j * tooth_pitch + tooth_pitch / 2.0,
-            slot_width,
-        )
+    arcs: dict[tuple[int, int], int] = {}
+    for k in range(1, len(radii)):
+        for j in range(ntheta):
+            p_start = points[(k, j)]
+            p_end = points[(k, (j + 1) % ntheta)]
+            lines.append(
+                f"Circle({curve_tag}) = {{{p_start}, 1, {p_end}}};"
+            )
+            arcs[(k, j)] = curve_tag
+            curve_tag += 1
 
-    outer_count = int(t["outer_pole_count"])
-    outer_pitch = 2.0 * math.pi / outer_count
-    outer_width = float(t["outer_pm_width_to_pole_pitch"]) * outer_pitch
-    for j in range(outer_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[5], radii[6], j * outer_pitch, outer_width,
-        )
-    outer_slot_width = outer_pitch - outer_width
-    for j in range(outer_count):
-        point_id, curve_id, loop_id, surface_id = _sector_surface(
-            lines, point_id, curve_id, loop_id, surface_id,
-            radii[5], radii[6], j * outer_pitch + outer_pitch / 2.0,
-            outer_slot_width,
-        )
+    surface_tag, loop_tag = 1000, 1
+    outer_boundary_curves = [arcs[(len(radii) - 1, j)] for j in range(ntheta)]
+    for layer in range(len(radii) - 1):
+        for j in range(ntheta):
+            next_j = (j + 1) % ntheta
+            if layer == 0:
+                loop_curves = [
+                    radial_lines[(layer, j)],
+                    arcs[(layer + 1, j)],
+                    -radial_lines[(layer, next_j)],
+                ]
+            else:
+                loop_curves = [
+                    radial_lines[(layer, j)],
+                    arcs[(layer + 1, j)],
+                    -radial_lines[(layer, next_j)],
+                    -arcs[(layer, j)],
+                ]
+            lines.append(
+                f"Curve Loop({loop_tag}) = {{{', '.join(map(str, loop_curves))}}};"
+            )
+            lines.append(f"Plane Surface({surface_tag}) = {{{loop_tag}}};")
 
-    lines.extend([
-        "Coherence;",
-        "shaft() = Closest {0, 0, 0} { Surface{:}; };",
-        f"inner_back_iron() = Closest {{{(radii[0]+radii[1])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
-        f"inner_air_gap() = Closest {{{(radii[2]+radii[3])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
-        f"outer_air_gap() = Closest {{{(radii[4]+radii[5])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
-        f"outer_back_iron() = Closest {{{(radii[6]+radii[7])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
-        f"outer_air() = Closest {{{(radii[7]+outer_radius_m)/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
-        'Physical Surface("Shaft", 100) = {shaft(0)};',
-        'Physical Surface("InnerBackIron", 101) = {inner_back_iron(0)};',
-        'Physical Surface("InnerAirGap", 102) = {inner_air_gap(0)};',
-        'Physical Surface("OuterAirGap", 103) = {outer_air_gap(0)};',
-        'Physical Surface("OuterBackIron", 104) = {outer_back_iron(0)};',
-        'Physical Surface("OuterAir", 105) = {outer_air(0)};',
-    ])
+            theta0 = angles[j]
+            theta1 = angles[next_j] if next_j > j else angles[0] + 2.0 * math.pi
+            theta_mid = 0.5 * (theta0 + theta1)
+            if layer == 0:
+                group = "Shaft"
+            elif layer == 1:
+                group = "InnerBackIron"
+            elif layer == 2:
+                magnet = sector_index(
+                    theta_mid, inner_count,
+                    float(t["inner_pm_width_to_pole_pitch"]),
+                )
+                group = f"InnerPM{magnet:02d}" if magnet is not None else "InnerPMSlots"
+            elif layer == 3:
+                group = "InnerAirGap"
+            elif layer == 4:
+                tooth = sector_index(
+                    theta_mid, tooth_count,
+                    1.0 - float(t["slot_span_to_pitch"]),
+                )
+                group = f"ModulatorTooth{tooth:02d}" if tooth is not None else "ModulatorSlots"
+            elif layer == 5:
+                group = "OuterAirGap"
+            elif layer == 6:
+                magnet = sector_index(
+                    theta_mid, outer_count,
+                    float(t["outer_pm_width_to_pole_pitch"]),
+                )
+                group = f"OuterPM{magnet:02d}" if magnet is not None else "OuterPMSlots"
+            elif layer == 7:
+                group = "OuterBackIron"
+            else:
+                group = "OuterAir"
+            groups[group].append(surface_tag)
+            surface_tag += 1
+            loop_tag += 1
 
-    # Query every individual PM, tooth and slot by an interior point after Coherence.
-    inner_mid = 0.5 * (radii[1] + radii[2])
-    for j in range(inner_count):
-        center = j * inner_pitch
+    for name, entity_tag in group_tags.items():
+        surfaces = groups[name]
+        if not surfaces:
+            raise ValueError(f"material group {name} contains no mesh cells")
         lines.append(
-            f"inner_pm_{j:02d}() = Closest {{{inner_mid*math.cos(center):.16g}, {inner_mid*math.sin(center):.16g}, 0}} {{ Surface{{:}}; }};"
+            f'Physical Surface("{name}", {entity_tag}) = '
+            f'{{{", ".join(map(str, surfaces))}}};'
         )
-        lines.append(
-            f'Physical Surface("InnerPM{j:02d}", {200+j}) = {{inner_pm_{j:02d}(0)}};'
-        )
-        slot_angle = center + inner_pitch / 2.0
-        lines.append(
-            f"inner_pm_slot_{j:02d}() = Closest {{{inner_mid*math.cos(slot_angle):.16g}, {inner_mid*math.sin(slot_angle):.16g}, 0}} {{ Surface{{:}}; }};"
-        )
-        lines.append(
-            f'Physical Surface("InnerPMSlot{j:02d}", {220+j}) = {{inner_pm_slot_{j:02d}(0)}};'
-        )
-
-    mod_mid = 0.5 * (radii[3] + radii[4])
-    for j in range(tooth_count):
-        center = j * tooth_pitch
-        x, y = mod_mid * math.cos(center), mod_mid * math.sin(center)
-        lines.append(
-            f"modulator_tooth_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
-        )
-        lines.append(
-            f'Physical Surface("ModulatorTooth{j:02d}", {300+j}) = {{modulator_tooth_{j:02d}(0)}};'
-        )
-        slot_angle = center + tooth_pitch / 2.0
-        x, y = mod_mid * math.cos(slot_angle), mod_mid * math.sin(slot_angle)
-        lines.append(
-            f"modulator_slot_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
-        )
-        lines.append(
-            f'Physical Surface("ModulatorSlot{j:02d}", {320+j}) = {{modulator_slot_{j:02d}(0)}};'
-        )
-
-    outer_mid = 0.5 * (radii[5] + radii[6])
-    for j in range(outer_count):
-        center = j * outer_pitch
-        x, y = outer_mid * math.cos(center), outer_mid * math.sin(center)
-        lines.append(
-            f"outer_pm_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
-        )
-        lines.append(
-            f'Physical Surface("OuterPM{j:02d}", {400+j}) = {{outer_pm_{j:02d}(0)}};'
-        )
-        slot_angle = center + outer_pitch / 2.0
-        x, y = outer_mid * math.cos(slot_angle), outer_mid * math.sin(slot_angle)
-        lines.append(
-            f"outer_pm_slot_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
-        )
-        lines.append(
-            f'Physical Surface("OuterPMSlot{j:02d}", {420+j}) = {{outer_pm_slot_{j:02d}(0)}};'
-        )
-
-    lines.extend([
-        "outer_boundary() = CombinedBoundary{ Surface{:}; };",
-        'Physical Curve("OuterBoundary", 9000) = {outer_boundary()};',
-        "MeshSize{ PointsOf{ Surface{:}; } } = hCoarse;",
-    ])
-    fine_groups = [f"inner_pm_{j:02d}(0)" for j in range(inner_count)]
-    fine_groups += [f"inner_pm_slot_{j:02d}(0)" for j in range(inner_count)]
-    fine_groups += [f"modulator_tooth_{j:02d}(0)" for j in range(tooth_count)]
-    fine_groups += [f"modulator_slot_{j:02d}(0)" for j in range(tooth_count)]
-    fine_groups += [f"outer_pm_{j:02d}(0)" for j in range(outer_count)]
-    fine_groups += [f"outer_pm_slot_{j:02d}(0)" for j in range(outer_count)]
-    fine_groups += ["inner_air_gap(0)", "outer_air_gap(0)"]
     lines.append(
-        "MeshSize{ PointsOf{ Surface{" + ", ".join(fine_groups) +
-        "}; } } = hFine;"
+        'Physical Curve("OuterBoundary", 9000) = '
+        f'{{{", ".join(map(str, outer_boundary_curves))}}};'
     )
     lines.extend(["Mesh 2;", ""])
     return "\n".join(lines)
-
 
 def build_cmg_2d_getdp(benchmark: dict, *, magnetization_pattern: str) -> str:
     """Return an independent GetDP planar A_z FEM model with piecewise PM sources."""
