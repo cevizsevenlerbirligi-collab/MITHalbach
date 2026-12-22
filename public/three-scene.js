@@ -46,7 +46,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
     cmg:{innerBackIronRadius:0.28,outerBackIronRadius:0.55,modulatorToothRadius:0.68,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7},
-    generator:{axialMin:1.28,axialMax:2.22,outerRadius:0.54,rotorCoreRadius:0.29}
+    generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
   const m={
