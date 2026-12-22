@@ -121,7 +121,7 @@ The distinction is not cosmetic. At a PM arc edge, the global-fixed vector's pro
 
 The following table makes the assumed magnet inventory explicit. Angles are measured counter-clockwise from global +x. The tabulated center-vector angle applies to the global-fixed scenario and is also the local-radial vector angle at each magnet's center. The local-radial vector then follows the local polar basis across the magnet arc.
 
-| Magnet ID | Rotor | Center angle | Angular interval | Width | Center vector angle | Unit vector \\(\\mathbf M/M\\) |
+| Magnet ID | Rotor | Center angle | Angular interval | Width | Center vector angle | Unit vector \(\mathbf M/M\) |
 |---|---|---:|---:|---:|---:|---|
 | inner_pm_00 | Inner | 0° | −36°…36° | 72° | 0° | (1, 0) |
 | inner_pm_01 | Inner | 90° | 54°…126° | 72° | 270° | (0, −1) |
@@ -138,7 +138,7 @@ The following table makes the assumed magnet inventory explicit. Angles are meas
 | outer_pm_08 | Outer | 288° | 273.6°…302.4° | 28.8° | 288° | (0.309017, −0.951057) |
 | outer_pm_09 | Outer | 324° | 309.6°…338.4° | 28.8° | 144° | (−0.809017, 0.587785) |
 
-For every magnet, \\(M=B_{rem}/(\\mu_0\\mu_{r,PM})=795,774.715\\;\\mathrm{A/m}\\). Multiply the unit-vector entries by this value to obtain \\(M_x,M_y\\). For nonzero rotor phase, add \\(\\phi_i\\) or \\(\\phi_o\\) to the center angle and, in the global-fixed case, to the vector angle. The angular interval rotates rigidly with its rotor. In the local-radial case, \\(M_r=(-1)^jM\\), \\(M_\\theta=0\\) throughout the arc; in the global-fixed case, \\(\\mathbf M\\) is constant in Cartesian coordinates throughout the arc.
+For every magnet, \(M=B_{rem}/(\mu_0\mu_{r,PM})=795,774.715\;\mathrm{A/m}\). Multiply the unit-vector entries by this value to obtain \(M_x,M_y\). For nonzero rotor phase, add \(\phi_i\) or \(\phi_o\) to the center angle and, in the global-fixed case, to the vector angle. The angular interval rotates rigidly with its rotor. In the local-radial case, \(M_r=(-1)^jM\), \(M_\theta=0\) throughout the arc; in the global-fixed case, \(\mathbf M\) is constant in Cartesian coordinates throughout the arc.
 
 **Evidence:** magnet counts and widths are SOURCE-CONFIRMED from the reference Table 3; the phase-zero coordinates and alternating directions are ASSUMED scenario definitions; the vector components and equivalent magnetization magnitude are ANALYTICALLY-DERIVED. They are not claimed as source-confirmed magnetization directions.
 
