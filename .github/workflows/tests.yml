@@ -43,7 +43,6 @@ jobs:
 
   cmg-2d-fem:
     if: github.head_ref == 'research/cmg-source-reconciliation-20261222'
-    needs: unit-tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
