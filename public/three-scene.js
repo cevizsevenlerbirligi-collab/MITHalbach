@@ -44,7 +44,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
     tower:{mastLength:2.9,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeRootChord:0.34,bladeTipChord:0.09,bladeRootThicknessRatio:0.12,bladeTipThicknessRatio:0.10},
-    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"}
+    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
     cmg:{innerBackIronRadius:0.28,outerBackIronRadius:0.55,modulatorToothRadius:0.68,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
