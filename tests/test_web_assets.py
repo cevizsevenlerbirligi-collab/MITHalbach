@@ -97,6 +97,7 @@ class PublicWebAssetTests(unittest.TestCase):
         ):
             self.assertIn(interaction, scene)
         self.assertIn("MPPT controller cabinet", scene)
+        self.assertIn("const x0=-4.52,x1=-4.42", scene)
         self.assertNotIn("https://", scene)
 
 
