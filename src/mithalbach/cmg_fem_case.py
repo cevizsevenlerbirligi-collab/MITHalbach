@@ -84,7 +84,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         "Mesh.MeshSizeFromCurvature = 16;",
         "Mesh.MeshSizeExtendFromBoundary = 1;",
         "Point(1) = {0, 0, 0, hFine};",
-        "Disk(10) = {0, 0, 0, %.16g, %.16g};" % radii[0],
+        f"Disk(10) = {{0, 0, 0, {radii[0]:.16g}, {radii[0]:.16g}}};",
     ]
     tag = 20
     tag = _annulus(lines, tag, radii[0], radii[1])
