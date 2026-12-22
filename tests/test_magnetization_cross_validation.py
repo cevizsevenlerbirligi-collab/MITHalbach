@@ -144,8 +144,8 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
 
     def test_sector_and_fourier_field_cross_comparison_uses_same_solver(self):
         result = compare_sector_and_fourier_magnetization(
-            CASE, outer_radius_m=0.1, radial_cells=80,
-            angular_cells=256, maximum_harmonic_order=32,
+            CASE, outer_radius_m=0.1, radial_cells=200,
+            angular_cells=128, maximum_harmonic_order=32,
             solve_fields=True, relative_tolerance=1e-7,
         )
         self.assertEqual(result["rings"]["inner_pm"]["magnet_count"], 4)
