@@ -110,8 +110,17 @@ def build_polar_material_map(
             raise ValueError(f"sector {index} overlaps an earlier sector on the cell grid")
 
         mu_r[mask] = permeability
-        br[mask] = remanence * np.cos(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
-        btheta[mask] = remanence * np.sin(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
+        magnetization_frame = sector.get("magnetization_frame", "global_cartesian_fixed")
+        if magnetization_frame == "global_cartesian_fixed":
+            br[mask] = remanence * np.cos(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
+            btheta[mask] = remanence * np.sin(alpha - np.broadcast_to(tt, mu_r.shape)[mask])
+        elif magnetization_frame == "local_polar_components_constant":
+            br[mask] = remanence * math.cos(alpha)
+            btheta[mask] = remanence * math.sin(alpha)
+        else:
+            raise ValueError(
+                f"sector {index} has unsupported magnetization_frame: {magnetization_frame}"
+            )
         occupied[mask] = True
         sector_masks[sector_id] = mask.copy()
 
