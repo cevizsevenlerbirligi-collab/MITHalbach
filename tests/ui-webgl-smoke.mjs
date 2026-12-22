@@ -67,7 +67,14 @@ try{
   }
  }
  assert.equal(dims.mainShaft.axis,"X");assert.equal(dims.mainShaft.centerZ,0.05);
- assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.cmg.modulatorSegments,7);
+ assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.rotor.bladeSpacingDeg,120);assert.equal(dims.cmg.modulatorSegments,7);
+ assert.ok(dims.cmg.innerMagnetCenterRadius+dims.cmg.innerMagnetRadialThickness/2<dims.cmg.modulatorToothCenterRadius-dims.cmg.modulatorRadialThickness/2,"inner rotor magnets must sit inside the modulator");
+ assert.ok(dims.cmg.modulatorToothCenterRadius+dims.cmg.modulatorRadialThickness/2<dims.cmg.outerMagnetCenterRadius-dims.cmg.outerMagnetRadialThickness/2,"modulator must sit inside the outer rotor magnets");
+ assert.ok(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2<=dims.cmg.outerBackIronRadius-.055+1e-6,"outer magnets must meet the outer rotor back iron");
+ assert.equal(dims.cmg.innerPolePairs,undefined);
+ assert.equal(await page.evaluate(()=>[1,2,3].every(i=>!!window.__MITHALBACH_SCENE__.scene.getObjectByName("BladeRootFairing"+i))),true,"all blade roots must have transition fairings");
+ assert.equal(await page.evaluate(()=>[1,2].every(i=>!!window.__MITHALBACH_SCENE__.scene.getObjectByName("MainBearingHousing"+i))),true,"main shaft must have two visible bearing stations");
+
  const bladeAngles=await page.evaluate(()=>[1,2,3].map(i=>window.__MITHALBACH_SCENE__.scene.getObjectByName("HAWTBlade"+i).rotation.x));
  assert.ok(Math.abs((bladeAngles[1]-bladeAngles[0])-2*Math.PI/3)<1e-6,"blade spacing must be 120 degrees");
  assert.ok(Math.abs((bladeAngles[2]-bladeAngles[1])-2*Math.PI/3)<1e-6,"blade spacing must be 120 degrees");
