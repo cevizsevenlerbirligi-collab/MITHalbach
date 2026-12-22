@@ -113,8 +113,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   }
 
   const generator=makeGroup("Generator");
-  cylX(generator,"GeneratorStator",1.75,.95,.54,m.dark,40);
-  ringX(generator,"GeneratorStatorRim",.51,.06,m.steel).position.x=1.75;
+  ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.28;
+  ringX(generator,"GeneratorStatorRearRim",.54,.08,m.dark).position.x=2.22;
+  ringX(generator,"GeneratorStatorCoreRim",.51,.05,m.steel).position.x=1.75;
   const genRotor=new THREE.Group(); genRotor.name="GeneratorRotor"; generator.add(genRotor);
   cylX(genRotor,"GeneratorRotorCore",1.75,.78,.29,m.shaft,32);
   ringX(genRotor,"GeneratorRotorRim",.30,.045,m.cyan);
