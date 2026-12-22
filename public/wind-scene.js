@@ -4,8 +4,11 @@
   const canvas = document.getElementById("wind-scene");
   const fallback = document.getElementById("scene-fallback");
   if (!canvas) return;
+  const rendererStatus = document.getElementById("scene-renderer-status");
+  if (rendererStatus) rendererStatus.textContent = "CANVAS 2D FALLBACK";
   const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
   if (!ctx) {
+    if (rendererStatus) rendererStatus.textContent = "RENDERER UNAVAILABLE";
     if (fallback) fallback.hidden = false;
     return;
   }
