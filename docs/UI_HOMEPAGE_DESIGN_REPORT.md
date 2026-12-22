@@ -38,6 +38,7 @@ Implemented:
 - Generator rotor/stator representation.
 - Separate power-conversion and MPPT cabinets.
 - Orbit, pan, zoom and reset controls.
+- Eased camera transitions between the four inspection modes.
 - Assembly, X-Ray, Magnetic and Exploded modes.
 - Play/pause and illustrative 0.5× / 1× / 2× motion settings.
 - Reduced-motion preference support, visibility pause, bounded device-pixel ratio and requestAnimationFrame-only-while-playing behavior.
