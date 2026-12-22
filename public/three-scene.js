@@ -34,7 +34,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const root=new THREE.Group(); root.name="MITHalbachAssembly"; scene.add(root);
   const groups={};
   const provenance={
-    sourceTopology:"CMG kinematic case p_i=2, p_o=5, N_s=7",
+    sourceTopology:"CMG kinematic reference: 2 inner pole pairs, 5 outer pole pairs, 7 modulator segments",
     illustrative:"Unscaled presentation geometry; complete turbine-to-generator CAD is not sourced"
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -123,12 +123,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     coil.position.set(1.75,.54*Math.cos(a),.54*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
   }
 
-  const electrical=makeGroup("ElectricalConversion");
-  const converter=add(electrical,"PowerConverterCabinet",new THREE.BoxGeometry(.86,.78,1.05),m.graphite); converter.position.set(3.12,0,-.08);
-  const display=add(electrical,"ConverterDisplay",new THREE.BoxGeometry(.035,.48,.54),m.cyan); display.position.set(3.12,-.405,-.08);
-  const mppt=add(electrical,"MPPTCabinet",new THREE.BoxGeometry(.62,.68,.86),m.blue); mppt.position.set(4.18,0,-.08);
-  const mpptDisplay=add(electrical,"MPPTDisplay",new THREE.BoxGeometry(.035,.32,.4),m.green); mpptDisplay.position.set(4.18,-.355,-.08);
-
   const axes=new THREE.AxesHelper(1.15); axes.position.set(-5.05,-1.55,-2.8); scene.add(axes);
   const sectionPlane=new THREE.Plane(new THREE.Vector3(0,-1,0),0);
   renderer.localClippingEnabled=true;
@@ -178,7 +172,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     outer.position.x=mode==="exploded"?.48:0;
     modulator.position.x=mode==="exploded"?.92:0;
     generator.position.x=mode==="exploded"?.72:0;
-    electrical.position.x=mode==="exploded"?1.05:0;
     applyMode();
     const descriptions={
       assembly:"Assembly · complete illustrative turbine and drivetrain",
