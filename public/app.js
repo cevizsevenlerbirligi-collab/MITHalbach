@@ -80,7 +80,7 @@ function createMagnetCard(index, values) {
     ["Size Y", "size-y", values.dy, 1, 200, 0.5, "mm"],
     ["Size Z", "size-z", values.dz, 1, 200, 0.5, "mm"],
     ["Geometry angle", "geometry-angle", values.geometryAngle, -360, 360, 1, "degrees"],
-    ["Magnetization", "magnetization", values.magnitude, 0.001, 2000, 1, "kA/m"],
+    ["Magnetization", "magnetization", values.magnitude, 0.001, 2000, 0.001, "kA/m"],
     ["Magnetization angle", "magnetization-angle", values.angle, -360, 360, 1, "degrees"],
   ];
   for (const [label, name, value, min, max, step, unit] of definitions) {
