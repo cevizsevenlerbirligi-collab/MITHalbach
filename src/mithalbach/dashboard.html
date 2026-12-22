@@ -387,9 +387,12 @@ function applyCmgOperatingState(state,index){
  cmgCurrentIndex=index;
  $("cmgTimeScrub").value=String(index);
  $("cmgTimeReadout").textContent="t = "+state.time_s.toFixed(3)+" s · ωi="+state.rotor_speeds_rad_s.inner.toFixed(3)+" rad/s · ωo="+state.rotor_speeds_rad_s.outer.toFixed(3)+" rad/s · ωs="+state.rotor_speeds_rad_s.modulator.toFixed(3)+" rad/s";
+ const selected=cmgAssembly.components.find(item=>item.component_id===cmgSelectedComponent);
+ if(selected)$("cmgComponentInfo").textContent=JSON.stringify(selected,null,2);
  renderCmgAssembly()
 }
 async function generateCmgTrajectory(){
+ stopCmgAnimation();
  if(!cmgBaseAssembly){$("cmg3dEvidence").textContent="Load the CMG assembly first.";return}
  const innerRpm=Number($("cmgInnerSpeedRpm").value),modRpm=Number($("cmgModSpeedRpm").value),duration=Number($("cmgDuration").value);
  if(![innerRpm,modRpm,duration].every(Number.isFinite)||duration<=0||duration>60){$("cmg3dEvidence").textContent="Operating inputs invalid; duration must be in (0, 60] s.";return}
@@ -429,6 +432,7 @@ function playCmgTrajectory(){
  cmgAnimationHandle=requestAnimationFrame(tick)
 }
 async function loadCmgAssembly(){
+ stopCmgAnimation();
  const length=Number($("cmgLength").value);
  if(!Number.isFinite(length)||length<=0||length>1){$("cmg3dStatus").textContent="INVALID INPUT";return}
  $("loadCmg3d").disabled=true;$("cmg3dStatus").textContent="CALCULATING GEOMETRY…";
