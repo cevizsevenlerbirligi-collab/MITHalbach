@@ -13,8 +13,8 @@
   const TAU = Math.PI * 2;
   const state = {
     mode: "assembly",
-    yaw: -0.58,
-    pitch: 0.27,
+    yaw: 0.95,
+    pitch: 0.20,
     zoom: 1,
     panX: 0,
     panY: 0,
@@ -398,7 +398,7 @@
   if(speed)speed.addEventListener("change",()=>{state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1));});
   const reset=document.getElementById("scene-reset");
   if(reset)reset.addEventListener("click",()=>{
-    state.yaw=-0.58;state.pitch=0.27;state.zoom=1;state.panX=0;state.panY=0;
+    state.yaw=0.95;state.pitch=0.20;state.zoom=1;state.panX=0;state.panY=0;
     invalidate();
   });
 
