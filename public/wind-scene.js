@@ -26,6 +26,7 @@
     outerAngle: 0,
     generatorAngle: 0,
     playing: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    active: true,
     speed: 1,
     width: 900,
     height: 500,
@@ -254,6 +255,7 @@
   }
 
   function render() {
+    if (!state.active) return;
     const {width,height}=state;
     ctx.setTransform(state.dpr,0,0,state.dpr,0,0);
     const gradient=ctx.createRadialGradient(width*0.5,height*0.44,10,width*0.5,height*0.5,Math.max(width,height)*0.7);
@@ -301,6 +303,7 @@
   }
 
   function resize() {
+    if (!state.active) return;
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     state.width=rect.width;
@@ -313,12 +316,13 @@
   }
 
   function invalidate() {
+    if (!state.active) return;
     buildScene();
     render();
   }
 
   function animate(now) {
-    if(!state.playing){state.frame=0;return;}
+    if(!state.active||!state.playing){state.frame=0;return;}
     if(!state.lastTime)state.lastTime=now;
     const dt=Math.min((now-state.lastTime)/1000,0.05);
     state.lastTime=now;
@@ -333,6 +337,7 @@
   }
 
   function setPlaying(playing) {
+    if (!state.active) return;
     state.playing=playing;
     state.lastTime=0;
     const button=document.getElementById("scene-play");
@@ -355,6 +360,7 @@
   };
 
   function transitionCamera(target, duration = 520) {
+    if (!state.active) return;
     if (state.cameraFrame) cancelAnimationFrame(state.cameraFrame);
     const start = {
       yaw: state.yaw, pitch: state.pitch, zoom: state.zoom,
@@ -362,6 +368,7 @@
     };
     const startedAt = performance.now();
     const tick = now => {
+      if (!state.active) { state.cameraFrame=0; return; }
       const linear = Math.min(1, (now - startedAt) / duration);
       const eased = linear < 0.5 ? 4 * linear * linear * linear : 1 - Math.pow(-2 * linear + 2, 3) / 2;
       for (const key of ["yaw", "pitch", "zoom", "panX", "panY"]) {
@@ -375,7 +382,7 @@
   }
 
   function setMode(mode) {
-    if(!["assembly","xray","magnetic","exploded"].includes(mode))return;
+    if(!state.active||!["assembly","xray","magnetic","exploded"].includes(mode))return;
     state.mode=mode;
     transitionCamera(cameraPresets[mode]);
     const descriptions={
@@ -423,15 +430,15 @@
   canvas.addEventListener("contextmenu",event=>event.preventDefault());
 
   document.querySelectorAll("[data-scene-mode]").forEach(button=>{
-    button.addEventListener("click",()=>setMode(button.dataset.sceneMode));
+    button.addEventListener("click",()=>{if(state.active)setMode(button.dataset.sceneMode);});
   });
   const playButton=document.getElementById("scene-play");
-  if(playButton)playButton.addEventListener("click",()=>setPlaying(!state.playing));
+  if(playButton)playButton.addEventListener("click",()=>{if(state.active)setPlaying(!state.playing);});
   const speed=document.getElementById("scene-speed");
-  if(speed)speed.addEventListener("change",()=>{state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1));});
+  if(speed)speed.addEventListener("change",()=>{if(state.active)state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1);});
   const reset=document.getElementById("scene-reset");
   if(reset)reset.addEventListener("click",()=>{
-    transitionCamera(cameraPresets.assembly);
+    if(state.active)transitionCamera(cameraPresets.assembly);
   });
 
   if("ResizeObserver" in window)new ResizeObserver(resize).observe(canvas);
@@ -439,6 +446,20 @@
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden&&state.playing)setPlaying(false);
   });
+  window.__MITHALBACH_CANVAS_FALLBACK__ = {
+    deactivate() {
+      state.active=false;
+      if(state.frame)cancelAnimationFrame(state.frame);
+      if(state.cameraFrame)cancelAnimationFrame(state.cameraFrame);
+      state.frame=0;state.cameraFrame=0;
+    },
+    activate() {
+      state.active=true;
+      if(rendererStatus)rendererStatus.textContent="CANVAS 2D FALLBACK";
+      resize();invalidate();
+      if(state.playing&&!state.frame)state.frame=requestAnimationFrame(animate);
+    }
+  };
   resize();
   setPlaying(state.playing);
 })();
