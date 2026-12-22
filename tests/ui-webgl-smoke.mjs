@@ -31,8 +31,13 @@ try{
  assert.ok(dims.generator.outerRadius<dims.nacelle.height/2,"generator must fit inside nacelle vertical envelope");
  const actualBounds=await page.evaluate(()=>{
   const api=window.__MITHALBACH_SCENE__;
-  return {nacelle:api.getBounds("NacelleEnvelope"),cmgInner:api.getBounds("CMGInnerRotor"),cmgOuter:api.getBounds("CMGOuterRotor"),modulator:api.getBounds("CMGModulator"),generator:api.getBounds("Generator")};
+  return {nacelle:api.getBounds("NacelleEnvelope"),cmgInner:api.getBounds("CMGInnerRotor"),cmgOuter:api.getBounds("CMGOuterRotor"),modulator:api.getBounds("CMGModulator"),generator:api.getBounds("Generator"),shaft:api.getBounds("MainDriveShaft"),genRotor:api.getBounds("GeneratorRotorCore"),tower:api.getBounds("TowerMast")};
  });
+ for(const name of ["shaft","genRotor"]){
+  const b=actualBounds[name];assert.ok(b,name+" axis bounds must exist");
+  assert.ok(Math.abs((b.min[2]+b.max[2])/2-.05)<1e-5,name+" must share rotor shaft centreline");
+ }
+ assert.ok(Math.abs(actualBounds.tower.max[2]-actualBounds.nacelle.min[2])<.03,"tower mast must meet nacelle underside");
  const envelope=actualBounds.nacelle;
  for(const name of ["cmgInner","cmgOuter","modulator","generator"]){
   const b=actualBounds[name];assert.ok(b, name+" bounds must exist");
