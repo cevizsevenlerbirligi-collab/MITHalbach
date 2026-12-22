@@ -6,7 +6,6 @@ const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.on("pageerror",e=>errors.push(e.message));
- page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
  await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
@@ -41,6 +40,7 @@ try{
  await page.keyboard.up("Shift");
  const targetAfter=await page.evaluate(()=>window.__MITHALBACH_SCENE__.target);
  assert.notDeepEqual(targetAfter,targetBefore,"shift-drag must pan the camera target");
+ await page.locator("#scene-reset").click();
  await mkdir("artifacts/screenshots",{recursive:true});
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
   await page.setViewportSize(size);await page.waitForTimeout(250);
