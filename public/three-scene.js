@@ -43,7 +43,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     units:"scene units; non-metric, illustrative, not to scale",
     nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
     tower:{mastLength:2.9,baseRadius:0.34,axisX:-0.8},
-    rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3},
+    rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeRootChord:0.34,bladeTipChord:0.09,bladeRootThicknessRatio:0.12,bladeTipThicknessRatio:0.10},
+    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"}
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
     cmg:{innerBackIronRadius:0.28,outerBackIronRadius:0.55,modulatorToothRadius:0.68,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
@@ -87,10 +88,47 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const turbine=makeGroup("TurbineRotor");
   const hub=add(turbine,"HAWTHub",new THREE.SphereGeometry(.34,28,20),m.steel); hub.position.set(-4.12,0,.05);
   cylX(turbine,"HubCap",-4.38,.18,.22,m.dark,24);
+  // Smooth, tapered conceptual blade: airfoil-like sections preserve a coherent chord/thickness hierarchy.
+  function makeBladeGeometry(){
+    const stations=[
+      {r:.22,chord:.34,thickness:.12,twist:18},
+      {r:.48,chord:.34,thickness:.12,twist:14},
+      {r:1.00,chord:.29,thickness:.115,twist:10},
+      {r:1.62,chord:.19,thickness:.105,twist:6},
+      {r:2.25,chord:.09,thickness:.10,twist:2}
+    ];
+    const around=18,positions=[],indices=[];
+    for(const station of stations){
+      const twist=THREE.MathUtils.degToRad(station.twist),ct=Math.cos(twist),st=Math.sin(twist);
+      const profile=[];
+      for(let j=0;j<=around/2;j++){
+        const x=j/(around/2),x4=x*x*x*x;
+        const yt=5*station.thickness*station.chord*(.2969*Math.sqrt(Math.max(x,1e-6))-.1260*x-.3516*x*x+.2843*x*x*x-.1015*x4);
+        profile.push([yt,(x-.5)*station.chord]);
+      }
+      for(let j=around/2;j>=0;j--){
+        const x=j/(around/2),x4=x*x*x*x;
+        const yt=-5*station.thickness*station.chord*(.2969*Math.sqrt(Math.max(x,1e-6))-.1260*x-.3516*x*x+.2843*x*x*x-.1015*x4);
+        profile.push([yt,(x-.5)*station.chord]);
+      }
+      for(const [thickness,chord] of profile){
+        positions.push(thickness*ct-chord*st,station.r,thickness*st+chord*ct);
+      }
+    }
+    const ring=profileCount=around+2;
+    for(let k=0;k<stations.length-1;k++)for(let j=0;j<ring;j++){
+      const a=k*ring+j,b=k*ring+(j+1)%ring,c=(k+1)*ring+(j+1)%ring,d=(k+1)*ring+j;
+      indices.push(a,b,d,b,c,d);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+  }
+  const bladeGeometry=makeBladeGeometry();
   const blades=new THREE.Group(); blades.name="ThreeBladeRotor"; blades.position.set(-4.12,0,.05); turbine.add(blades);
   for(let i=0;i<3;i++){
-    const b=add(blades,"HAWTBlade"+(i+1),new THREE.CylinderGeometry(.035,.15,2.25,9,1),m.blade);
-    const a=i*Math.PI*2/3; b.position.set(0,1.12*Math.cos(a),1.12*Math.sin(a)); b.rotation.x=a;
+    const blade=add(blades,"HAWTBlade"+(i+1),bladeGeometry,m.blade);
+    blade.rotation.x=i*Math.PI*2/3;
   }
 
   const shaft=makeGroup("MainShaft");
@@ -244,7 +282,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   if(rendererStatus)rendererStatus.textContent="THREE.JS · WEBGL2";
   if(notice)notice.hidden=true;setPlaying(playing);
   window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance,geometryDimensions,
-    getBounds(name){scene.updateMatrixWorld(true);const object=scene.getObjectByName(name);if(!object)return null;const box=new THREE.Box3().setFromObject(object);return {min:box.min.toArray(),max:box.max.toArray()};}
+    getBounds(name){scene.updateMatrixWorld(true);const object=scene.getObjectByName(name);if(!object)return null;const box=new THREE.Box3().setFromObject(object);return {min:box.min.toArray(),max:box.max.toArray()};},
+    getDesignRatios(){return {...geometryDimensions.designRatios};}
   };
   window.__MITHALBACH_THREE_READY__=true;
 })();
