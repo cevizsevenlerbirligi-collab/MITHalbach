@@ -42,7 +42,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const geometryDimensions={
     units:"scene units; non-metric, illustrative, not to scale",
     nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
-    tower:{mastLength:2.9,baseRadius:0.34,axisX:-0.8},
+    tower:{mastLength:2.1,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeRootChord:0.34,bladeTipChord:0.09,bladeRootThicknessRatio:0.12,bladeTipThicknessRatio:0.10},
     designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
@@ -79,7 +79,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   const tower=makeGroup("Tower");
   const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-3);
-  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.9,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-1.55);
+  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.1,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-1.95);
 
   const nacelle=makeGroup("Nacelle");
   const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,1.9,1.9),m.shell); body.position.set(-.8,0,.05);
@@ -131,16 +131,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     blade.rotation.x=i*Math.PI*2/3;
   }
 
-  const shaft=makeGroup("MainShaft");
+  const shaft=makeGroup("MainShaft"); shaft.position.z=.05;
   cylX(shaft,"MainDriveShaft",-2.05,4.05,.105,m.shaft,24);
   cylX(shaft,"GearInputCoupling",-.16,.48,.19,m.steel,24);
   cylX(shaft,"GearOutputCoupling",.58,.8,.12,m.shaft,20);
   cylX(shaft,"GeneratorInputShaft",1.12,.52,.10,m.shaft,20);
 
   // CMG topology counts are source-backed; solid dimensions and axial length are not.
-  const inner=makeGroup("CMGInnerRotor","SOURCE-BASED topology: 2 inner pole pairs; DERIVED 4 pole positions; REPRESENTATIVE dimensions");
-  const outer=makeGroup("CMGOuterRotor","SOURCE-BASED topology: 5 outer pole pairs; DERIVED 10 pole positions; REPRESENTATIVE dimensions");
-  const modulator=makeGroup("CMGModulator","SOURCE-BASED topology: 7 modulator segments; REPRESENTATIVE tooth geometry and dimensions");
+  const inner=makeGroup("CMGInnerRotor","SOURCE-BASED topology: 2 inner pole pairs; DERIVED 4 pole positions; REPRESENTATIVE dimensions"); inner.position.z=.05;
+  const outer=makeGroup("CMGOuterRotor","SOURCE-BASED topology: 5 outer pole pairs; DERIVED 10 pole positions; REPRESENTATIVE dimensions"); outer.position.z=.05;
+  const modulator=makeGroup("CMGModulator","SOURCE-BASED topology: 7 modulator segments; REPRESENTATIVE tooth geometry and dimensions"); modulator.position.z=.05;
   ringX(inner,"InnerRotorBackIron",.28,.055,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
   cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
@@ -160,7 +160,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     tooth.position.set(0,.68*Math.cos(a),.68*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
   }
 
-  const generator=makeGroup("Generator");
+  const generator=makeGroup("Generator"); generator.position.z=.05;
   ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.28;
   ringX(generator,"GeneratorStatorRearRim",.54,.08,m.dark).position.x=2.22;
   ringX(generator,"GeneratorStatorCoreRim",.51,.05,m.steel).position.x=1.75;
