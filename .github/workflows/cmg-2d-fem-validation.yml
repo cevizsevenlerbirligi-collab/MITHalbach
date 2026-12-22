@@ -26,7 +26,7 @@ jobs:
       - name: Install Gmsh and GetDP
         run: |
           sudo apt-get update
-          sudo apt-get install -y gmsh getdp
+          sudo apt-get install -y --no-install-recommends gmsh getdp
           gmsh --version
           getdp --version
       - name: Install MITHalbach
