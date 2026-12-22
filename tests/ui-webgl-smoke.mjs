@@ -85,6 +85,7 @@ try{
  assert.ok(bladeBounds&&bladeBounds.max[1]-bladeBounds.min[1]>2,"blade geometry must span the declared rotor radius");
  const ratios=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getDesignRatios());
  assert.ok(ratios.nacelleLengthToRotorDiameter>1&&ratios.nacelleHeightToRotorDiameter>0,"normalized concept ratios must be exposed");
+ assert.ok(Math.abs(dims.tower.hubHeight/dims.designRatios.rotorDiameter-1)<.01,"tower hub height must be approximately one rotor diameter in this concept layout");
 
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_CANVAS_FALLBACK__.active),false,"hidden Canvas fallback must stop its render loop");
  for(const mode of ["assembly","xray","magnetic","exploded"]){
