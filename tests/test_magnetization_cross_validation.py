@@ -157,6 +157,49 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
             local_rotated[0].orientation_angle_rad, 0.5
         )
 
+    def test_analytic_fourier_coefficients_match_independent_dense_quadrature(self):
+        segments = [
+            MagnetizationSegment(0.17, 0.93, 0.61, 1.0, "A"),
+            MagnetizationSegment(2.1, 2.82, 2.4, 0.8, "B"),
+            MagnetizationSegment(4.3, 5.1, -0.2, 1.2, "C"),
+        ]
+        count = 131072
+        theta = np.linspace(0.0, 2 * math.pi, count, endpoint=False)
+        mr = np.zeros(count)
+        mt = np.zeros(count)
+        for segment in segments:
+            center = 0.5 * (segment.start_angle_rad + segment.end_angle_rad)
+            delta = (theta - center + math.pi) % (2 * math.pi) - math.pi
+            mask = np.abs(delta) <= 0.5 * (segment.end_angle_rad - segment.start_angle_rad)
+            mr[mask] = segment.magnetization_magnitude_Am * np.cos(
+                segment.orientation_angle_rad - theta[mask]
+            )
+            mt[mask] = segment.magnetization_magnitude_Am * np.sin(
+                segment.orientation_angle_rad - theta[mask]
+            )
+        analytic = compute_magnetization_fourier_coefficients(
+            segments, range(0, 17), frame="global_vector_fixed"
+        )["harmonic_coefficients"]
+        for order in range(17):
+            if order == 0:
+                numerical = {
+                    "a_n_Am": 2.0 * float(np.mean(mr)),
+                    "b_n_Am": 0.0,
+                    "d_n_Am": 2.0 * float(np.mean(mt)),
+                    "e_n_Am": 0.0,
+                }
+            else:
+                numerical = {
+                    "a_n_Am": 2.0 * float(np.mean(mr * np.cos(order * theta))),
+                    "b_n_Am": 2.0 * float(np.mean(mr * np.sin(order * theta))),
+                    "d_n_Am": 2.0 * float(np.mean(mt * np.cos(order * theta))),
+                    "e_n_Am": 2.0 * float(np.mean(mt * np.sin(order * theta))),
+                }
+            for key in numerical:
+                self.assertAlmostEqual(
+                    analytic[order][key], numerical[key], delta=5e-4
+                )
+
     def test_fourier_truncation_converges_in_l2_for_piecewise_magnetization(self):
         segments = [
             MagnetizationSegment(0.0, 0.8, 0.0, 1.0, "A"),
