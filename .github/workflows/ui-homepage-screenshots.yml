@@ -25,7 +25,7 @@ jobs:
           python-version: "3.12"
       - name: Prepare baseline and branch static sites
         run: |
-          git fetch origin main --depth=1
+          git fetch origin main:refs/remotes/origin/main --depth=1
           mkdir -p /tmp/mithalbach-before artifacts/ui-homepage
           git archive origin/main public | tar -x -C /tmp/mithalbach-before
           python -m http.server 4173 --bind 127.0.0.1 --directory /tmp/mithalbach-before/public >/tmp/mithalbach-before.log 2>&1 &
