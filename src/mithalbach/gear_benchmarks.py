@@ -16,13 +16,15 @@ def build_javanmardi_2024_sectors(
     modulator_phase_rad: float = 0.0,
     magnetization_pattern: str = "piecewise_global_vector",
 ) -> tuple[list[dict], dict]:
-    """Build a radial-alternating scenario from Javanmardi & Rahideh (2024).
+    """Build an explicitly assumed magnetization scenario for the 2024 case.
 
     Published radii, pole counts, tooth count, width ratios and linear material
-    values are read from the supplied benchmark dictionary. The source's
-    case-specific PM pattern and angular origin are not fully resolved here;
-    radial-alternating PM magnetization and zero phase are explicit scenario
-    assumptions, not a claim of exact reproduction.
+    values are read from the supplied benchmark dictionary. The paper does not
+    identify the case-specific PM magnetization pattern or absolute phase.
+    ``piecewise_global_vector`` assigns each PM a fixed Cartesian vector aligned
+    radially at its centre; ``radial_local_components`` instead holds the local
+    polar remanence components constant across each PM arc. These are different
+    physical distributions and neither is claimed as the exact 2024 case.
     """
     if not isinstance(benchmark, dict):
         raise ValueError("benchmark must be a dictionary")
