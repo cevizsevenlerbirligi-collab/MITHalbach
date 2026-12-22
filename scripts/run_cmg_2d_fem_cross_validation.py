@@ -137,14 +137,23 @@ def run() -> dict:
                 post_operation_id="MITHalbachPointSamples",
                 field_quantity="b", output_directory="fem_samples",
             )
-            manifest = run_getdp_case(
-                case_dir, generated["geometry_file"],
-                "cmg_2d_with_samples.pro", "Mag",
-                "MITHalbachPointSamples",
-                sampling["expected_output_files"],
-                mesh_file="cmg_2d.msh", mesh_dimension=2,
-                timeout_seconds=900, max_mesh_size_mb=256,
-            )
+            try:
+                manifest = run_getdp_case(
+                    case_dir, generated["geometry_file"],
+                    "cmg_2d_with_samples.pro", "Mag",
+                    "MITHalbachPointSamples",
+                    sampling["expected_output_files"],
+                    mesh_file="cmg_2d.msh", mesh_dimension=2,
+                    timeout_seconds=900, max_mesh_size_mb=256,
+                )
+            except Exception:
+                for log_name in ("gmsh.stdout.log", "gmsh.stderr.log",
+                                 "getdp.stdout.log", "getdp.stderr.log"):
+                    log_path = case_dir / log_name
+                    if log_path.is_file():
+                        print(f"--- {pattern} mesh {level}: {log_name} ---")
+                        print(log_path.read_text(encoding="utf-8", errors="replace"))
+                raise
             fem = parse_getdp_point_samples(case_dir, ids, points)
             fem_xyz = np.asarray(fem["predicted_B_T"], dtype=float)
             polar_xyz = polar_results[pattern]["polar_xy"]
