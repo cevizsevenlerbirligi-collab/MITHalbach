@@ -20,7 +20,7 @@ import numpy as np
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .design_constraints import validate_halbach_design
 from .workflow import evaluate_halbach_config
@@ -42,6 +42,7 @@ from .multimagnet import (
     interaction_analysis,
 )
 from .inverse_design import solve_target_field
+from .cmg_assembly import build_cmg_3d_assembly
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = HALBACH_CONFIG_PATH
@@ -431,6 +432,54 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Local host/origin required"})
             return
         path = urlsplit(self.path)
+        if path.path == "/api/v1/cmg/assembly":
+            try:
+                query = parse_qs(path.query, keep_blank_values=True, strict_parsing=True)
+                allowed = {
+                    "axial_length_m", "inner_rotor_angle_rad",
+                    "outer_rotor_angle_rad", "modulator_phase_rad",
+                }
+                if set(query) - allowed or "axial_length_m" not in query:
+                    raise ValueError("axial_length_m is required; only documented angle parameters are accepted")
+                if any(len(values) != 1 for values in query.values()):
+                    raise ValueError("query parameters must not be repeated")
+                def read_number(name: str, default: float | None = None) -> float:
+                    if name not in query:
+                        if default is None:
+                            raise ValueError(f"{name} is required")
+                        return default
+                    value = float(query[name][0])
+                    if not np.isfinite(value):
+                        raise ValueError(f"{name} must be finite")
+                    return value
+                axial_length = read_number("axial_length_m")
+                if axial_length <= 0.0 or axial_length > 1.0:
+                    raise ValueError("axial_length_m must be in (0, 1] m")
+                angles = {
+                    "inner_rotor_angle_rad": read_number("inner_rotor_angle_rad", 0.0),
+                    "outer_rotor_angle_rad": read_number("outer_rotor_angle_rad", 0.0),
+                    "modulator_phase_rad": read_number("modulator_phase_rad", 0.0),
+                }
+                benchmark_path = ROOT / "data" / "javanmardi_2024_reference_case.json"
+                benchmark = _load_fixed_json(benchmark_path)
+                assembly = build_cmg_3d_assembly(
+                    benchmark, axial_length_m=axial_length, **angles
+                )
+                benchmark_sha256 = _sha256_file(benchmark_path)
+                assembly_sha256 = _canonical_sha256(assembly)
+                self._send_json(200, {
+                    "api_version": "v1",
+                    "evidence_status": "GEOMETRY_DERIVED_FROM_2D_ASSUMED_MAGNETIZATION_SCENARIO",
+                    "benchmark_sha256": benchmark_sha256,
+                    "assembly_sha256": assembly_sha256,
+                    "assembly": assembly,
+                })
+            except (ValueError, OSError, json.JSONDecodeError, KeyError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_CMG_ASSEMBLY_REQUEST",
+                    "error": str(exc),
+                })
+            return
         if path.query or path.fragment:
             self._send_json(400, {"error": "Query strings are not supported"})
             return
