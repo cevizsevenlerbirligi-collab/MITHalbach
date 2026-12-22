@@ -93,7 +93,7 @@ class PublicWebAssetTests(unittest.TestCase):
             self.assertIn(f'"{mode}"', scene)
         for interaction in (
             "pointerdown", "pointermove", "wheel", "requestAnimationFrame",
-            "prefers-reduced-motion", "scene-speed",
+            "prefers-reduced-motion", "scene-speed", "transitionCamera",
         ):
             self.assertIn(interaction, scene)
         self.assertIn("MPPT controller cabinet", scene)
