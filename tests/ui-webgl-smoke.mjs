@@ -14,6 +14,7 @@ try{
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
  assert.equal(capability.webgl2,true);assert.equal(capability.visible,true);assert.equal(capability.fallbackHidden,true);
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_CANVAS_FALLBACK__.active),false,"hidden Canvas fallback must stop its render loop");
  for(const mode of ["assembly","xray","magnetic","exploded"]){
   await page.locator('[data-scene-mode="'+mode+'"]').click();await page.waitForTimeout(120);
   assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.mode),mode);
