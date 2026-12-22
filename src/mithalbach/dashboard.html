@@ -346,7 +346,7 @@ function renderCmgAssembly(){
   const polygon=createSvgNode("polygon",{
    points:record.projected.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join(" "),
    fill:record.color,stroke:record.selected?"#ffffff":"#24394c",
-   "stroke-width":record.selected?2.2:.55,"fill-opacity":record.selected?1:($("cmgTransparent").checked&&["back_iron","shaft"].includes(record.component.component_type)?.32:.92),
+   "stroke-width":record.selected?2.2:.55,"fill-opacity":record.selected?1:($("cmgTransparent").checked&&["back_iron","shaft"].includes(record.component.component_type) ? 0.32 : 0.92),
    "data-component-id":record.component.component_id
   });
   polygon.addEventListener("click",()=>cmgSelectComponent(record.component.component_id));
