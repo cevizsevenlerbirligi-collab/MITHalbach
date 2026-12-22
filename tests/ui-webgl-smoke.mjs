@@ -71,7 +71,8 @@ try{
  assert.ok(dims.cmg.innerMagnetCenterRadius+dims.cmg.innerMagnetRadialThickness/2<dims.cmg.modulatorToothCenterRadius-dims.cmg.modulatorRadialThickness/2,"inner rotor magnets must sit inside the modulator");
  assert.ok(dims.cmg.modulatorToothCenterRadius+dims.cmg.modulatorRadialThickness/2<dims.cmg.outerMagnetCenterRadius-dims.cmg.outerMagnetRadialThickness/2,"modulator must sit inside the outer rotor magnets");
  assert.ok(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2<=dims.cmg.outerBackIronRadius-.055+1e-6,"outer magnets must meet the outer rotor back iron");
- assert.equal(dims.cmg.innerPolePairs,undefined);
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.innerPolePairs),2);
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.outerPolePairs),5);
  assert.equal(await page.evaluate(()=>[1,2,3].every(i=>!!window.__MITHALBACH_SCENE__.scene.getObjectByName("BladeRootFairing"+i))),true,"all blade roots must have transition fairings");
  assert.equal(await page.evaluate(()=>[1,2].every(i=>!!window.__MITHALBACH_SCENE__.scene.getObjectByName("MainBearingHousing"+i))),true,"main shaft must have two visible bearing stations");
 
