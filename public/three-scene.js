@@ -243,6 +243,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   fallback.hidden=true;canvas.hidden=false;
   if(rendererStatus)rendererStatus.textContent="THREE.JS · WEBGL2";
   if(notice)notice.hidden=true;setPlaying(playing);
-  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance,geometryDimensions};
+  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance,geometryDimensions,
+    getBounds(name){scene.updateMatrixWorld(true);const object=scene.getObjectByName(name);if(!object)return null;const box=new THREE.Box3().setFromObject(object);return {min:box.min.toArray(),max:box.max.toArray()};}
+  };
   window.__MITHALBACH_THREE_READY__=true;
 })();
