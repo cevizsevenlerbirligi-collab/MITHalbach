@@ -10,6 +10,13 @@ try{
   const path=new URL(r.url()).pathname;
   if(r.status()>=400&&!["/api/health","/favicon.ico"].includes(path))errors.push(r.status()+" "+path);
  });
+ await page.route("**/api/v1/field",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
+  input:{grid:{x_min_m:-.04,x_max_m:.04,y_min_m:-.04,y_max_m:.04,z_m:.025,n_x:3,n_y:3}},
+  grid:{z_m:.025,field_B_T:[[[.001,0,0],[.002,0,0],[.003,0,0]],[[0,.001,0],[0,.002,0],[0,.003,0]],[[0,0,.001],[0,0,.002],[0,0,.003]]],magnitude_T:[[.001,.002,.003],[.001,.002,.003],[.001,.002,.003]]},
+  summary:{mean_magnitude_T:.002,maximum_magnitude_T:.003,maximum_location_m:[.04,.04,.025]},
+  reproducibility:{grid_points:9,engine_version:"fixture",solver:"fixture"},
+  model_id:"UI_ACCEPTANCE_FIXTURE",input_sha256:"fixture",evidence_status:"TEST_FIXTURE"
+ })}));
  await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
  const nav=await page.locator('.primary-nav a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
@@ -23,6 +30,12 @@ try{
  await page.locator(".magnet-card").last().locator(".remove-magnet").click();assert.equal(await page.locator(".magnet-card").count(),2);
  await page.locator("#ring-count").selectOption("4");assert.equal(await page.locator("#angle-list input").count(),4);
  await page.locator("#ring-count").selectOption("6");assert.equal(await page.locator("#angle-list input").count(),6);
+ await page.locator("#field-submit").click();
+ await page.waitForFunction(()=>!document.querySelector("#field-output").hidden,{timeout:10000});
+ await page.locator("#field-component").selectOption("bx");
+ assert.ok((await page.locator("#map-caption").textContent()).includes("BX"),"field component selector must redraw Bx");
+ await page.locator("#probe-x").fill("20");await page.locator("#probe-x").dispatchEvent("change");
+ assert.ok((await page.locator("#probe-status").textContent()).includes("Nearest grid sample"),"probe must report nearest grid coordinate");
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
  assert.equal(capability.webgl2,true);assert.equal(capability.visible,true);assert.equal(capability.fallbackHidden,true);
  const dims=await page.evaluate(()=>window.__MITHALBACH_SCENE__.geometryDimensions);
