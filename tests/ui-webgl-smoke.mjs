@@ -12,6 +12,15 @@ try{
  });
  await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
+ const nav=await page.locator('.primary-nav a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
+ assert.equal(nav.length,6);assert.ok(nav.every(item=>item.target),"all primary navigation links must resolve");
+ assert.equal(await page.locator("#field-component option").count(),4);
+ assert.equal(await page.locator("#probe-x").count(),1);assert.equal(await page.locator("#probe-y").count(),1);
+ assert.equal(await page.locator("#research-workspace").count(),1);
+ await page.locator("#add-magnet").click();assert.equal(await page.locator(".magnet-card").count(),3);
+ await page.locator(".magnet-card").last().locator(".remove-magnet").click();assert.equal(await page.locator(".magnet-card").count(),2);
+ await page.locator("#ring-count").selectOption("4");assert.equal(await page.locator("#angle-list input").count(),4);
+ await page.locator("#ring-count").selectOption("6");assert.equal(await page.locator("#angle-list input").count(),6);
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
  assert.equal(capability.webgl2,true);assert.equal(capability.visible,true);assert.equal(capability.fallbackHidden,true);
  const dims=await page.evaluate(()=>window.__MITHALBACH_SCENE__.geometryDimensions);
@@ -78,5 +87,16 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
  }
  assert.deepEqual(errors,[]);
- console.log(JSON.stringify({status:"PASS",capability,modes:["assembly","xray","magnetic","exploded"],camera:"orbit+zoom",screenshots:["1440x900","1280x800","1024x768"]}));
+ const fallbackPage=await browser.newPage({viewport:{width:1280,height:800}});
+ await fallbackPage.addInitScript(()=>{
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2")return null;return original.call(this,type,...args);};
+ });
+ await fallbackPage.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
+ await fallbackPage.waitForFunction(()=>window.__MITHALBACH_CANVAS_FALLBACK__?.active===true,{timeout:15000});
+ assert.equal(await fallbackPage.locator("#wind-scene").isVisible(),true);
+ assert.equal(await fallbackPage.locator("#wind-scene-webgl").isVisible(),false);
+ assert.equal(await fallbackPage.evaluate(()=>window.__MITHALBACH_SCENE__===undefined),true);
+ await fallbackPage.close();
+ console.log(JSON.stringify({status:"PASS",capability,fallback:"PASS",navigation:nav.length,formControls:"PASS",modes:["assembly","xray","magnetic","exploded"],camera:"orbit+zoom+pan+reset",screenshots:["1440x900","1280x800","1024x768"]}));
 }finally{await browser.close();}
