@@ -56,6 +56,7 @@ class PublicWebAssetTests(unittest.TestCase):
         self.assertIn("/api/v1/cmg/assembly?", page)
         self.assertIn("/api/v1/cmg/operating-state?", page)
         self.assertIn("IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC", page)
+        self.assertIn("demonstration defaults only", page)
 
     def test_page_exposes_only_implemented_calculation_routes(self):
         script = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
