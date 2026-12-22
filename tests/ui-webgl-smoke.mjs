@@ -15,6 +15,16 @@ try{
   await page.locator('[data-scene-mode="'+mode+'"]').click();await page.waitForTimeout(120);
   assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.mode),mode);
   assert.equal(await page.locator('[data-scene-mode="'+mode+'"]').getAttribute("aria-pressed"),"true");
+  if(mode==="xray"){
+   assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelope").material.clippingPlanes.length),1);
+  }
+  if(mode==="magnetic"){
+   const opacity=await page.evaluate(()=>({shell:window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelope").material.opacity,pm:window.__MITHALBACH_SCENE__.scene.getObjectByName("InnerPermanentMagnet1").material.opacity}));
+   assert.ok(opacity.shell<opacity.pm,"magnetic mode must visually isolate CMG magnets");
+  }
+  if(mode==="exploded"){
+   assert.ok(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("CMGModulator").position.x>0));
+  }
  }
  await page.locator('[data-scene-mode="assembly"]').click();
  const before=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.toArray());
