@@ -53,7 +53,7 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <div class="viewport"><div class="viewlabel">GLOBAL x-y-z · LENGTH m · ANGLE rad</div><svg id="cmgScene" viewBox="0 0 720 390" role="img" aria-label="Interactive 3D extruded coaxial magnetic gear assembly"></svg><div class="axis">Drag: orbit · Shift+drag: pan · Wheel: zoom · Click: inspect</div></div>
 <div class="body controls">
 <label>Active length (m; explicit assumption) <input id="cmgLength" type="number" min="0.001" max="1" step="0.001" value="0.020"></label>
-<button id="loadCmg3d">Load / recalculate geometry</button><button id="resetCmgCamera">Reset camera</button>
+<button id="loadCmg3d">Load / recalculate geometry</button><label>Inner rotor rpm <input id="cmgInnerSpeedRpm" type="number" step="1" value="100"></label><label>Modulator rpm <input id="cmgModSpeedRpm" type="number" step="1" value="0"></label><label>Duration (s) <input id="cmgDuration" type="number" min="0.01" max="60" step="0.1" value="2"></label><button id="generateCmgTrajectory">Generate ideal trajectory</button><button id="playCmgTrajectory" disabled>Play</button><label>Time sample <input id="cmgTimeScrub" type="range" min="0" max="100" value="0" step="1"></label><span id="cmgTimeReadout">No operating state</span><button id="resetCmgCamera">Reset camera</button>
 <label><input id="cmgShowMagnets" type="checkbox" checked> PMs</label>
 <label><input id="cmgShowIron" type="checkbox" checked> Back iron</label>
 <label><input id="cmgShowModulator" type="checkbox" checked> Modulator</label>
@@ -274,7 +274,7 @@ async function loadAssembly(){
   $("assemblyStatus").textContent=payload.configuration_evidence_status+" · "+payload.geometry_sha256;
  }catch(error){$("assemblyStatus").textContent="Geometry load failed: "+error.message}
 }
-let cmgAssembly=null,cmgSelectedComponent=null,cmgDrag=null;
+let cmgAssembly=null,cmgBaseAssembly=null,cmgSelectedComponent=null,cmgDrag=null,cmgTrajectory=null,cmgCurrentIndex=0,cmgAnimationHandle=null;
 function cmgColor(type){
  return ({permanent_magnet:"#4e91ff",modulator_tooth:"#d69a45",back_iron:"#8293a5",shaft:"#62b98c",unspecified_sector:"#9a85b8"})[type]||"#8aa0b5"
 }
@@ -364,6 +364,70 @@ function renderCmgAssembly(){
   const row=document.createElement("div");row.className="kv";const a=document.createElement("span"),b=document.createElement("b");a.textContent=label;b.textContent=value;row.append(a,b);facts.appendChild(row)
  })
 }
+function applyCmgOperatingState(state,index){
+ if(!cmgBaseAssembly)return;
+ const angles=state.rotor_angles_rad;
+ const deltas={inner_rotor:angles.inner,outer_rotor:angles.outer,stationary_modulator:angles.modulator,stationary:0};
+ cmgAssembly={
+  ...cmgBaseAssembly,
+  operating_angles_rad:{inner:angles.inner,outer:angles.outer,modulator:angles.modulator},
+  components:cmgBaseAssembly.components.map(base=>{
+   const component=JSON.parse(JSON.stringify(base));
+   const delta=deltas[component.kinematic_group]||0;
+   component.geometry.theta_center_rad+=delta;
+   const vector=component.material.magnetization_unit_vector_xy;
+   if(vector){
+    const c=Math.cos(delta),sn=Math.sin(delta);
+    component.material.magnetization_unit_vector_xy=[c*vector[0]-sn*vector[1],sn*vector[0]+c*vector[1],0];
+    component.material.magnetization_global_angle_rad+=delta;
+   }
+   return component
+  })
+ };
+ cmgCurrentIndex=index;
+ $("cmgTimeScrub").value=String(index);
+ $("cmgTimeReadout").textContent="t = "+state.time_s.toFixed(3)+" s · ωi="+state.rotor_speeds_rad_s.inner.toFixed(3)+" rad/s · ωo="+state.rotor_speeds_rad_s.outer.toFixed(3)+" rad/s · ωs="+state.rotor_speeds_rad_s.modulator.toFixed(3)+" rad/s";
+ renderCmgAssembly()
+}
+async function generateCmgTrajectory(){
+ if(!cmgBaseAssembly){$("cmg3dEvidence").textContent="Load the CMG assembly first.";return}
+ const innerRpm=Number($("cmgInnerSpeedRpm").value),modRpm=Number($("cmgModSpeedRpm").value),duration=Number($("cmgDuration").value);
+ if(![innerRpm,modRpm,duration].every(Number.isFinite)||duration<=0||duration>60){$("cmg3dEvidence").textContent="Operating inputs invalid; duration must be in (0, 60] s.";return}
+ $("generateCmgTrajectory").disabled=true;$("cmg3dStatus").textContent="CALCULATING IDEAL KINEMATICS…";
+ try{
+  const wi=innerRpm*2*Math.PI/60,ws=modRpm*2*Math.PI/60;
+  const query="duration_s="+encodeURIComponent(duration)+"&inner_rotor_speed_rad_s="+encodeURIComponent(wi)+"&modulator_speed_rad_s="+encodeURIComponent(ws);
+  const response=await fetch("/api/v1/cmg/operating-state?"+query),payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||("Trajectory request failed ("+response.status+")"));
+  if(payload.evidence_status!=="IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC"||!Array.isArray(payload.samples)||payload.samples.length!==101||payload.samples.some(item=>!Number.isFinite(item.kinematic_phase_residual_rad)))throw new Error("Kinematic trajectory contract invalid");
+  cmgTrajectory=payload.samples;
+  $("playCmgTrajectory").disabled=false;
+  $("cmg3dStatus").textContent="IDEAL KINEMATICS READY · "+payload.sample_count+" STATES";
+  $("cmg3dEvidence").textContent=payload.evidence_status+" · trajectory SHA-256 "+payload.trajectory_sha256+". Rotor speeds and phases satisfy the ideal modulation relation; no field-coupled dynamics, torque, slip, losses or pull-out limit are calculated.";
+  applyCmgOperatingState(cmgTrajectory[0],0);
+ }catch(error){cmgTrajectory=null;$("playCmgTrajectory").disabled=true;$("cmg3dEvidence").textContent="Trajectory failed: "+error.message}
+ finally{$("generateCmgTrajectory").disabled=false}
+}
+function stopCmgAnimation(){
+ if(cmgAnimationHandle!==null)cancelAnimationFrame(cmgAnimationHandle);
+ cmgAnimationHandle=null;$("playCmgTrajectory").textContent="Play"
+}
+function playCmgTrajectory(){
+ if(!cmgTrajectory||cmgTrajectory.length<2)return;
+ stopCmgAnimation();
+ $("playCmgTrajectory").textContent="Pause";
+ const duration=cmgTrajectory[cmgTrajectory.length-1].time_s;
+ const start=performance.now();
+ let lastIndex=-1;
+ const tick=now=>{
+  const elapsed=Math.min(duration,(now-start)/1000);
+  const index=Math.min(cmgTrajectory.length-1,Math.round(elapsed/duration*(cmgTrajectory.length-1)));
+  if(index!==lastIndex){applyCmgOperatingState(cmgTrajectory[index],index);lastIndex=index}
+  if(elapsed<duration)cmgAnimationHandle=requestAnimationFrame(tick);
+  else stopCmgAnimation()
+ };
+ cmgAnimationHandle=requestAnimationFrame(tick)
+}
 async function loadCmgAssembly(){
  const length=Number($("cmgLength").value);
  if(!Number.isFinite(length)||length<=0||length>1){$("cmg3dStatus").textContent="INVALID INPUT";return}
@@ -373,7 +437,7 @@ async function loadCmgAssembly(){
   const response=await fetch(url),payload=await response.json();
   if(!response.ok)throw new Error(payload.error||("Geometry request failed ("+response.status+")"));
   if(payload.api_version!=="v1"||payload.evidence_status!=="GEOMETRY_DERIVED_FROM_2D_ASSUMED_MAGNETIZATION_SCENARIO"||!Array.isArray(payload.assembly?.components)||payload.assembly.components.length!==24||typeof payload.assembly_sha256!=="string")throw new Error("CMG assembly response contract is invalid");
-  cmgAssembly=payload.assembly;cmgSelectedComponent=cmgAssembly.components.find(c=>c.component_type==="permanent_magnet")?.component_id||null;
+  cmgBaseAssembly=JSON.parse(JSON.stringify(payload.assembly));cmgAssembly=payload.assembly;cmgTrajectory=null;$("playCmgTrajectory").disabled=true;cmgSelectedComponent=cmgAssembly.components.find(c=>c.component_type==="permanent_magnet")?.component_id||null;
   $("cmg3dStatus").textContent="GEOMETRY LOADED · "+cmgAssembly.components.length+" COMPONENTS";
   $("cmg3dStatus").dataset.sha=payload.assembly_sha256;
   $("cmg3dEvidence").textContent=payload.evidence_status+" · benchmark SHA-256 "+payload.benchmark_sha256+" · assembly SHA-256 "+payload.assembly_sha256+". Axial length "+length+" m is a caller assumption; 2D field only; no 3D electromagnetic solution.";
@@ -585,6 +649,10 @@ async function run(){
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));if(b.dataset.view==="field"&&!fieldSamples)loadField();if(b.dataset.view==="interaction"&&!interactionResponse)loadInteraction();if(b.dataset.view==="cmg3d"&&!cmgAssembly)loadCmgAssembly()}));
 $("loadCmg3d").addEventListener("click",loadCmgAssembly);
+$("generateCmgTrajectory").addEventListener("click",generateCmgTrajectory);
+$("playCmgTrajectory").addEventListener("click",()=>{if(cmgAnimationHandle!==null){stopCmgAnimation();return}playCmgTrajectory()});
+$("cmgTimeScrub").addEventListener("input",()=>{if(!cmgTrajectory)return;stopCmgAnimation();const index=Number($("cmgTimeScrub").value);applyCmgOperatingState(cmgTrajectory[index],index)});
+
 $("resetCmgCamera").addEventListener("click",()=>{camera.yaw=.75;camera.pitch=.6;camera.distance=.2;camera.panX=0;camera.panY=0;renderCmgAssembly()});
 ["cmgShowMagnets","cmgShowIron","cmgShowModulator","cmgShowShaft","cmgSection","cmgExplode"].forEach(id=>$(id).addEventListener("change",renderCmgAssembly));
 $("cmgScene").addEventListener("pointerdown",event=>{
