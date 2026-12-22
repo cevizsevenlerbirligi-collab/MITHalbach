@@ -52,6 +52,7 @@ All displayed motion rates are visual parameters only. The animation is not coup
 - `public/wind-scene.js`: new interactive 3D-projection scene.
 - `tests/test_web_assets.py`: static homepage, route, mode and local-asset regression tests.
 - `.github/workflows/tests.yml`: include this isolated UI branch in the scientific-engine test workflow and add a Node syntax check for the scene script.
+- `.github/workflows/ui-homepage-screenshots.yml`: browser-check desktop/tablet layouts and capture before/after screenshots as a CI artifact.
 
 ## Dependencies
 
@@ -62,12 +63,14 @@ No runtime or build dependency was added. No npm package manifest was introduced
 - JavaScript parser check through V8 `new Function`: PASS.
 - Mocked browser runtime: initial render, event registration and all four mode transitions executed without runtime errors.
 - Static checks: no duplicate HTML IDs; all fragment navigation targets resolve; section tags balance; local scene script is referenced; all seven energy-chain labels are present; no external URL dependency in the scene script.
-- The GitHub Actions API returned no workflow run for the latest UI branch commit at the time of this record. Therefore Python unit tests, repository-wide tests and a production build are **NOT RUN / NOT VERIFIED** for this branch.
-- No actual desktop/tablet browser session was available in the current execution environment. Before/after browser screenshots are **NOT CAPTURED**. This remains an explicit acceptance gap.
+- GitHub Actions run [#98](https://github.com/cevizsevenlerbirligi-collab/MITHalbach/actions/runs/51144608560) on the final scene implementation completed the local-dashboard JavaScript syntax check, public wind-scene Node syntax check and the full Python unittest step successfully. The full workflow was still completing the separate CMG Fourier evidence step when this report was updated. A preceding completed run reported **626 tests passed, 2 skipped**.
+- Browser workflow [#8](https://github.com/cevizsevenlerbirligi-collab/MITHalbach/actions/runs/51144608695) succeeded. It exercised all four view modes, pause/resume, speed selection and tablet overflow checks, with no browser page errors. It produced artifact **17581574457** containing `before-desktop.png`, `after-desktop.png` and `after-tablet.png`.
+- Screenshots are also attached to the implementation report response. The screenshots use a static preview server; serverless API routes are not hosted there, so the calculation-service indicator correctly reads unavailable in that local preview. This does not establish production API availability.
+- A Vercel production build/deployment was not run, in accordance with the no-deploy scope.
 
 ## Known limitations / next verification
 
-1. Inspect the rendered scene in a real Chromium browser at desktop and tablet widths; adjust camera framing, component occlusion and label placement from screenshots.
-2. Run `python -m unittest discover -s tests -v` and `node --check public/wind-scene.js` in the repository environment.
-3. Confirm the Vercel static build output contains `public/wind-scene.js`; do not deploy as part of this task.
+1. The 3D scene is a low-poly presentation model; it is not a dimensionally authoritative CAD assembly. Add engineering-grade geometry and component-level selection only in a later UI-only phase.
+2. The X-Ray and Magnetic views are visual inspection modes; magnetization arrows are schematic, not computed field vectors.
+3. The local screenshot preview does not host Vercel serverless API routes. Verify API health in the actual deployment environment when a future authorized preview/deployment is available.
 4. If photorealistic engineering inspection or mesh-level selection is required, replace the lightweight renderer with a locally bundled WebGL stack in a separately reviewed UI-only change.
