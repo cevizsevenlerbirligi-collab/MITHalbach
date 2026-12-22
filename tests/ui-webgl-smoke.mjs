@@ -49,6 +49,9 @@ try{
  assert.equal(dims.nacelle.xMin,-4.2);assert.equal(dims.nacelle.xMax,2.6);
  assert.ok(dims.generator.axialMax<dims.nacelle.xMax,"generator must fit inside nacelle axial envelope");
  assert.ok(dims.generator.outerRadius<dims.nacelle.height/2,"generator must fit inside nacelle vertical envelope");
+ const rotorRimBounds=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getBounds("GeneratorRotorRim"));
+ assert.ok(rotorRimBounds,"generator rotor rim must exist");
+ assert.ok(Math.abs((rotorRimBounds.min[0]+rotorRimBounds.max[0])/2-1.79)<.01,"generator rotor rim must be centered on rotor core axial station");
  const actualBounds=await page.evaluate(()=>{
   const api=window.__MITHALBACH_SCENE__;
   return {nacelle:api.getBounds("NacelleEnvelope"),cmgInner:api.getBounds("CMGInnerRotor"),cmgOuter:api.getBounds("CMGOuterRotor"),modulator:api.getBounds("CMGModulator"),generator:api.getBounds("Generator"),shaft:api.getBounds("MainDriveShaft"),genRotor:api.getBounds("GeneratorRotorCore"),tower:api.getBounds("TowerMast")};
