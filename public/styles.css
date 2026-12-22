@@ -923,3 +923,7 @@ td { color: var(--text); font-variant-numeric: tabular-nums; }
   .research-grid { grid-template-columns:1fr; }
   .research-card:last-child { grid-column:auto; }
 }
+
+.orientation-preview { display:grid; gap:8px; margin:10px 0 14px; padding:12px; border:1px solid #294157; border-radius:5px; background:#0b1622; }
+.orientation-preview > div { display:grid; gap:4px; }
+.orientation-preview canvas { display:block; width:100%; height:auto; max-height:190px; }
