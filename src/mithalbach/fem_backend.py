@@ -100,8 +100,8 @@ def run_getdp_case(case_directory, geometry_file, model_file,
                    resolution_id, post_operation_id, expected_outputs,
                    mesh_file="case.msh", gmsh_command="gmsh",
                    getdp_command="getdp", timeout_seconds=300.0,
-                   max_mesh_size_mb=64.0) -> dict:
-    """Generate a 3D mesh and execute a GetDP resolution/post-operation.
+                   max_mesh_size_mb=64.0, mesh_dimension=3) -> dict:
+    """Generate a 2D or 3D mesh and execute a GetDP resolution/post-operation.
 
     Geometry/model files and expected outputs are relative to case_directory.
     The GetDP model must define the requested resolution and post-operation.
@@ -143,6 +143,8 @@ def run_getdp_case(case_directory, geometry_file, model_file,
         raise ValueError("expected_outputs must not overwrite inputs, mesh, logs or manifest")
     if mesh in reserved_paths:
         raise ValueError("mesh_file must not overwrite a log or the run manifest")
+    if isinstance(mesh_dimension, bool) or mesh_dimension not in (2, 3):
+        raise ValueError("mesh_dimension must be 2 or 3")
     timeout = float(timeout_seconds)
     mesh_limit = float(max_mesh_size_mb)
     if not (timeout > 0 and timeout < float("inf")):
@@ -168,7 +170,7 @@ def run_getdp_case(case_directory, geometry_file, model_file,
     for output_path in output_paths:
         output_path.parent.mkdir(parents=True, exist_ok=True)
     gmsh_args = gmsh + [
-        str(geometry.relative_to(root)), "-3", "-format", "msh4",
+        str(geometry.relative_to(root)), f"-{mesh_dimension}", "-format", "msh4",
         "-o", str(mesh.relative_to(root)),
     ]
     gmsh_result = _run_stage(
@@ -204,6 +206,7 @@ def run_getdp_case(case_directory, geometry_file, model_file,
         "schema_version": 1,
         "evidence_status": "EXTERNAL_FEM_PROCESS_COMPLETED",
         "backend": "Gmsh + GetDP",
+        "mesh_dimension": mesh_dimension,
         "resolution_id": resolution_id,
         "post_operation_id": post_operation_id,
         "inputs": {
