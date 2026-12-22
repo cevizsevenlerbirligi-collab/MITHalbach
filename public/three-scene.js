@@ -115,7 +115,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         positions.push(thickness*ct-chord*st,station.r,thickness*st+chord*ct);
       }
     }
-    const ring=profileCount=around+2;
+    const ring=around+2;
     for(let k=0;k<stations.length-1;k++)for(let j=0;j<ring;j++){
       const a=k*ring+j,b=k*ring+(j+1)%ring,c=(k+1)*ring+(j+1)%ring,d=(k+1)*ring+j;
       indices.push(a,b,d,b,c,d);
