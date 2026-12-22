@@ -447,6 +447,7 @@
     if(document.hidden&&state.playing)setPlaying(false);
   });
   window.__MITHALBACH_CANVAS_FALLBACK__ = {
+    get active() { return state.active; },
     deactivate() {
       state.active=false;
       if(state.frame)cancelAnimationFrame(state.frame);
