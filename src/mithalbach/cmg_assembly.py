@@ -84,8 +84,11 @@ def build_cmg_3d_assembly(
                 ),
             },
             "kinematic_group": (
-                "inner_rotor" if sector_id.startswith("inner_pm_")
-                else "outer_rotor" if sector_id.startswith("outer_pm_")
+                "inner_rotor" if sector_id == "shaft"
+                or sector_id == "inner_back_iron"
+                or sector_id.startswith("inner_pm_")
+                else "outer_rotor" if sector_id == "outer_back_iron"
+                or sector_id.startswith("outer_pm_")
                 else "stationary_modulator" if is_tooth
                 else "stationary"
             ),
