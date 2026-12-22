@@ -49,7 +49,7 @@ class PublicWebAssetTests(unittest.TestCase):
         for element_id in (
             "cmgScene", "cmgComponentInfo", "cmgAssemblyFacts",
             "cmgInnerSpeedRpm", "cmgModSpeedRpm", "cmgDuration",
-            "generateCmgTrajectory", "playCmgTrajectory", "cmgTimeScrub",
+            "generateCmgTrajectory", "playCmgTrajectory", "cmgTimeScrub", "cmgSection", "cmgTransparent",
         ):
             self.assertIn(element_id, parser.ids)
         self.assertIn('data-view="cmg3d"', page)
