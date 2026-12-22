@@ -158,6 +158,17 @@ class ExternalFemRunnerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_getdp_point_samples(self.root, [""], [[0.0, 0.0, 0.0]])
 
+    def test_successful_two_dimensional_run_records_mesh_dimension(self):
+        result = self.run_case(mesh_dimension=2)
+        self.assertEqual(result["mesh_dimension"], 2)
+        self.assertIn("-2", result["commands"]["gmsh"])
+        self.assertEqual(result["evidence_status"], "EXTERNAL_FEM_PROCESS_COMPLETED")
+
+    def test_mesh_dimension_must_be_two_or_three(self):
+        for dimension in (0, 1, 4, True, "2"):
+            with self.subTest(dimension=dimension), self.assertRaises(ValueError):
+                self.run_case(mesh_dimension=dimension)
+
     def test_successful_run_writes_hash_manifest(self):
         result = self.run_case()
         self.assertEqual(result["evidence_status"], "EXTERNAL_FEM_PROCESS_COMPLETED")
