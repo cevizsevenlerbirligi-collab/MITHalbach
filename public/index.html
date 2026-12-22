@@ -253,6 +253,10 @@
             <fieldset class="settings-group angle-settings">
               <legend>Magnetization angles</legend>
               <p class="field-hint">Local angle from each magnet's radial direction. Positive rotation points toward its tangential direction.</p>
+              <div class="orientation-preview">
+                <div><span class="eyebrow">MAGNETIZATION ORIENTATION</span><span class="field-hint">Schematic only · arrows show each magnetization direction</span></div>
+                <canvas id="halbach-angle-diagram" width="640" height="300" role="img" aria-label="Schematic ring showing individual magnet blocks and magnetization direction arrows"></canvas>
+              </div>
               <div id="angle-list" class="angle-list"></div>
             </fieldset>
             <fieldset class="settings-group">
