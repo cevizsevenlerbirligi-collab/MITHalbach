@@ -2,9 +2,9 @@ name: scientific-engine-tests
 
 on:
   push:
-    branches: [main, virtual-lab-development]
+    branches: [main, virtual-lab-development, ui/premium-wind-energy-homepage-20261222]
   pull_request:
-    branches: [main, virtual-lab-development]
+    branches: [main, virtual-lab-development, ui/premium-wind-energy-homepage-20261222]
 
 permissions:
   contents: read
@@ -31,6 +31,8 @@ jobs:
           Path("/tmp/mithalbach-dashboard.js").write_text(scripts[0], encoding="utf-8")
           PY
           node --check /tmp/mithalbach-dashboard.js
+      - name: Check public wind-energy scene JavaScript syntax
+        run: node --check public/wind-scene.js
       - run: python -m unittest discover -s tests -v
       - name: Run CMG magnetization Fourier cross-validation
         run: python scripts/run_cmg_magnetization_cross_validation.py
