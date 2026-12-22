@@ -43,10 +43,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     units:"scene units; non-metric, illustrative, not to scale",
     nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
     tower:{mastLength:2.1,baseRadius:0.34,axisX:-0.8},
-    rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeRootChord:0.34,bladeTipChord:0.09,bladeRootThicknessRatio:0.12,bladeTipThicknessRatio:0.10},
+    rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
     designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
-    cmg:{innerBackIronRadius:0.28,outerBackIronRadius:0.55,modulatorToothRadius:0.68,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7},
+    cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.085,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -96,8 +96,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   // Smooth, tapered conceptual blade: airfoil-like sections preserve a coherent chord/thickness hierarchy.
   function makeBladeGeometry(){
     const stations=[
-      {r:.22,chord:.34,thickness:.12,twist:18},
-      {r:.48,chord:.34,thickness:.12,twist:14},
+      {r:.24,chord:.42,thickness:.20,twist:20},
+      {r:.48,chord:.40,thickness:.18,twist:15},
       {r:1.00,chord:.29,thickness:.115,twist:10},
       {r:1.62,chord:.19,thickness:.105,twist:6},
       {r:2.25,chord:.09,thickness:.10,twist:2}
@@ -132,8 +132,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const bladeGeometry=makeBladeGeometry();
   const blades=new THREE.Group(); blades.name="ThreeBladeRotor"; blades.position.set(-4.12,0,.05); turbine.add(blades);
   for(let i=0;i<3;i++){
+    const azimuth=i*Math.PI*2/3;
     const blade=add(blades,"HAWTBlade"+(i+1),bladeGeometry,m.blade);
-    blade.rotation.x=i*Math.PI*2/3;
+    blade.rotation.x=azimuth;
+    // Root boot overlaps both the spherical hub and the first airfoil station,
+    // creating a continuous, inspectable blade-to-hub transition.
+    const boot=add(blades,"BladeRootFairing"+(i+1),new THREE.SphereGeometry(1,24,16),m.steel);
+    boot.scale.set(.225,.43,.17);
+    boot.position.set(0,.39,0);
+    boot.rotation.x=azimuth;
   }
 
   const shaft=makeGroup("MainShaft"); shaft.position.z=.05;
@@ -142,28 +149,35 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   cylX(shaft,"GearOutputCoupling",.58,.8,.12,m.shaft,20);
   cylX(shaft,"GeneratorInputShaft",1.12,.52,.10,m.shaft,20);
 
-  // CMG topology counts are source-backed; solid dimensions and axial length are not.
+  // Coaxial magnetic gear: the seven-piece modulator is physically nested
+  // between the inner and outer PM rotors. Counts are source-backed; all
+  // radii, clearances and solid dimensions below remain representative scene units.
   const inner=makeGroup("CMGInnerRotor","SOURCE-BASED topology: 2 inner pole pairs; DERIVED 4 pole positions; REPRESENTATIVE dimensions"); inner.position.z=.05;
   const outer=makeGroup("CMGOuterRotor","SOURCE-BASED topology: 5 outer pole pairs; DERIVED 10 pole positions; REPRESENTATIVE dimensions"); outer.position.z=.05;
   const modulator=makeGroup("CMGModulator","SOURCE-BASED topology: 7 modulator segments; REPRESENTATIVE tooth geometry and dimensions"); modulator.position.z=.05;
-  ringX(inner,"InnerRotorBackIron",.28,.055,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
+  ringX(inner,"InnerRotorBackIron",.30,.055,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
   cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2;
-    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.28,.12,.14),i%2?m.cyan:m.gold,"DERIVED pole-position count from source pole pairs; REPRESENTATIVE magnet solid geometry");
-    pm.position.set(0,.28*Math.cos(a),.28*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
-  }
-  ringX(outer,"OuterRotorBackIron",.55,.08,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
-  for(let i=0;i<10;i++){
-    const a=i*Math.PI*2/10;
-    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.34,.14,.16),i%2?m.blue:m.cyan,"SOURCE-BASED pole-pair topology; DERIVED pole-position count; REPRESENTATIVE magnet solid");
-    pm.position.set(0,.55*Math.cos(a),.55*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.58,.14,.12),i%2?m.cyan:m.gold,"DERIVED 4 pole positions from 2 source pole pairs; REPRESENTATIVE magnet solid geometry");
+    pm.position.set(0,.41*Math.cos(a),.41*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
   }
   for(let i=0;i<7;i++){
     const a=i*Math.PI*2/7;
-    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.40,.13,.15),m.steel,"SOURCE-BASED modulator segment count; REPRESENTATIVE tooth solid");
-    tooth.position.set(0,.68*Math.cos(a),.68*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
+    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.62,.14,.12),m.steel,"SOURCE-BASED 7-segment count; REPRESENTATIVE tooth solid");
+    tooth.position.set(0,.57*Math.cos(a),.57*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
   }
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI*2/10;
+    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.70,.14,.12),i%2?m.blue:m.cyan,"DERIVED 10 pole positions from 5 source pole pairs; REPRESENTATIVE magnet solid");
+    pm.position.set(0,.715*Math.cos(a),.715*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+  }
+  ringX(outer,"OuterRotorBackIron",.84,.06,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
+  // Axial end cheeks visually tie each rotor into a rigid assembly.
+  ringX(inner,"InnerRotorEndCheekFront",.30,.035,m.steel).position.x=-.34;
+  ringX(inner,"InnerRotorEndCheekRear",.30,.035,m.steel).position.x=.34;
+  ringX(outer,"OuterRotorEndCheekFront",.84,.035,m.steel).position.x=-.39;
+  ringX(outer,"OuterRotorEndCheekRear",.84,.035,m.steel).position.x=.39;
 
   const generator=makeGroup("Generator"); generator.position.z=.05;
   ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.28;
@@ -202,8 +216,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     root.traverse(o=>{
       if(!o.isMesh||!o.material)return;
       const material=o.material;
-      const parentName=o.parent?.name||"";
-      const cmgPart=["CMGInnerRotor","CMGOuterRotor","CMGModulator"].includes(parentName);
+      let parent=o.parent,cmgPart=false;
+      while(parent){if(["CMGInnerRotor","CMGOuterRotor","CMGModulator"].includes(parent.name)){cmgPart=true;break;}parent=parent.parent;}
       material.clippingPlanes=mode==="xray"&&o!==ground?[sectionPlane]:[];
       material.clipShadows=mode==="xray";
       if(mode==="xray"){
