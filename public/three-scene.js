@@ -41,10 +41,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   };
   const geometryDimensions={
     units:"scene units; non-metric, illustrative, not to scale",
-    nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
-    tower:{mastLength:2.1,baseRadius:0.34,axisX:-0.8},
+    nacelle:{length:6.8,width:2.1,height:2.1,xMin:-4.2,xMax:2.6},
+    tower:{mastLength:2.04,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
-    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
+    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:2.11/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05,bearingStations:[-3.2,-1.0],bearingHousingOuterRadius:0.26},
     cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.025,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
@@ -79,13 +79,13 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   const tower=makeGroup("Tower");
   const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-3);
-  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.1,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-1.95);
+  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.04,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-2.0);
 
   const nacelle=makeGroup("Nacelle");
-  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,1.9,1.9),m.shell); body.position.set(-.8,0,.05);
-  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(6.6,1.86,.08),m.dark); roof.position.set(-.8,0,1.02);
+  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,2.1,2.1),m.shell); body.position.set(-.8,0,.05);
+  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(6.6,2.06,.08),m.dark); roof.position.set(-.8,0,1.12);
   const nacelleOutline=new THREE.LineSegments(
-    new THREE.EdgesGeometry(new THREE.BoxGeometry(6.8,1.9,1.9)),
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(6.8,2.1,2.1)),
     new THREE.LineBasicMaterial({color:0x6e9bb1,transparent:true,opacity:.78})
   );
   nacelleOutline.name="NacelleEnvelopeOutline";nacelleOutline.position.copy(body.position);nacelle.add(nacelleOutline);
