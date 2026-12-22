@@ -11,7 +11,7 @@ header{height:58px;display:flex;align-items:center;gap:22px;padding:0 20px;borde
 .brand{font-weight:800;letter-spacing:.12em;font-size:14px}.brand b{color:var(--cyan)}.project{color:var(--muted);border-left:1px solid var(--line);padding-left:20px}.spacer{flex:1}.status{color:var(--green);font-size:11px}.status:before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:7px}
 main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}.toolbar h1{font-size:17px;margin:0 16px 0 0}.tag{font-size:10px;color:var(--cyan);border:1px solid #245268;border-radius:4px;padding:4px 7px;letter-spacing:.08em}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow:auto}.tab{white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:11px 15px;color:var(--muted)}.tab.active{border-bottom-color:var(--cyan)}
-.grid{display:grid;grid-template-columns:minmax(420px,1.6fr) minmax(280px,.8fr) minmax(260px,.7fr);gap:12px}.panel{background:linear-gradient(145deg,#111d2a,#0d1621);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}.panelhead{height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:650;letter-spacing:.04em}.panelhead small{color:var(--muted);font-weight:400}.body{padding:13px}.viewport{height:390px;background:radial-gradient(ellipse at center,#122c3a 0,#0a131e 65%);position:relative}.viewport svg{width:100%;height:100%}#assemblyScene{touch-action:none;cursor:grab}#assemblyScene.dragging{cursor:grabbing}.viewlabel{position:absolute;left:12px;top:10px;color:#8ba6ba;font-size:10px;letter-spacing:.12em}.axis{position:absolute;right:12px;bottom:12px;color:#7791a6;font-size:10px}
+.grid{display:grid;grid-template-columns:minmax(420px,1.6fr) minmax(280px,.8fr) minmax(260px,.7fr);gap:12px}.panel{background:linear-gradient(145deg,#111d2a,#0d1621);border:1px solid var(--line);border-radius:9px;min-width:0;overflow:hidden}.panelhead{height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:650;letter-spacing:.04em}.panelhead small{color:var(--muted);font-weight:400}.body{padding:13px}.viewport{height:390px;background:radial-gradient(ellipse at center,#122c3a 0,#0a131e 65%);position:relative}.viewport svg{width:100%;height:100%}#assemblyScene{touch-action:none;cursor:grab}#assemblyScene.dragging{cursor:grabbing}#cmgScene{touch-action:none;cursor:grab}#cmgScene.dragging{cursor:grabbing}.viewlabel{position:absolute;left:12px;top:10px;color:#8ba6ba;font-size:10px;letter-spacing:.12em}.axis{position:absolute;right:12px;bottom:12px;color:#7791a6;font-size:10px}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{padding:12px;background:#0a1420;border:1px solid #1e3043;border-radius:7px}.kpi label{display:block;color:var(--muted);font-size:10px;letter-spacing:.06em;margin-bottom:7px}.kpi strong{font-size:19px;font-weight:650}.unit{font-size:10px;color:var(--muted);margin-left:4px}.wide{grid-column:span 2}
 .stack{display:grid;gap:12px}.meter{height:5px;background:#1c2b3b;border-radius:9px;margin-top:9px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #1c2a39}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.empty{min-height:150px;display:grid;place-content:center;text-align:center;color:var(--muted);padding:25px}.empty b{color:#b6c9d8;font-weight:550;margin-bottom:6px}
@@ -30,7 +30,7 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <main>
 <div class="toolbar"><h1>Scientific Workstation</h1><span class="tag">DEVELOPMENT BUILD 0.2</span><div class="spacer"></div><button id="refresh">↻ Refresh</button><button id="runTop">▶ Run analysis</button></div>
 <nav class="tabs">
-<button class="tab active" data-view="overview">Overview</button><button class="tab" data-view="geometry">CAD / Geometry</button><button class="tab" data-view="field">Field Analysis</button><button class="tab" data-view="inverse">Inverse Design</button><button class="tab" data-view="interaction">Magnet Interactions</button><button class="tab" data-view="metrics">Performance Metrics</button><button class="tab" data-view="jobs">Jobs & Evidence</button>
+<button class="tab active" data-view="overview">Overview</button><button class="tab" data-view="cmg3d">CMG 3D Lab</button><button class="tab" data-view="geometry">CAD / Geometry</button><button class="tab" data-view="field">Field Analysis</button><button class="tab" data-view="inverse">Inverse Design</button><button class="tab" data-view="interaction">Magnet Interactions</button><button class="tab" data-view="metrics">Performance Metrics</button><button class="tab" data-view="jobs">Jobs & Evidence</button>
 </nav>
 <section id="overview" class="view active">
 <div class="grid">
@@ -47,6 +47,24 @@ main{padding:16px 18px 28px;max-width:1800px;margin:auto}.toolbar{display:flex;a
 <article class="panel wide"><div class="panelhead">MAGNETIC FIELD EXPLORER <small>BACKEND-CALCULATED · SIMULATED</small></div><div class="body"><div class="empty"><b>Spatial field data is available</b><span>Open Field Analysis to load the bounded z=0 XY slice, inspect Bx, By, Bz and |B|, and select a sampled probe position.</span><button id="openField">Open Field Analysis</button></div></div></article>
 <article class="panel"><div class="panelhead">ANALYSIS CONTROLS <small>BOUNDED PRESET</small></div><div class="body"><div class="controls"><label>Operation</label><select id="action"><option value="preflight">Geometry preflight</option><option value="evaluate" selected>Halbach field evaluation</option></select></div><div class="controls" style="margin-top:10px"><label>nᵣ</label><select id="nr"><option selected>2</option><option>3</option><option>4</option></select><label>nφ</label><select id="nphi"><option>4</option><option selected>8</option><option>12</option><option>16</option></select><label>n_z</label><select id="nz"><option selected>2</option><option>3</option><option>4</option></select></div><button id="run" style="margin-top:13px">▶ Start local calculation</button></div></article>
 <article class="panel"><div class="panelhead">RECENT OUTPUT <small>RAW RESULT</small></div><div class="body"><pre id="result">No result yet.</pre></div></article>
+</div></section>
+<section id="cmg3d" class="view"><div class="grid">
+<article class="panel wide"><div class="panelhead">COAXIAL MAGNETIC GEAR · 3D ASSEMBLY <small id="cmg3dStatus">NOT LOADED</small></div>
+<div class="viewport"><div class="viewlabel">GLOBAL x-y-z · LENGTH m · ANGLE rad</div><svg id="cmgScene" viewBox="0 0 720 390" role="img" aria-label="Interactive 3D extruded coaxial magnetic gear assembly"></svg><div class="axis">Drag: orbit · Shift+drag: pan · Wheel: zoom · Click: inspect</div></div>
+<div class="body controls">
+<label>Active length (m; explicit assumption) <input id="cmgLength" type="number" min="0.001" max="1" step="0.001" value="0.020"></label>
+<button id="loadCmg3d">Load / recalculate geometry</button><button id="resetCmgCamera">Reset camera</button>
+<label><input id="cmgShowMagnets" type="checkbox" checked> PMs</label>
+<label><input id="cmgShowIron" type="checkbox" checked> Back iron</label>
+<label><input id="cmgShowModulator" type="checkbox" checked> Modulator</label>
+<label><input id="cmgShowShaft" type="checkbox" checked> Shaft</label>
+<label><input id="cmgSection" type="checkbox"> Half-section view</label>
+<label><input id="cmgExplode" type="checkbox"> Exploded view</label>
+</div>
+<div class="notice" id="cmg3dEvidence">Geometry preview only. The active axial length is not specified by the 2024 source. This is not a 3D electromagnetic solution.</div>
+</article>
+<article class="panel"><div class="panelhead">SELECTED COMPONENT <small>MODEL TRACEABILITY</small></div><div class="body"><pre id="cmgComponentInfo">Select a component in the assembly.</pre></div></article>
+<article class="panel"><div class="panelhead">ASSEMBLY CONTENTS <small>CALCULATION GEOMETRY</small></div><div class="body" id="cmgAssemblyFacts"></div></article>
 </div></section>
 <section id="geometry" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">GEOMETRY / ASSEMBLY INSPECTOR <small id="geometrySummary">READ-ONLY BACKEND REFERENCE</small></div><div class="body"><div class="controls"><label for="magnetSelect">Selected magnet</label><select id="magnetSelect" aria-label="Select magnet"></select><button id="duplicateGeometry">Duplicate &amp; edit</button><button id="undoGeometry" disabled>Undo</button><button id="redoGeometry" disabled>Redo</button><button id="resetGeometry" disabled>Reset reference</button></div><pre id="selectedMagnetInfo">Select a magnet in the 3D view.</pre><div class="controls" id="geometryEditor" style="display:none"><label>Center x <input id="centerX" type="number" step="0.001"></label><label>y <input id="centerY" type="number" step="0.001"></label><label>z <input id="centerZ" type="number" step="0.001"></label><label>Size x <input id="dimensionX" type="number" step="0.001" min="0"></label><label>y <input id="dimensionY" type="number" step="0.001" min="0"></label><label>z <input id="dimensionZ" type="number" step="0.001" min="0"></label><label>Mx <input id="magnetizationX" type="number" step="1000"></label><label>My <input id="magnetizationY" type="number" step="1000"></label><label>Mz <input id="magnetizationZ" type="number" step="1000"></label><button id="applyGeometry">Validate &amp; apply</button></div><div class="controls"><button id="saveGeometry" disabled>Save snapshot</button><input id="loadGeometryHash" type="text" maxlength="64" pattern="[0-9a-f]{64}" placeholder="64-character geometry SHA-256"><button id="loadGeometry" disabled>Load snapshot</button></div><div id="geometryEditStatus" role="status" class="notice">Canonical reference is immutable. Duplicate it before editing.</div></div></article><article class="panel"><div class="panelhead">GEOMETRY PARAMETERS</div><div class="body" id="geometryFacts"></div></article></div></section>
 <section id="field" class="view"><div class="grid"><article class="panel wide"><div class="panelhead">FIELD EXPLORER <small id="fieldPlaneSummary">BACKEND SAMPLES · XY · z = 0 m</small></div><div class="body"><div class="controls"><button id="loadField">Load / refresh field samples</button><label for="fieldPlane">Plane</label><select id="fieldPlane"><option value="xy" selected>XY</option><option value="xz">XZ</option><option value="yz">YZ</option></select><label for="fieldCoordinate">Fixed coordinate m</label><input id="fieldCoordinate" type="number" step="0.001" value="0"><label for="fieldComponent">Color by</label><select id="fieldComponent"><option value="B_magnitude_T">|B|</option><option value="Bx_T">Bx</option><option value="By_T">By</option><option value="Bz_T">Bz</option></select><span id="fieldStatus" role="status">No field samples loaded.</span></div><div class="field-legend" id="fieldLegend" aria-label="Per-slice field color scale"></div><div class="kv"><span id="fieldScaleMin">Minimum |B|: —</span><span id="fieldScaleMax">Maximum |B|: —</span></div><svg id="fieldMap" viewBox="0 0 640 640" role="img" aria-label="Backend-calculated magnetic field on the XY plane"></svg><p class="foot">Color scale is normalized to this slice only; it is not a calibrated physical scale. Click a sample cell to move the virtual probe to that exact backend sample.</p><div class="field-readout" aria-live="polite"><div><small>Probe position</small><b id="probePosition">—</b></div><div><small>Bx</small><b id="probeBx">—</b> T</div><div><small>By</small><b id="probeBy">—</b> T</div><div><small>Bz / |B|</small><b id="probeBz">—</b> / <span id="probeMagnitude">—</span> T</div></div><div class="kv"><span>Evidence / solver</span><b id="fieldEvidence">—</b></div><div class="kv"><span>Geometry / calculation</span><b id="fieldProvenance">—</b></div></div></article></div></section>
@@ -256,6 +274,113 @@ async function loadAssembly(){
   $("assemblyStatus").textContent=payload.configuration_evidence_status+" · "+payload.geometry_sha256;
  }catch(error){$("assemblyStatus").textContent="Geometry load failed: "+error.message}
 }
+let cmgAssembly=null,cmgSelectedComponent=null,cmgDrag=null;
+function cmgColor(type){
+ return ({permanent_magnet:"#4e91ff",modulator_tooth:"#d69a45",back_iron:"#8293a5",shaft:"#62b98c",unspecified_sector:"#9a85b8"})[type]||"#8aa0b5"
+}
+function cmgProject(point){return projectAssemblyPoint(point)}
+function cmgSelectComponent(id){
+ if(!cmgAssembly)return;
+ const component=cmgAssembly.components.find(item=>item.component_id===id);
+ if(!component)return;
+ cmgSelectedComponent=id;
+ $("cmgComponentInfo").textContent=JSON.stringify(component,null,2);
+ renderCmgAssembly()
+}
+function renderCmgAssembly(){
+ if(!cmgAssembly)return;
+ const svg=$("cmgScene");svg.replaceChildren();
+ const defs=createSvgNode("defs",{});
+ const marker=createSvgNode("marker",{id:"cmgArrow",viewBox:"0 0 10 10",refX:8,refY:5,markerWidth:5,markerHeight:5,orient:"auto"});
+ marker.appendChild(createSvgNode("path",{d:"M 0 0 L 10 5 L 0 10 z",fill:"#f2d879"}));defs.appendChild(marker);svg.appendChild(defs);
+ const visible=component=>{
+  if(component.component_type==="permanent_magnet"&&!$("cmgShowMagnets").checked)return false;
+  if(component.component_type==="back_iron"&&!$("cmgShowIron").checked)return false;
+  if(component.component_type==="modulator_tooth"&&!$("cmgShowModulator").checked)return false;
+  if(component.component_type==="shaft"&&!$("cmgShowShaft").checked)return false;
+  if($("cmgSection").checked&&Math.cos(component.geometry.theta_center_rad)<0)return false;
+  return true
+ };
+ const explode=$("cmgExplode").checked;
+ const records=[];
+ cmgAssembly.components.filter(visible).forEach(component=>{
+  const g=component.geometry,ri=g.r_inner_m,ro=g.r_outer_m;
+  const start=g.theta_center_rad-g.angular_width_rad/2,end=g.theta_center_rad+g.angular_width_rad/2;
+  const n=Math.max(4,Math.ceil(g.angular_width_rad/(Math.PI/32)));
+  const zShift=explode?(component.kinematic_group==="inner_rotor"?-.018:component.kinematic_group==="outer_rotor"?.018:0):0;
+  const z0=g.z_min_m+zShift,z1=g.z_max_m+zShift;
+  const points=(radius,angle,z)=>[radius*Math.cos(angle),radius*Math.sin(angle),z];
+  const color=cmgColor(component.component_type),selected=component.component_id===cmgSelectedComponent;
+  const addFace=(vertices,factor)=>{
+   const projected=vertices.map(v=>cmgProject(v));
+   if(projected.some(p=>p===null))return;
+   records.push({component,projected,depth:projected.reduce((sum,p)=>sum+p.depth,0)/projected.length,
+    color:shadeColor(color,factor),selected})
+  };
+  for(let i=0;i<n;i++){
+   const a0=start+(end-start)*i/n,a1=start+(end-start)*(i+1)/n;
+   const oi0=points(ro,a0,z1),oi1=points(ro,a1,z1),ii0=points(ri,a0,z1),ii1=points(ri,a1,z1);
+   const ob0=points(ro,a0,z0),ob1=points(ro,a1,z0),ib0=points(ri,a0,z0),ib1=points(ri,a1,z0);
+   addFace([ii0,oi0,oi1,ii1],1.0);
+   addFace([ib1,ob1,ob0,ib0],.62);
+   addFace([ob0,ob1,oi1,oi0],.82);
+   if(ri>0)addFace([ib1,ib0,ii0,ii1],.72);
+   addFace([ib0,ob0,oi0,ii0],.92);
+   addFace([ob1,ib1,ii1,oi1],.76)
+  }
+ });
+ records.sort((a,b)=>a.depth-b.depth);
+ records.forEach(record=>{
+  const polygon=createSvgNode("polygon",{
+   points:record.projected.map(p=>p.x.toFixed(2)+","+p.y.toFixed(2)).join(" "),
+   fill:record.color,stroke:record.selected?"#ffffff":"#24394c",
+   "stroke-width":record.selected?2.2:.55,"fill-opacity":record.selected?1:.92,
+   "data-component-id":record.component.component_id
+  });
+  polygon.addEventListener("click",()=>cmgSelectComponent(record.component.component_id));
+  svg.appendChild(polygon)
+ });
+ cmgAssembly.components.filter(c=>visible(c)&&c.component_type==="permanent_magnet").forEach(component=>{
+  const g=component.geometry,v=component.material.magnetization_unit_vector_xy;
+  if(!v)return;
+  const z=g.z_max_m+ (explode?(component.kinematic_group==="inner_rotor"?-.018:.018):0)+.0002;
+  const radius=.5*(g.r_inner_m+g.r_outer_m),a=g.theta_center_rad;
+  const start=[radius*Math.cos(a),radius*Math.sin(a),z];
+  const finish=[start[0]+v[0]*.006,start[1]+v[1]*.006,z];
+  const p0=cmgProject(start),p1=cmgProject(finish);
+  if(p0&&p1)svg.appendChild(createSvgNode("line",{x1:p0.x,y1:p0.y,x2:p1.x,y2:p1.y,stroke:"#f2d879","stroke-width":1.7,"marker-end":"url(#cmgArrow)","pointer-events":"none"}))
+ });
+ const origin=cmgProject([0,0,0]);
+ if(origin){
+  [[.025,0,0,"X","#ff7777"],[0,.025,0,"Y","#65d6a2"],[0,0,.025,"Z","#4e91ff"]].forEach(([x,y,z,label,color])=>{
+   const p=cmgProject([x,y,z]);if(!p)return;
+   svg.appendChild(createSvgNode("line",{x1:origin.x,y1:origin.y,x2:p.x,y2:p.y,stroke:color,"stroke-width":1.4}));
+   const t=createSvgNode("text",{x:p.x+3,y:p.y,fill:color,"font-size":11});t.textContent=label;svg.appendChild(t)
+  })
+ }
+ const facts=$("cmgAssemblyFacts");facts.replaceChildren();
+ const counts=new Map();cmgAssembly.components.forEach(c=>counts.set(c.component_type,(counts.get(c.component_type)||0)+1));
+ [["Benchmark",cmgAssembly.assembly_id],["Components",String(cmgAssembly.components.length)],["Magnets",String(counts.get("permanent_magnet")||0)],["Modulator teeth",String(counts.get("modulator_tooth")||0)],["Axial length",cmgAssembly.axial_length.value_m+" m (assumed)"],["Assembly SHA-256",$("cmg3dStatus").dataset.sha||"—"]].forEach(([label,value])=>{
+  const row=document.createElement("div");row.className="kv";const a=document.createElement("span"),b=document.createElement("b");a.textContent=label;b.textContent=value;row.append(a,b);facts.appendChild(row)
+ })
+}
+async function loadCmgAssembly(){
+ const length=Number($("cmgLength").value);
+ if(!Number.isFinite(length)||length<=0||length>1){$("cmg3dStatus").textContent="INVALID INPUT";return}
+ $("loadCmg3d").disabled=true;$("cmg3dStatus").textContent="CALCULATING GEOMETRY…";
+ try{
+  const url="/api/v1/cmg/assembly?axial_length_m="+encodeURIComponent(length);
+  const response=await fetch(url),payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||("Geometry request failed ("+response.status+")"));
+  if(payload.api_version!=="v1"||payload.evidence_status!=="GEOMETRY_DERIVED_FROM_2D_ASSUMED_MAGNETIZATION_SCENARIO"||!Array.isArray(payload.assembly?.components)||payload.assembly.components.length!==24||typeof payload.assembly_sha256!=="string")throw new Error("CMG assembly response contract is invalid");
+  cmgAssembly=payload.assembly;cmgSelectedComponent=cmgAssembly.components.find(c=>c.component_type==="permanent_magnet")?.component_id||null;
+  $("cmg3dStatus").textContent="GEOMETRY LOADED · "+cmgAssembly.components.length+" COMPONENTS";
+  $("cmg3dStatus").dataset.sha=payload.assembly_sha256;
+  $("cmg3dEvidence").textContent=payload.evidence_status+" · benchmark SHA-256 "+payload.benchmark_sha256+" · assembly SHA-256 "+payload.assembly_sha256+". Axial length "+length+" m is a caller assumption; 2D field only; no 3D electromagnetic solution.";
+  if(cmgSelectedComponent)cmgSelectComponent(cmgSelectedComponent);else renderCmgAssembly();
+ }catch(error){$("cmg3dStatus").textContent="LOAD FAILED";$("cmg3dEvidence").textContent=error.message}
+ finally{$("loadCmg3d").disabled=false}
+}
 async function health(){try{const r=await fetch("/api/health");const d=await r.json();$("health").textContent="ENGINE ONLINE";$("engineState").textContent=d.status==="ok"?"Ready":"Unavailable"}catch(e){$("health").textContent="ENGINE OFFLINE";$("engineState").textContent="Unavailable"}}
 async function poll(id){
  for(let i=0;i<300;i++){
@@ -458,7 +583,28 @@ async function run(){
   $("j_id").textContent=d.job_id;$("j_state").textContent="Queued";await poll(d.job_id)
  }catch(e){$("status").textContent="Request failed: "+e.message;enableRun()}
 }
-document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));if(b.dataset.view==="field"&&!fieldSamples)loadField();if(b.dataset.view==="interaction"&&!interactionResponse)loadInteraction()}));
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.view));if(b.dataset.view==="field"&&!fieldSamples)loadField();if(b.dataset.view==="interaction"&&!interactionResponse)loadInteraction();if(b.dataset.view==="cmg3d"&&!cmgAssembly)loadCmgAssembly()}));
+$("loadCmg3d").addEventListener("click",loadCmgAssembly);
+$("resetCmgCamera").addEventListener("click",()=>{camera.yaw=.75;camera.pitch=.6;camera.distance=.2;camera.panX=0;camera.panY=0;renderCmgAssembly()});
+["cmgShowMagnets","cmgShowIron","cmgShowModulator","cmgShowShaft","cmgSection","cmgExplode"].forEach(id=>$(id).addEventListener("change",renderCmgAssembly));
+$("cmgScene").addEventListener("pointerdown",event=>{
+ if(event.button!==0)return;
+ const target=event.target.closest("[data-component-id]");
+ cmgDrag={x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,shift:event.shiftKey,id:target?.getAttribute("data-component-id")||null,moved:false};
+ $("cmgScene").classList.add("dragging");$("cmgScene").setPointerCapture(event.pointerId)
+});
+$("cmgScene").addEventListener("pointermove",event=>{
+ if(!cmgDrag)return;
+ const dx=event.clientX-cmgDrag.x,dy=event.clientY-cmgDrag.y;
+ if(Math.hypot(event.clientX-cmgDrag.startX,event.clientY-cmgDrag.startY)>4)cmgDrag.moved=true;
+ if(cmgDrag.shift){camera.panX+=dx;camera.panY+=dy}
+ else{camera.yaw+=dx*.008;camera.pitch=Math.max(-1.25,Math.min(1.25,camera.pitch+dy*.008))}
+ cmgDrag.x=event.clientX;cmgDrag.y=event.clientY;renderCmgAssembly()
+});
+const finishCmgDrag=select=>{const drag=cmgDrag;cmgDrag=null;$("cmgScene").classList.remove("dragging");if(select&&drag&&!drag.moved&&drag.id)cmgSelectComponent(drag.id)};
+$("cmgScene").addEventListener("pointerup",()=>finishCmgDrag(true));
+$("cmgScene").addEventListener("pointercancel",()=>finishCmgDrag(false));
+$("cmgScene").addEventListener("wheel",event=>{event.preventDefault();camera.distance=Math.max(.09,Math.min(.8,camera.distance*Math.exp(event.deltaY*.001)));renderCmgAssembly()},{passive:false});
 $("run").addEventListener("click",run);$("runTop").addEventListener("click",run);$("refresh").addEventListener("click",health);
 $("loadField").addEventListener("click",loadField);
 $("fieldComponent").addEventListener("change",()=>{if(fieldResponse)renderField(fieldResponse)});
