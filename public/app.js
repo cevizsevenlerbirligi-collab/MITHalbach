@@ -251,6 +251,7 @@ function drawFieldMap(result) {
   $("#map-min").textContent = formatNumber(minimum * 1000, 3);
   $("#map-max").textContent = formatNumber((isMagnitude ? maximum : maximum) * 1000, 3);
   const unit = isMagnitude ? "|B|" : component.toUpperCase();
+  $("#map-scale-title").textContent = `${unit} scale (mT)`;
   $("#map-caption").textContent =
     `${unit} on the XY plane at z = ${formatNumber(result.grid.z_m * 1000, 2)} mm; ${columns} × ${rows} calculated samples. ${isMagnitude ? "Colour encodes magnitude." : "Colour encodes signed component; scale is symmetric about zero."}`;
 }
