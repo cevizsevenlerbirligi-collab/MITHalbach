@@ -87,7 +87,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   const turbine=makeGroup("TurbineRotor");
   const hub=add(turbine,"HAWTHub",new THREE.SphereGeometry(.34,28,20),m.steel); hub.position.set(-4.12,0,.05);
-  cylX(turbine,"HubCap",-4.38,.18,.22,m.dark,24);
+  const hubCap=cylX(turbine,"HubCap",-4.38,.18,.22,m.dark,24); hubCap.position.z=.05;
   // Smooth, tapered conceptual blade: airfoil-like sections preserve a coherent chord/thickness hierarchy.
   function makeBladeGeometry(){
     const stations=[
