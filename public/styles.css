@@ -880,3 +880,5 @@ td { color: var(--text); font-variant-numeric: tabular-nums; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+.scene-loading[hidden] { display: none; }
