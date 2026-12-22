@@ -35,8 +35,18 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const root=new THREE.Group(); root.name="MITHalbachAssembly"; scene.add(root);
   const groups={};
   const provenance={
-    sourceTopology:"CMG kinematic reference: 2 inner pole pairs, 5 outer pole pairs, 7 modulator segments",
-    illustrative:"Unscaled presentation geometry; complete turbine-to-generator CAD is not sourced"
+    sourceBased:{innerPolePairs:2,outerPolePairs:5,modulatorSegments:7},
+    derived:{innerMagnetPositions:4,outerMagnetPositions:10},
+    representative:"All lengths and solid geometry are scene units, not metres; no complete turbine-to-generator CAD is sourced"
+  };
+  const geometryDimensions={
+    units:"scene units; non-metric, illustrative, not to scale",
+    nacelle:{length:6.8,width:1.9,height:1.9,xMin:-4.2,xMax:2.6},
+    tower:{mastLength:2.9,baseRadius:0.34,axisX:-0.8},
+    rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3},
+    mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
+    cmg:{innerBackIronRadius:0.28,outerBackIronRadius:0.55,modulatorToothRadius:0.68,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7},
+    generator:{axialMin:1.28,axialMax:2.22,outerRadius:0.54,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
   const m={
@@ -67,12 +77,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   grid.rotation.x=Math.PI/2; grid.position.z=-3.105; grid.material.transparent=true; grid.material.opacity=.38; scene.add(grid);
 
   const tower=makeGroup("Tower");
-  const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-3.72,0,-3);
-  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.9,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-3.72,0,-1.55);
+  const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-3);
+  const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.9,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-1.55);
 
   const nacelle=makeGroup("Nacelle");
-  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(5.1,1.6,1.6),m.shell); body.position.set(-1.35,0,.05);
-  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(4.85,1.56,.08),m.dark); roof.position.set(-1.35,0,.82);
+  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,1.9,1.9),m.shell); body.position.set(-.8,0,.05);
+  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(6.6,1.86,.08),m.dark); roof.position.set(-.8,0,1.02);
 
   const turbine=makeGroup("TurbineRotor");
   const hub=add(turbine,"HAWTHub",new THREE.SphereGeometry(.34,28,20),m.steel); hub.position.set(-4.12,0,.05);
@@ -90,14 +100,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   cylX(shaft,"GeneratorInputShaft",1.12,.52,.10,m.shaft,20);
 
   // CMG topology counts are source-backed; solid dimensions and axial length are not.
-  const inner=makeGroup("CMGInnerRotor",provenance.sourceTopology+"; dimensions illustrative");
-  const outer=makeGroup("CMGOuterRotor",provenance.sourceTopology+"; dimensions illustrative");
-  const modulator=makeGroup("CMGModulator",provenance.sourceTopology+"; tooth geometry illustrative");
+  const inner=makeGroup("CMGInnerRotor","SOURCE-BASED topology: 2 inner pole pairs; DERIVED 4 pole positions; REPRESENTATIVE dimensions");
+  const outer=makeGroup("CMGOuterRotor","SOURCE-BASED topology: 5 outer pole pairs; DERIVED 10 pole positions; REPRESENTATIVE dimensions");
+  const modulator=makeGroup("CMGModulator","SOURCE-BASED topology: 7 modulator segments; REPRESENTATIVE tooth geometry and dimensions");
   ringX(inner,"InnerRotorBackIron",.28,.055,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
   cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2;
-    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.28,.12,.14),i%2?m.cyan:m.gold,provenance.sourceTopology+"; illustrative solid");
+    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.28,.12,.14),i%2?m.cyan:m.gold,"DERIVED pole-position count from source pole pairs; REPRESENTATIVE magnet solid geometry");
     pm.position.set(0,.28*Math.cos(a),.28*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
   }
   ringX(outer,"OuterRotorBackIron",.55,.08,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
@@ -233,6 +243,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   fallback.hidden=true;canvas.hidden=false;
   if(rendererStatus)rendererStatus.textContent="THREE.JS · WEBGL2";
   if(notice)notice.hidden=true;setPlaying(playing);
-  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance};
+  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance,geometryDimensions};
   window.__MITHALBACH_THREE_READY__=true;
 })();
