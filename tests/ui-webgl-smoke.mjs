@@ -14,6 +14,13 @@ try{
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
  assert.equal(capability.webgl2,true);assert.equal(capability.visible,true);assert.equal(capability.fallbackHidden,true);
+ const dims=await page.evaluate(()=>window.__MITHALBACH_SCENE__.geometryDimensions);
+ assert.equal(dims.nacelle.xMin,-4.2);assert.equal(dims.nacelle.xMax,2.6);
+ assert.ok(dims.generator.axialMax<dims.nacelle.xMax,"generator must fit inside nacelle axial envelope");
+ assert.ok(dims.generator.outerRadius<dims.nacelle.height/2,"generator must fit inside nacelle vertical envelope");
+ assert.equal(dims.mainShaft.axis,"X");assert.equal(dims.mainShaft.centerZ,0.05);
+ assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.cmg.modulatorSegments,7);
+
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_CANVAS_FALLBACK__.active),false,"hidden Canvas fallback must stop its render loop");
  for(const mode of ["assembly","xray","magnetic","exploded"]){
   await page.locator('[data-scene-mode="'+mode+'"]').click();await page.waitForTimeout(120);
