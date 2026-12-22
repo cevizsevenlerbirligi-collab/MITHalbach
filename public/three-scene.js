@@ -71,8 +71,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.1,.23,2.9,24),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-3.72,0,-1.55);
 
   const nacelle=makeGroup("Nacelle");
-  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(5.1,.72,.78),m.shell); body.position.set(-1.35,0,.05);
-  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(4.85,.74,.08),m.dark); roof.position.set(-1.35,0,.47);
+  const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(5.1,1.6,1.6),m.shell); body.position.set(-1.35,0,.05);
+  const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(4.85,1.56,.08),m.dark); roof.position.set(-1.35,0,.82);
 
   const turbine=makeGroup("TurbineRotor");
   const hub=add(turbine,"HAWTHub",new THREE.SphereGeometry(.34,28,20),m.steel); hub.position.set(-4.12,0,.05);
@@ -93,35 +93,35 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const inner=makeGroup("CMGInnerRotor",provenance.sourceTopology+"; dimensions illustrative");
   const outer=makeGroup("CMGOuterRotor",provenance.sourceTopology+"; dimensions illustrative");
   const modulator=makeGroup("CMGModulator",provenance.sourceTopology+"; tooth geometry illustrative");
-  ringX(inner,"InnerRotorBackIron",.39,.075,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
-  cylX(inner,"InnerRotorHub",0,.62,.20,m.steel,28);
+  ringX(inner,"InnerRotorBackIron",.28,.055,m.blue,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
+  cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2;
-    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.38,.15,.19),i%2?m.cyan:m.gold,provenance.sourceTopology+"; illustrative solid");
-    pm.position.set(0,.39*Math.cos(a),.39*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.28,.12,.14),i%2?m.cyan:m.gold,provenance.sourceTopology+"; illustrative solid");
+    pm.position.set(0,.28*Math.cos(a),.28*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
   }
-  ringX(outer,"OuterRotorBackIron",.91,.12,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
+  ringX(outer,"OuterRotorBackIron",.55,.08,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
   for(let i=0;i<10;i++){
     const a=i*Math.PI*2/10;
-    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.42,.19,.22),i%2?m.blue:m.cyan,provenance.sourceTopology+"; illustrative solid");
-    pm.position.set(0,.88*Math.cos(a),.88*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.34,.14,.16),i%2?m.blue:m.cyan,provenance.sourceTopology+"; illustrative solid");
+    pm.position.set(0,.55*Math.cos(a),.55*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
   }
   for(let i=0;i<7;i++){
     const a=i*Math.PI*2/7;
-    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.64,.19,.22),m.steel,provenance.sourceTopology+"; illustrative solid");
-    tooth.position.set(0,1.12*Math.cos(a),1.12*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
+    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.40,.13,.15),m.steel,provenance.sourceTopology+"; illustrative solid");
+    tooth.position.set(0,.68*Math.cos(a),.68*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
   }
 
   const generator=makeGroup("Generator");
-  cylX(generator,"GeneratorStator",1.75,.95,.62,m.dark,40);
-  ringX(generator,"GeneratorStatorRim",.59,.07,m.steel).position.x=1.75;
+  cylX(generator,"GeneratorStator",1.75,.95,.54,m.dark,40);
+  ringX(generator,"GeneratorStatorRim",.51,.06,m.steel).position.x=1.75;
   const genRotor=new THREE.Group(); genRotor.name="GeneratorRotor"; generator.add(genRotor);
-  cylX(genRotor,"GeneratorRotorCore",1.75,.78,.34,m.shaft,32);
-  ringX(genRotor,"GeneratorRotorRim",.35,.055,m.cyan);
+  cylX(genRotor,"GeneratorRotorCore",1.75,.78,.29,m.shaft,32);
+  ringX(genRotor,"GeneratorRotorRim",.30,.045,m.cyan);
   for(let i=0;i<12;i++){
     const a=i*Math.PI*2/12;
-    const coil=add(generator,"WindingRepresentation"+(i+1),new THREE.BoxGeometry(.62,.09,.09),i%2?m.blue:m.cyan);
-    coil.position.set(1.75,.54*Math.cos(a),.54*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
+    const coil=add(generator,"WindingRepresentation"+(i+1),new THREE.BoxGeometry(.48,.08,.08),i%2?m.blue:m.cyan);
+    coil.position.set(1.75,.45*Math.cos(a),.45*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
   }
 
   const axes=new THREE.AxesHelper(1.15); axes.position.set(-5.05,-1.55,-2.8); scene.add(axes);
@@ -160,7 +160,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         material.opacity=cmgPart?1:0.13;
         material.depthWrite=cmgPart;
       }else{
-        material.transparent=false;material.opacity=1;material.depthWrite=true;
+        const shell=o===body||o===roof;\n        material.transparent=shell;material.opacity=shell?0.24:1;material.depthWrite=!shell;
       }
       material.needsUpdate=true;
     });
@@ -175,7 +175,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     generator.position.x=mode==="exploded"?.72:0;
     applyMode();
     const descriptions={
-      assembly:"Assembly · complete illustrative turbine and drivetrain",
+      assembly:"Assembly · translucent nacelle reveals the internal drivetrain",
       xray:"X-Ray · half-space section clipping exposes internal components",
       magnetic:"Magnetic · permanent-magnet topology; no computed field vectors",
       exploded:"Exploded · component groups separated along the drivetrain axis"
