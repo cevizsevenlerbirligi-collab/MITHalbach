@@ -92,6 +92,16 @@ Source: Javanmardi & Rahideh (2024), DOI 10.1049/elp2.12438, Table 6 and the mod
 6. Manufacturing tolerances, clearances, retaining sleeves, housing, bearings, and support structures are not represented.
 7. No 3D end effects or axial field variation are computed.
 
+## Persistent checkpoint — 2026-12-22
+
+- Research branch: `research/cmg-source-reconciliation-20261222`.
+- Draft review: PR #1, targeting `main`; no merge or production deployment has occurred.
+- Validated CI revision: `0eddf51b7c068ecbf73110dbca392745ea9efb9a`.
+- CI run #27: **606 tests passed, 2 skipped**, total 61.397 s; dashboard inline JavaScript `node --check` passed.
+- The CI log also reports `FEM benchmark gate: PASS`; this is the repository's existing cuboid FEM benchmark gate, not CMG 3D validation.
+- A preceding test run failed because a new assertion reversed the ratio direction. The correct stationary-modulator convention is (omega_i/omega_o=-2.5), equivalently (omega_o/omega_i=-0.4). The implementation equation was correct; the assertion was corrected and the later CI passed.
+- Subsequent changes after the validated revision added finite-length Table 6 evidence to this document and explicitly labelled the dashboard's 20 mm / 100 rpm / 0 rpm defaults as demonstration values. CI for the current latest head must be checked before claiming the latest revision fully passes.
+
 ## Next acceptance tasks
 
 1. Run CI on the latest branch head and resolve any regression or test failure.
