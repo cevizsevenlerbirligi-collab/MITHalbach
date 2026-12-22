@@ -30,13 +30,16 @@ class CmgIndependentFemCaseTests(unittest.TestCase):
             self.assertIn(f'Physical Surface("ModulatorTooth{index:02d}"', geo)
             self.assertIn(f'Physical Surface("ModulatorSlot{index:02d}"', geo)
         self.assertIn('Physical Curve("OuterBoundary", 9000)', geo)
-        self.assertIn("Coherence;", geo)
+        self.assertNotIn("Closest", geo)
+        self.assertIn("Circle(", geo)
         self.assertIn("Mesh 2;", geo)
 
-    def test_geo_defines_each_closest_query_once(self):
+    def test_geo_uses_shared_curves_for_a_conformal_polar_mesh(self):
         geo = build_cmg_2d_geo(CASE)
-        names = re.findall(r"^([A-Za-z][A-Za-z0-9_]*)\(\) = Closest", geo, re.MULTILINE)
-        self.assertEqual(len(names), len(set(names)))
+        self.assertGreater(geo.count("Plane Surface("), 300)
+        self.assertEqual(geo.count("Curve Loop("), geo.count("Plane Surface("))
+        self.assertIn("Physical Curve", geo)
+        self.assertNotIn("Closest", geo)
 
     def test_getdp_global_fixed_and_local_radial_sources_are_distinct(self):
         global_model = build_cmg_2d_getdp(
