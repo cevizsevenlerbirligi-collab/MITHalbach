@@ -56,6 +56,7 @@ def run() -> dict:
             (240, 128, 32),  # radial refinement only
             (200, 256, 32),  # angular refinement only
             (240, 256, 64),  # joint refinement and higher Fourier order
+            (240, 512, 192),  # high-order spectral reconstruction
         ):
             field_result = compare_sector_and_fourier_magnetization(
                 CASE,
