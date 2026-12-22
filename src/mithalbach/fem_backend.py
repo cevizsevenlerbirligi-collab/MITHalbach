@@ -143,7 +143,7 @@ def run_getdp_case(case_directory, geometry_file, model_file,
         raise ValueError("expected_outputs must not overwrite inputs, mesh, logs or manifest")
     if mesh in reserved_paths:
         raise ValueError("mesh_file must not overwrite a log or the run manifest")
-    if isinstance(mesh_dimension, bool) or mesh_dimension not in (2, 3):
+    if isinstance(mesh_dimension, bool) or not isinstance(mesh_dimension, int) or mesh_dimension not in (2, 3):
         raise ValueError("mesh_dimension must be 2 or 3")
     timeout = float(timeout_seconds)
     mesh_limit = float(max_mesh_size_mb)
