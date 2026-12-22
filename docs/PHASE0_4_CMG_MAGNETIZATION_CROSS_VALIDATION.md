@@ -117,6 +117,31 @@ The global vector direction follows the local radial basis as (	heta) varies. Th
 
 The distinction is not cosmetic. At a PM arc edge, the global-fixed vector's projection into the local polar basis has a tangential component; the local-radial pattern has none. The PM half-span is (36^circ) for inner PMs and (14.4^circ) for outer PMs. The maximum directional difference from the centre-radial vector is therefore 36° and 14.4°, respectively, at the arc edges. These angles are **ANALYTICALLY-DERIVED** from the Table 3 width ratios and pole counts. The angularly weighted RMS vector difference between these two unit-magnitude distributions over a PM arc is M*sqrt(2*(1-sin(h)/h)), where h is the PM half-span: 35.92% of M for inner PMs and 14.49% for outer PMs. These are **ANALYTICALLY-DERIVED** geometry-only discrepancies, not field or torque errors.
 
+### 4.3 Explicit magnet-by-magnet reconstruction at the declared zero-phase scenario
+
+The following table makes the assumed magnet inventory explicit. Angles are measured counter-clockwise from global +x. The tabulated center-vector angle applies to the global-fixed scenario and is also the local-radial vector angle at each magnet's center. The local-radial vector then follows the local polar basis across the magnet arc.
+
+| Magnet ID | Rotor | Center angle | Angular interval | Width | Center vector angle | Unit vector \\(\\mathbf M/M\\) |
+|---|---|---:|---:|---:|---:|---|
+| inner_pm_00 | Inner | 0° | −36°…36° | 72° | 0° | (1, 0) |
+| inner_pm_01 | Inner | 90° | 54°…126° | 72° | 270° | (0, −1) |
+| inner_pm_02 | Inner | 180° | 144°…216° | 72° | 180° | (−1, 0) |
+| inner_pm_03 | Inner | 270° | 234°…306° | 72° | 90° | (0, 1) |
+| outer_pm_00 | Outer | 0° | −14.4°…14.4° | 28.8° | 0° | (1, 0) |
+| outer_pm_01 | Outer | 36° | 21.6°…50.4° | 28.8° | 216° | (−0.809017, −0.587785) |
+| outer_pm_02 | Outer | 72° | 57.6°…86.4° | 28.8° | 72° | (0.309017, 0.951057) |
+| outer_pm_03 | Outer | 108° | 93.6°…122.4° | 28.8° | 288° | (0.309017, −0.951057) |
+| outer_pm_04 | Outer | 144° | 129.6°…158.4° | 28.8° | 144° | (−0.809017, 0.587785) |
+| outer_pm_05 | Outer | 180° | 165.6°…194.4° | 28.8° | 0° | (1, 0) |
+| outer_pm_06 | Outer | 216° | 201.6°…230.4° | 28.8° | 216° | (−0.809017, −0.587785) |
+| outer_pm_07 | Outer | 252° | 237.6°…266.4° | 28.8° | 72° | (0.309017, 0.951057) |
+| outer_pm_08 | Outer | 288° | 273.6°…302.4° | 28.8° | 288° | (0.309017, −0.951057) |
+| outer_pm_09 | Outer | 324° | 309.6°…338.4° | 28.8° | 144° | (−0.809017, 0.587785) |
+
+For every magnet, \\(M=B_{rem}/(\\mu_0\\mu_{r,PM})=795,774.715\\;\\mathrm{A/m}\\). Multiply the unit-vector entries by this value to obtain \\(M_x,M_y\\). For nonzero rotor phase, add \\(\\phi_i\\) or \\(\\phi_o\\) to the center angle and, in the global-fixed case, to the vector angle. The angular interval rotates rigidly with its rotor. In the local-radial case, \\(M_r=(-1)^jM\\), \\(M_\\theta=0\\) throughout the arc; in the global-fixed case, \\(\\mathbf M\\) is constant in Cartesian coordinates throughout the arc.
+
+**Evidence:** magnet counts and widths are SOURCE-CONFIRMED from the reference Table 3; the phase-zero coordinates and alternating directions are ASSUMED scenario definitions; the vector components and equivalent magnetization magnitude are ANALYTICALLY-DERIVED. They are not claimed as source-confirmed magnetization directions.
+
 ## 5. Governing equations and units
 
 The Fourier module represents (M_r) and (M_\theta) in A/m:
@@ -289,6 +314,14 @@ A separate CI run #52 (commit `b529f0fac824670ca89962ade6fb4cc1f9b4962c`) failed
 | Exact magnetization pattern and absolute phase of the 2024 case | UNRESOLVED |
 
 No conclusion in this phase is EXPERIMENTALLY-VALIDATED. The dense-quadrature check independently verifies the Fourier coefficient formulas, but the two field runs still share one PDE solver.
+
+## 11. Independent 2D FEM cross-solver implementation
+
+A separate Gmsh/GetDP 2D FEM path is now implemented in `cmg_fem_case.py` and `run_cmg_2d_fem_cross_validation.py`. It builds a conformal shared-curve polar mesh, labels each of the 14 PMs and seven modulator teeth separately, aggregates PM/tooth slot regions into explicit physical groups, applies the two distinct magnetization scenarios, and samples both air gaps at the same 48 Cartesian points used by the polar-solver comparison. The FEM model uses the same finite outer boundary at 100 mm and the same linear isotropic material assumptions as the polar solver.
+
+A region-ID mismatch between Gmsh physical groups and GetDP region declarations was found and corrected: slot groups are single physical tags (220, 320, 420), not fictitious per-sector tag ranges. The research-branch regression test now asserts this mapping.
+
+**Execution status at this report revision:** unit and representation CI completed successfully on commit `76d26258a6be3088dd1760b13abd6f25d34525ab` (workflow run #83, 624 tests passed, 2 skipped; Fourier cross-validation artifact uploaded). The independent FEM workflow run #16 (`51137330412`) was still executing its Gmsh/GetDP comparison when this report revision was prepared. No FEM agreement numbers are claimed until that run and its artifact are inspected.
 
 ## 11. Next research task — independent 2D FEM
 
