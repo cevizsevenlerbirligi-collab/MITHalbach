@@ -43,6 +43,7 @@ from .multimagnet import (
 )
 from .inverse_design import solve_target_field
 from .cmg_assembly import build_cmg_3d_assembly
+from .cmg_operating_state import build_cmg_operating_state
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = HALBACH_CONFIG_PATH
@@ -432,6 +433,57 @@ class LocalPlatformHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Local host/origin required"})
             return
         path = urlsplit(self.path)
+        if path.path == "/api/v1/cmg/operating-state":
+            try:
+                query = parse_qs(path.query, keep_blank_values=True, strict_parsing=True)
+                required = {
+                    "duration_s", "inner_rotor_speed_rad_s",
+                    "modulator_speed_rad_s",
+                }
+                if set(query) != required:
+                    raise ValueError("duration_s, inner_rotor_speed_rad_s and modulator_speed_rad_s are required")
+                if any(len(values) != 1 for values in query.values()):
+                    raise ValueError("query parameters must not be repeated")
+                values = {name: float(query[name][0]) for name in required}
+                if not all(np.isfinite(value) for value in values.values()):
+                    raise ValueError("operating-state inputs must be finite")
+                duration = values["duration_s"]
+                if duration <= 0.0 or duration > 60.0:
+                    raise ValueError("duration_s must be in (0, 60]")
+                benchmark_path = ROOT / "data" / "javanmardi_2024_reference_case.json"
+                benchmark = _load_fixed_json(benchmark_path)
+                topology = benchmark["topology"]
+                sample_count = 101
+                samples = [
+                    build_cmg_operating_state(
+                        time_s=duration * index / (sample_count - 1),
+                        inner_rotor_speed_rad_s=values["inner_rotor_speed_rad_s"],
+                        modulator_speed_rad_s=values["modulator_speed_rad_s"],
+                        inner_pole_pairs=int(topology["inner_pole_pairs"]),
+                        outer_pole_pairs=int(topology["outer_pole_pairs"]),
+                        modulator_tooth_count=int(topology["modulator_tooth_count"]),
+                    )
+                    for index in range(sample_count)
+                ]
+                trajectory = {
+                    "topology_id": benchmark["benchmark_id"],
+                    "duration_s": duration,
+                    "sample_count": sample_count,
+                    "input_assumptions": values,
+                    "samples": samples,
+                    "evidence_status": "IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC",
+                }
+                self._send_json(200, {
+                    "api_version": "v1",
+                    "trajectory_sha256": _canonical_sha256(trajectory),
+                    **trajectory,
+                })
+            except (ValueError, OSError, json.JSONDecodeError, KeyError) as exc:
+                self._send_json(400, {
+                    "error_code": "INVALID_CMG_OPERATING_STATE",
+                    "error": str(exc),
+                })
+            return
         if path.path == "/api/v1/cmg/assembly":
             try:
                 query = parse_qs(path.query, keep_blank_values=True, strict_parsing=True)
