@@ -40,7 +40,7 @@ r_phi=p_i(	heta_i-	heta_{i0})+
 p_o(	heta_o-	heta_{o0})-N_s(	heta_s-	heta_{s0})
 ]
 
-For the Javanmardi–Rahideh 2024 topology, (p_i=2), (p_o=5), (N_s=7), giving (omega_o/omega_i=-2.5) when the modulator is stationary.
+For the Javanmardi–Rahideh 2024 topology, (p_i=2), (p_o=5), (N_s=7), giving (omega_i/omega_o=-2.5), equivalently (omega_o/omega_i=-0.4), when the modulator is stationary.
 
 This is an ideal synchronous kinematic constraint. It is not a field-coupled dynamic model. It does not establish that a real magnetic gear will remain synchronized under a given load, nor does it predict torque, slip, pull-out torque, inertia, friction, losses, vibration, or efficiency.
 
