@@ -191,46 +191,60 @@ This field comparison is deliberately **not** called independent solver validati
 
 The reproducible CI study is implemented in `scripts/run_cmg_magnetization_cross_validation.py`. It sweeps harmonic order and angular resolution, and runs paired sector/Fourier field solves at two radial/angular grids. Its JSON output is archived by the CI workflow as `cmg-magnetization-cross-validation`.
 
-### 8.1 First completed numerical study (CI run #46)
+### 8.1 Factorial numerical study (CI run #50)
 
-- Workflow run: `51131832084`
-- Tested commit: `bb3f136f6f1eb7792444aeb943a6907787a93f42`
-- Unit tests: **616 passed, 2 skipped** in 64.167 s.
+- Workflow run: `51132463699`
+- Tested commit: `e0b63b982713d73d37c1123dbc3c309e436d7e78`
+- Unit tests: **617 passed, 2 skipped** in 68.059 s.
 - Dashboard JavaScript syntax check: passed.
 - Cross-validation script: passed.
-- Uploaded artifact ID: `17578341604`; SHA-256 digest: `f010dda30ecd3548a2ab9d7ae9058b34b23eeeab8af34ebdf17ce4952b5a3bf7`.
+- Uploaded artifact ID: `17579665415`; SHA-256 digest: `006969ab64bc25313fe48b3371ee0779263cc871d98ea805c898e8d6aebcfcab`.
 
-Fourier magnetization-vector relative RMS errors:
+#### Fourier reconstruction convergence
 
-| Scenario | Angular cells | Max harmonic | Relative RMS vector error |
+Vector RMS error is normalised by the exact sector-vector RMS over the full polar map.
+
+| Magnetization scenario | Angular cells | Maximum harmonic | Relative RMS vector error |
 |---|---:|---:|---:|
-| Piecewise global-fixed | 128 | 16 | 19.33% |
-| Piecewise global-fixed | 128 | 32 | 16.58% |
-| Piecewise global-fixed | 256 | 32 | 17.37% |
-| Piecewise global-fixed | 256 | 64 | 11.79% |
-| Local-radial | 128 | 16 | 19.81% |
-| Local-radial | 128 | 32 | 16.67% |
-| Local-radial | 256 | 32 | 17.49% |
-| Local-radial | 256 | 64 | 11.74% |
+| Piecewise global-fixed | 128 | 16 | 19.332% |
+| Piecewise global-fixed | 128 | 32 | 16.583% |
+| Piecewise global-fixed | 256 | 32 | 17.368% |
+| Piecewise global-fixed | 256 | 64 | 11.794% |
+| Piecewise global-fixed | 512 | 128 | 8.287% |
+| Piecewise global-fixed | 512 | 192 | 6.714% |
+| Local-radial | 128 | 16 | 19.805% |
+| Local-radial | 128 | 32 | 16.674% |
+| Local-radial | 256 | 32 | 17.492% |
+| Local-radial | 256 | 64 | 11.737% |
+| Local-radial | 512 | 128 | 8.315% |
+| Local-radial | 512 | 192 | 6.752% |
 
-At fixed angular resolution, increasing the truncation order reduces the vector RMS error. Increasing angular cell count at fixed order did not monotonically reduce this sampled error; the grid alignment with sector edges changes the discrete norm. For the local-radial case, exact (M_\theta=0); the computed absolute (M_\theta) RMS is approximately (2.1\times10^{-12}\) to (4.8\times10^{-12}\) A/m, so its relative error is not meaningful.
+At fixed angular resolution, increasing harmonic order consistently reduces the vector RMS reconstruction error. At fixed order 32, increasing the angular sampling from 128 to 256 cells increases the sampled error slightly. This is not evidence of Fourier divergence: the finer grid resolves the sector-edge discontinuities differently while the truncation order remains unchanged. The harmonic sweep is the meaningful convergence direction.
 
-Air-gap field relative RMS errors from paired runs (same finite-volume solver for both sources):
+For local-radial magnetization, exact M_theta is zero. The reconstructed absolute M_theta RMS is at numerical roundoff (about 10^-12 A/m); a relative error normalised by this near-zero reference is not meaningful.
 
-| Scenario | Grid (N_r\times N_\theta) | Harmonic order | Inner (|B|) | Outer (|B|) | Inner (B_\theta) | Outer (B_\theta) |
+#### Field sensitivity: radial-only, angular-only and joint refinement
+
+The paired field solutions use identical material permeability, outer boundary, finite-volume operator and PCG solver. The entries are relative RMS differences between sector-source and truncated-Fourier-source field solutions.
+
+| Scenario | Grid Nr×Ntheta | Harmonic order | Inner gap |B| | Outer gap |B| | Inner gap Btheta | Outer gap Btheta |
 |---|---:|---:|---:|---:|---:|---:|
-| Piecewise global-fixed | 200×128 | 32 | 3.85% | 5.50% | 6.58% | 10.17% |
-| Piecewise global-fixed | 240×256 | 64 | 2.60% | 3.37% | 4.65% | 6.53% |
-| Local-radial | 200×128 | 32 | 3.49% | 5.87% | 5.78% | 10.83% |
-| Local-radial | 240×256 | 64 | 3.02% | 3.12% | 4.96% | 6.33% |
+| Global-fixed | 200×128 baseline | 32 | 3.849% | 5.500% | 6.576% | 10.172% |
+| Global-fixed | 240×128 radial-only | 32 | 4.005% | 5.569% | 6.659% | 10.019% |
+| Global-fixed | 200×256 angular-only | 32 | 4.752% | 5.852% | 7.514% | 12.612% |
+| Global-fixed | 240×256 joint refinement | 64 | 2.602% | 3.373% | 4.647% | 6.533% |
+| Local-radial | 200×128 baseline | 32 | 3.487% | 5.870% | 5.785% | 10.828% |
+| Local-radial | 240×128 radial-only | 32 | 3.566% | 5.970% | 5.739% | 10.672% |
+| Local-radial | 200×256 angular-only | 32 | 4.360% | 6.252% | 7.420% | 13.438% |
+| Local-radial | 240×256 joint refinement | 64 | 3.022% | 3.119% | 4.959% | 6.335% |
 
-Both PCG solutions converged in all paired runs, with reported relative residuals approximately (9.5\times10^{-8}\) to (9.9\times10^{-8}\). The air-gap differences are the effect of finite Fourier truncation propagated through the same field solver. They do not constitute an independent solver benchmark.
+Radial-only refinement changes these field discrepancies by at most about 0.16 percentage points in the reported RMS measures. Angular-only refinement at fixed harmonic order 32 increases the measured field difference, especially in Btheta; the higher angular grid resolves more of the discontinuity error without adding harmonics. Joint refinement with harmonic order 64 reduces the discrepancy.
 
-**Interpretation:** at the tested truncation order 64, the Fourier approximation is not pointwise or RMS-equivalent to the sector remanence map; the vector RMS discrepancy remains about 11.7%. The field discrepancy is smaller but non-negligible (roughly 2.6–5.9% in (|B|) RMS, and up to about 10.8% in (B_\theta) RMS). No predeclared engineering acceptance tolerance exists for these errors, so this is a quantified result, not a pass/fail physical acceptance.
+All paired PCG solves converged. Reported relative residuals range from approximately 9.25×10^-8 to 9.95×10^-8. This confirms solver convergence to its specified residual target, not physical correctness.
 
-The run #46 grid pairs changed radial resolution, angular resolution, and harmonic order together. A follow-up factorial sweep has been added to isolate radial-only and angular-only effects and to extend the Fourier order to 128 and 192. Its results must supersede this first study for the final resolution-sensitivity conclusion.
+**Interpretation:** the sector and Fourier representations are analytically equivalent only in the infinite-harmonic limit when they use the same segment intervals, remanence and frame convention. At finite order, the discrepancy is material: even at order 192 the magnetization-vector RMS error is about 6.7%. At order 64, air-gap |B| RMS differences are about 2.6–3.4% on the jointly refined grid, while Btheta differences are about 4.6–6.5%. No project-approved physical acceptance tolerance exists, so these values are quantified numerical discrepancies, not an engineering pass.
 
-
+The artifact is reproducible from `scripts/run_cmg_magnetization_cross_validation.py` and archived under workflow run #50. The next extension adds an order-192 field solve to test whether the field discrepancy continues to fall at high spectral order.
 
 ## 9. Discrepancies and unresolved questions
 
