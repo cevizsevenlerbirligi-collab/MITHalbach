@@ -48,6 +48,9 @@ try{
  }
  assert.equal(dims.mainShaft.axis,"X");assert.equal(dims.mainShaft.centerZ,0.05);
  assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.cmg.modulatorSegments,7);
+ const bladeAngles=await page.evaluate(()=>[1,2,3].map(i=>window.__MITHALBACH_SCENE__.scene.getObjectByName("HAWTBlade"+i).rotation.x));
+ assert.ok(Math.abs((bladeAngles[1]-bladeAngles[0])-2*Math.PI/3)<1e-6,"blade spacing must be 120 degrees");
+ assert.ok(Math.abs((bladeAngles[2]-bladeAngles[1])-2*Math.PI/3)<1e-6,"blade spacing must be 120 degrees");
  assert.ok(dims.rotor.bladeRootChord>dims.rotor.bladeTipChord,"blade chord must taper toward the tip");
  assert.ok(dims.rotor.bladeRootThicknessRatio>=dims.rotor.bladeTipThicknessRatio,"blade thickness ratio must not increase toward the tip");
  const bladeBounds=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getBounds("HAWTBlade1"));
