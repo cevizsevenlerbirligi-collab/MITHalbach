@@ -145,11 +145,11 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
     lines.extend([
         "Coherence;",
         "shaft() = Closest {0, 0, 0} { Surface{:}; };",
-        f"inner_back_iron() = Closest {{{(radii[0]+radii[1])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"inner_air_gap() = Closest {{{(radii[2]+radii[3])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"outer_air_gap() = Closest {{{(radii[4]+radii[5])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"outer_back_iron() = Closest{{{(radii[6]+radii[7])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"outer_air() = Closest{{{(radii[7]+outer_radius_m)/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
+        f"inner_back_iron() = Closest {{{(radii[0]+radii[1])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
+        f"inner_air_gap() = Closest {{{(radii[2]+radii[3])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
+        f"outer_air_gap() = Closest {{{(radii[4]+radii[5])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
+        f"outer_back_iron() = Closest {{{(radii[6]+radii[7])/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
+        f"outer_air() = Closest {{{(radii[7]+outer_radius_m)/2:.16g}, 0, 0}} {{ Surface{{:}}; }};",
         'Physical Surface("Shaft", 100) = {shaft(0)};',
         'Physical Surface("InnerBackIron", 101) = {inner_back_iron(0)};',
         'Physical Surface("InnerAirGap", 102) = {inner_air_gap(0)};',
@@ -163,14 +163,14 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
     for j in range(inner_count):
         center = j * inner_pitch
         lines.append(
-            f"inner_pm_{j:02d}() = Closest{{{inner_mid*math.cos(center):.16g}, {inner_mid*math.sin(center):.16g}, 0}}{{ Surface{{:}}; }};"
+            f"inner_pm_{j:02d}() = Closest {{{inner_mid*math.cos(center):.16g}, {inner_mid*math.sin(center):.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("InnerPM{j:02d}", {200+j}) = {{inner_pm_{j:02d}(0)}};'
         )
         slot_angle = center + inner_pitch / 2.0
         lines.append(
-            f"inner_pm_slot_{j:02d}() = Closest{{{inner_mid*math.cos(slot_angle):.16g}, {inner_mid*math.sin(slot_angle):.16g}, 0}}{{ Surface{{:}}; }};"
+            f"inner_pm_slot_{j:02d}() = Closest {{{inner_mid*math.cos(slot_angle):.16g}, {inner_mid*math.sin(slot_angle):.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("InnerPMSlot{j:02d}", {220+j}) = {{inner_pm_slot_{j:02d}(0)}};'
@@ -181,7 +181,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         center = j * tooth_pitch
         x, y = mod_mid * math.cos(center), mod_mid * math.sin(center)
         lines.append(
-            f"modulator_tooth_{j:02d}() = Closest{{{x:.16g}, {y:.16g}, 0}}{{ Surface{{:}}; }};"
+            f"modulator_tooth_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("ModulatorTooth{j:02d}", {300+j}) = {{modulator_tooth_{j:02d}(0)}};'
@@ -189,7 +189,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         slot_angle = center + tooth_pitch / 2.0
         x, y = mod_mid * math.cos(slot_angle), mod_mid * math.sin(slot_angle)
         lines.append(
-            f"modulator_slot_{j:02d}() = Closest{{{x:.16g}, {y:.16g}, 0}}{{ Surface{{:}}; }};"
+            f"modulator_slot_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("ModulatorSlot{j:02d}", {320+j}) = {{modulator_slot_{j:02d}(0)}};'
@@ -200,7 +200,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         center = j * outer_pitch
         x, y = outer_mid * math.cos(center), outer_mid * math.sin(center)
         lines.append(
-            f"outer_pm_{j:02d}() = Closest{{{x:.16g}, {y:.16g}, 0}}{{ Surface{{:}}; }};"
+            f"outer_pm_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("OuterPM{j:02d}", {400+j}) = {{outer_pm_{j:02d}(0)}};'
@@ -208,7 +208,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
         slot_angle = center + outer_pitch / 2.0
         x, y = outer_mid * math.cos(slot_angle), outer_mid * math.sin(slot_angle)
         lines.append(
-            f"outer_pm_slot_{j:02d}() = Closest{{{x:.16g}, {y:.16g}, 0}}{{ Surface{{:}}; }};"
+            f"outer_pm_slot_{j:02d}() = Closest {{{x:.16g}, {y:.16g}, 0}} {{ Surface{{:}}; }};"
         )
         lines.append(
             f'Physical Surface("OuterPMSlot{j:02d}", {420+j}) = {{outer_pm_slot_{j:02d}(0)}};'
