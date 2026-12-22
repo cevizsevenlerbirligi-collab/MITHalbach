@@ -31,6 +31,7 @@ try{
  await page.locator(".magnet-card").last().locator(".remove-magnet").click();assert.equal(await page.locator(".magnet-card").count(),2);
  await page.locator("#ring-count").selectOption("4");assert.equal(await page.locator("#angle-list input").count(),4);
  await page.locator("#ring-count").selectOption("6");assert.equal(await page.locator("#angle-list input").count(),6);
+ assert.equal(await page.locator("#halbach-form").evaluate(form=>form.checkValidity()),true,"default Halbach form must be valid");
  const invalidFieldControls=await page.locator("#field-form").evaluate(form=>Array.from(form.elements).filter(e=>!e.checkValidity()).map(e=>({name:e.name,value:e.value,min:e.min,max:e.max,step:e.step,message:e.validationMessage})));
  if(invalidFieldControls.length) console.log("INVALID_FIELD_CONTROLS "+JSON.stringify(invalidFieldControls));
  assert.equal(invalidFieldControls.length,0,"default field form must be valid");
