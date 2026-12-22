@@ -1,13 +1,14 @@
 # MITHALBACH Vercel Deployment Readiness and Verification
 
 Status date: 2026-12-21
-Outcome: BLOCKED — the authorized new project exists and is configured for the repository's static output, but Vercel requires a GitHub Login Connection before linking the repository. No deployment was made.
+Outcome: PRE-DEPLOYMENT READY, AWAITING EXPLICIT PRODUCTION APPROVAL — the authorized new project exists, application and canonical-engine checks pass, and no deployment exists. GitHub linking and local Windows Vercel build tooling remain blocked, and Vercel will classify the first project deployment as Production.
 
 ## Repository and revision audited
 
 - Repository: https://github.com/cevizsevenlerbirligi-collab/MITHalbach
-- Full test-suite revision: `47808f223cea5e4e595e1f7e5d0ffe4d322285d7`
-- Vercel dry-run source revision: `main`, `6d68d5db15270cf34065ca04d6765100b5869208` (documentation-only child of the tested revision)
+- Full test-suite revision: `baf07197e71bc69a6d4f759c458a2a716353aded`
+- Vercel dry-run and live-project source: `main`, `baf07197e71bc69a6d4f759c458a2a716353aded`
+- Exact runtimes: Python 3.12.10, Node.js 24.18.0, Vercel CLI 69.7.0
 - GitHub default branch: `main`
 - The independent clone was clean before this report update.
 
@@ -41,7 +42,7 @@ The previous `project_not_found` result does not distinguish a wrong Vercel acco
 | Static assets | `public/index.html`, `public/app.js`, and `public/styles.css` are present; no npm build or npm runtime dependencies are declared. |
 | Canonical calculations | Field and Halbach handlers call `mithalbach.web_laboratory`, which routes calculations to the Python scientific engine. Tests compare results to canonical engine behavior; these are not mock responses. |
 | Environment variables | The audited handlers and calculation modules do not read environment variables. The new project has none configured; variables on the inaccessible old project could not be inspected. |
-| Project build/package | Source configuration, file inclusion, and the CLI dry-run inventory were checked. A remote Vercel build and actual function-bundle inspection were not run because the project's first deployment is Production and is not authorized. |
+| Project build/package | Source configuration, file inclusion, and the CLI dry-run inventory were checked. Local `vercel build --standalone` and normal build attempts are blocked by `EPERM` while Vercel CLI 69.7.0 creates Windows symlinks in its builder cache. Clearing the cache did not resolve it. |
 
 `vercel deploy --dry --json --project mithalbach --scope cevizsevenlerbirligi-3398` exited 0 without uploading files or creating a deployment. It detected framework `Other` and inventoried 379 files (2,919,599 bytes), including all four API handlers, the static assets, and the Python engine. Eight ignored items included `.git`, `.venv`, and Python caches. This is a local CLI file/configuration scan, not a remote Vercel build or a measured serverless function bundle.
 
@@ -55,13 +56,26 @@ The full and focused test commands were run from the root of a clean independent
 
 | Check | Result |
 |---|---|
-| `python -m unittest discover -v` | 572 run; 572 passed; 0 failures; 0 errors; 0 skipped; exit 0; unittest duration 157.116 s |
-| API, contract, finite-prism, Halbach, validation and boundary selectors | 87 run; 87 passed; 0 failures; 0 errors; 0 skipped; exit 0; unittest duration 38.388 s |
+| `python -m unittest discover -v` | 572 run; 572 passed; 0 failures; 0 errors; 0 skipped; exit 0; unittest duration 213.318 s |
+| API, contract, finite-prism, Halbach, validation and boundary selectors | 87 run: 87 passed (earlier run); 56 local loopback/platform checks: 56 passed |
 | `python -m pip check` | No broken requirements |
 | `node --check public/app.js` | Passed |
 | Deployment-config structural check | Passed: JSON, Python version, runtime dependency, function mappings, durations, include-file globs, API files, config data and static assets |
 
 The earlier staging report of two skips is consistent with the optional verification dependency being absent in that environment. The two skipped tests are the `NewellHighPrecisionTests` methods guarded by `mpmath`; the clean clone installed the `.[verification]` extra, so both ran and passed. No tests were disabled or weakened.
+
+Local canonical-engine/HTTP parity was measured with identical JSON payloads:
+
+| Local matrix check | Result |
+|---|---|
+| Finite-prism HTTP handler | 200; 75 B-field samples compared; maximum absolute error 0 T; RMS error 0 T |
+| Halbach HTTP handler | 200; 100 numeric fields compared; maximum absolute error 0; RMS error 0 |
+| Health route | 200 |
+| Invalid field payload | 400 |
+| GET/nonexistent handler route | 405 |
+| POST/nonexistent route | 404 |
+
+This proves local handler output matches direct canonical-engine output in the tested payloads. It does not establish deployed numerical parity, serverless runtime behavior, or physical validation.
 
 ## Deployment and external checks
 

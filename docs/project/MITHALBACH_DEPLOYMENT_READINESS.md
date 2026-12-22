@@ -4,7 +4,7 @@ Status date: 2026-12-21
 Deployment status: NOT_DEPLOYED  
 Public URL: none
 
-> **Latest audit:** The existing project `mit-halbach-z97x` remains inaccessible. With the user's authorization, a new Hobby project `mithalbach` was created and configured with `public` as its output directory. GitHub linking is blocked until a GitHub Login Connection is added; no deployment was made. See [the deployment completion report](MITHALBACH_VERCEL_DEPLOYMENT_COMPLETION_REPORT.md) for exact evidence and the remaining Production-approval gate.
+> **Latest audit:** The existing project `mit-halbach-z97x` remains inaccessible. With the user's authorization, a new Hobby project `mithalbach` was created and configured with `public` as its output directory. GitHub linking is blocked until a GitHub Login Connection is added, and local Vercel builds are blocked by a Windows symlink-cache `EPERM`. No deployment was made. See [the deployment completion report](MITHALBACH_VERCEL_DEPLOYMENT_COMPLETION_REPORT.md) for exact evidence and the remaining Production-approval gate.
 
 ## Locally implemented and published
 
