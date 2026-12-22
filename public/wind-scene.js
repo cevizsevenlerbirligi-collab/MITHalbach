@@ -240,7 +240,7 @@
     const depth0=sy*x+cy*y;
     const vertical=cp*z-sp*depth0;
     const depth=sp*z+cp*depth0;
-    const focal=Math.min(state.width,state.height)*0.93*state.zoom;
+    const focal=Math.min(state.width,state.height)*1.25*state.zoom;
     const perspective=focal/(depth+10.8);
     return {
       x:state.width*0.5+state.panX+horizontal*perspective,
