@@ -28,7 +28,7 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
         self.assertEqual(len(inner), 4)
         self.assertEqual(len(outer), 10)
         self.assertEqual(metadata["magnetization_scenario"],
-                         "radial_alternating_assumed_not_source_confirmed")
+                         "piecewise_global_vector_radial_at_magnet_centres_assumed_not_source_confirmed")
         for group in (inner, outer):
             for index, magnet in enumerate(group):
                 expected = magnet["theta_center_rad"] + (math.pi if index % 2 else 0.0)
@@ -37,6 +37,42 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
                     places=12,
                 )
                 self.assertAlmostEqual(magnet["remanence_t"], 1.0, places=12)
+
+    def test_reference_case_can_represent_true_local_radial_magnetization(self):
+        sectors, metadata = build_javanmardi_2024_sectors(
+            CASE, 0.1, magnetization_pattern="radial_local_components"
+        )
+        magnets = [s for s in sectors if s["sector_id"].startswith(("inner_pm_", "outer_pm_"))]
+        self.assertEqual(len(magnets), 14)
+        self.assertTrue(all(
+            s["magnetization_frame"] == "local_polar_components_constant"
+            for s in magnets
+        ))
+        self.assertTrue(all(
+            s["magnetization_angle_rad"] in (0.0, math.pi)
+            for s in magnets
+        ))
+        self.assertEqual(
+            metadata["magnetization_scenario"],
+            "radial_local_polar_components_assumed_not_source_confirmed",
+        )
+
+    def test_sector_fourier_comparison_supports_local_radial_pattern(self):
+        result = compare_sector_and_fourier_magnetization(
+            CASE, outer_radius_m=0.1, radial_cells=64,
+            angular_cells=256, maximum_harmonic_order=32,
+            magnetization_pattern="radial_local_components",
+            solve_fields=False,
+        )
+        self.assertEqual(
+            result["rings"]["inner_pm"]["coefficient_frame"],
+            "local_components_constant",
+        )
+        self.assertEqual(
+            result["rings"]["outer_pm"]["coefficient_frame"],
+            "local_components_constant",
+        )
+        self.assertIn("magnetization_error", result)
 
     def test_global_vector_and_local_radial_frames_are_not_interchangeable(self):
         width = math.pi / 3
