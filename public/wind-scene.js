@@ -435,7 +435,7 @@
   const playButton=document.getElementById("scene-play");
   if(playButton)playButton.addEventListener("click",()=>{if(state.active)setPlaying(!state.playing);});
   const speed=document.getElementById("scene-speed");
-  if(speed)speed.addEventListener("change",()=>{if(state.active)state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1);});
+  if(speed)speed.addEventListener("change",()=>{if(state.active)state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1));});
   const reset=document.getElementById("scene-reset");
   if(reset)reset.addEventListener("click",()=>{
     if(state.active)transitionCamera(cameraPresets.assembly);
