@@ -99,6 +99,48 @@ class MagnetizationCrossValidationTests(unittest.TestCase):
         self.assertGreater(abs(gmr[0] - lmr[0]), 0.1)
         self.assertGreater(abs(gmt[0] - lmt[0]), 0.1)
 
+    def test_fourier_dc_and_first_harmonic_normalization(self):
+        full_circle = MagnetizationSegment(0.0, 2 * math.pi, 0.0, 2.0, "uniform")
+        global_coeff = compute_magnetization_fourier_coefficients(
+            [full_circle], range(0, 5), frame="global_vector_fixed"
+        )["harmonic_coefficients"]
+        self.assertAlmostEqual(global_coeff[0]["a_n_Am"], 0.0, places=12)
+        self.assertAlmostEqual(global_coeff[1]["a_n_Am"], 2.0, places=12)
+        self.assertAlmostEqual(global_coeff[1]["e_n_Am"], -2.0, places=12)
+        local_coeff = compute_magnetization_fourier_coefficients(
+            [full_circle], range(0, 5), frame="local_components_constant"
+        )["harmonic_coefficients"]
+        self.assertAlmostEqual(local_coeff[0]["a_n_Am"], 4.0, places=12)
+        for order in range(1, 5):
+            self.assertAlmostEqual(local_coeff[order]["a_n_Am"], 0.0, places=12)
+
+    def test_inner_and_outer_rotor_phase_updates_are_explicit(self):
+        base, _ = build_javanmardi_2024_sectors(CASE, 0.1)
+        moved, _ = build_javanmardi_2024_sectors(
+            CASE, 0.1, inner_rotor_angle_rad=0.13,
+            outer_rotor_angle_rad=-0.21,
+        )
+        base_by_id = {s["sector_id"]: s for s in base}
+        moved_by_id = {s["sector_id"]: s for s in moved}
+        for prefix, delta in (("inner_pm_", 0.13), ("outer_pm_", -0.21)):
+            for sid, original in base_by_id.items():
+                if sid.startswith(prefix):
+                    changed = moved_by_id[sid]
+                    self.assertAlmostEqual(
+                        changed["theta_center_rad"] - original["theta_center_rad"],
+                        delta,
+                    )
+                    self.assertAlmostEqual(
+                        changed["magnetization_angle_rad"] - original["magnetization_angle_rad"],
+                        delta,
+                    )
+
+    def test_invalid_magnetization_pattern_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_javanmardi_2024_sectors(
+                CASE, 0.1, magnetization_pattern="invented_pattern"
+            )
+
     def test_global_vector_rotation_is_rigid_and_local_components_are_invariant(self):
         segment = MagnetizationSegment(0.2, 0.8, 0.5, 1e6, "M0")
         delta = 0.37
