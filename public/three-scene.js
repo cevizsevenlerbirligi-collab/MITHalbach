@@ -113,12 +113,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   ringX(outer,"OuterRotorBackIron",.55,.08,m.dark,"ILLUSTRATIVE_GEOMETRY_FROM_SOURCE_TOPOLOGY");
   for(let i=0;i<10;i++){
     const a=i*Math.PI*2/10;
-    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.34,.14,.16),i%2?m.blue:m.cyan,provenance.sourceTopology+"; illustrative solid");
+    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.34,.14,.16),i%2?m.blue:m.cyan,"SOURCE-BASED pole-pair topology; DERIVED pole-position count; REPRESENTATIVE magnet solid");
     pm.position.set(0,.55*Math.cos(a),.55*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
   }
   for(let i=0;i<7;i++){
     const a=i*Math.PI*2/7;
-    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.40,.13,.15),m.steel,provenance.sourceTopology+"; illustrative solid");
+    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.40,.13,.15),m.steel,"SOURCE-BASED modulator segment count; REPRESENTATIVE tooth solid");
     tooth.position.set(0,.68*Math.cos(a),.68*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
   }
 
