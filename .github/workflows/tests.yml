@@ -32,3 +32,11 @@ jobs:
           PY
           node --check /tmp/mithalbach-dashboard.js
       - run: python -m unittest discover -s tests -v
+      - name: Run CMG magnetization Fourier cross-validation
+        run: python scripts/run_cmg_magnetization_cross_validation.py
+      - name: Upload CMG magnetization cross-validation evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cmg-magnetization-cross-validation
+          path: artifacts/cmg_magnetization_cross_validation.json
+          if-no-files-found: error
