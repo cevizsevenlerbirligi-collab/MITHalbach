@@ -13,12 +13,12 @@
   const TAU = Math.PI * 2;
   const state = {
     mode: "assembly",
-    yaw: 0.65,
+    yaw: 0.90,
     pitch: 0.20,
     zoom: 1,
     panX: 0,
     panY: 0,
-    bladeAngle: 0.35,
+    bladeAngle: 0,
     innerAngle: 0,
     outerAngle: 0,
     generatorAngle: 0,
@@ -345,10 +345,10 @@
   }
 
   const cameraPresets = {
-    assembly: { yaw: 0.65, pitch: 0.20, zoom: 1, panX: 0, panY: 0 },
-    xray: { yaw: 0.72, pitch: 0.22, zoom: 1.12, panX: 0, panY: 0 },
-    magnetic: { yaw: 0.92, pitch: 0.12, zoom: 1.34, panX: -18, panY: 4 },
-    exploded: { yaw: 0.48, pitch: 0.23, zoom: 0.96, panX: 0, panY: 0 }
+    assembly: { yaw: 0.90, pitch: 0.20, zoom: 1, panX: 0, panY: 0 },
+    xray: { yaw: 0.94, pitch: 0.22, zoom: 1.12, panX: 0, panY: 0 },
+    magnetic: { yaw: 1.05, pitch: 0.12, zoom: 1.34, panX: -18, panY: 4 },
+    exploded: { yaw: 0.75, pitch: 0.23, zoom: 0.96, panX: 0, panY: 0 }
   };
 
   function transitionCamera(target, duration = 520) {
