@@ -228,7 +228,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   else addEventListener("resize",resize,{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)setPlaying(false);});
 
-  setMode("assembly");resize();fallback.hidden=true;canvas.hidden=false;
+  setMode("assembly");resize();
+  window.__MITHALBACH_CANVAS_FALLBACK__?.deactivate();
+  fallback.hidden=true;canvas.hidden=false;
   if(rendererStatus)rendererStatus.textContent="THREE.JS · WEBGL2";
   if(notice)notice.hidden=true;setPlaying(playing);
   window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance};
