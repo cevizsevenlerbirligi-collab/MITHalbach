@@ -26,7 +26,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 90);
   camera.up.set(0,0,1);
   const target = new THREE.Vector3(0,0,-0.25);
-  let radius=14.5, theta=-0.92, phi=1.12, mode="assembly";
+  let radius=13.2, theta=-0.92, phi=1.12, mode="assembly";
   let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches, speed=1, frame=0, last=0, pointer=null;
 
   scene.add(new THREE.HemisphereLight(0xc7e9f4,0x172536,2.0));
@@ -210,7 +210,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         material.depthWrite=cmgPart;
       }else{
         const shell=o===body||o===roof;
-        material.transparent=shell;material.opacity=shell?0.24:1;material.depthWrite=!shell;
+        material.transparent=shell;material.opacity=shell?0.36:1;material.depthWrite=!shell;
       }
       material.needsUpdate=true;
     });
@@ -270,7 +270,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   document.querySelector("#scene-play")?.addEventListener("click",()=>setPlaying(!playing));
   document.querySelector("#scene-speed")?.addEventListener("change",e=>{speed=THREE.MathUtils.clamp(Number(e.target.value)||1,.25,2);});
   document.querySelector("#scene-reset")?.addEventListener("click",()=>{
-    theta=-.92;phi=1.12;radius=14.5;target.set(0,0,-.25);invalidate();
+    theta=-.92;phi=1.12;radius=13.2;target.set(0,0,-.25);invalidate();
   });
   if("ResizeObserver"in window)new ResizeObserver(resize).observe(canvas.parentElement);
   else addEventListener("resize",resize,{passive:true});
