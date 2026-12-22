@@ -1,0 +1,90 @@
+name: UI homepage browser screenshots
+
+on:
+  push:
+    branches: [ui/premium-wind-energy-homepage-20261222]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Prepare baseline and branch static sites
+        run: |
+          git fetch origin main --depth=1
+          mkdir -p /tmp/mithalbach-before artifacts/ui-homepage
+          git archive origin/main public | tar -x -C /tmp/mithalbach-before
+          python -m http.server 4173 --bind 127.0.0.1 --directory /tmp/mithalbach-before/public >/tmp/mithalbach-before.log 2>&1 &
+          echo $! >/tmp/mithalbach-before.pid
+          python -m http.server 4174 --bind 127.0.0.1 --directory public >/tmp/mithalbach-after.log 2>&1 &
+          echo $! >/tmp/mithalbach-after.pid
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4173/ >/dev/null && curl -fsS http://127.0.0.1:4174/ >/dev/null && break
+            sleep 1
+          done
+      - name: Install headless Chromium
+        run: |
+          npm install --prefix /tmp/mithalbach-ui-check playwright@1.55.0
+          /tmp/mithalbach-ui-check/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture before/after and exercise scene controls
+        run: |
+          cat >/tmp/mithalbach-ui-check/capture.cjs <<'JS'
+          const { chromium } = require("/tmp/mithalbach-ui-check/node_modules/playwright");
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+            const errors = [];
+            page.on("pageerror", error => errors.push(error.message));
+
+            await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+            await page.screenshot({ path: "artifacts/ui-homepage/before-desktop.png" });
+
+            await page.goto("http://127.0.0.1:4174/", { waitUntil: "networkidle" });
+            await page.waitForFunction(() => {
+              const canvas = document.querySelector("#wind-scene");
+              return canvas && canvas.width > 0 && canvas.height > 0;
+            });
+            const canvasPixels = await page.locator("#wind-scene").evaluate(canvas => canvas.toDataURL().length);
+            if (canvasPixels < 1000) throw new Error("3D scene canvas did not render meaningful pixels");
+            for (const mode of ["assembly", "xray", "magnetic", "exploded"]) {
+              const button = page.locator('[data-scene-mode="' + mode + '"]');
+              await button.click();
+              if (await button.getAttribute("aria-pressed") !== "true") throw new Error("Mode did not activate: " + mode);
+            }
+            await page.locator("#scene-play").click();
+            await page.locator("#scene-speed").selectOption("2");
+            await page.screenshot({ path: "artifacts/ui-homepage/after-desktop.png" });
+
+            await page.setViewportSize({ width: 1024, height: 1000 });
+            await page.reload({ waitUntil: "networkidle" });
+            await page.waitForFunction(() => document.querySelector("#wind-scene")?.width > 0);
+            const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+            if (horizontalOverflow) throw new Error("Tablet layout has horizontal page overflow");
+            await page.screenshot({ path: "artifacts/ui-homepage/after-tablet.png" });
+
+            if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
+            await browser.close();
+          })().catch(error => { console.error(error); process.exit(1); });
+          JS
+          node /tmp/mithalbach-ui-check/capture.cjs
+      - name: Upload before/after screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mithalbach-ui-homepage-screenshots
+          path: artifacts/ui-homepage/*.png
+          if-no-files-found: warn
