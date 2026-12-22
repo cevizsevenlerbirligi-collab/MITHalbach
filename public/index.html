@@ -101,7 +101,6 @@
         <p><span>EXPERIMENTS</span><strong>Not performed</strong></p>
       </div>
 
-      <div id="research-workspace" class="research-anchor" aria-hidden="true"></div>
       <section class="lab-section" id="field-lab" aria-labelledby="field-title">
         <div class="section-heading">
           <div>
@@ -158,8 +157,22 @@
               <p>Choose magnet geometry and run the model to populate this view. No demonstration values are preloaded.</p>
             </div>
             <div id="field-output" hidden>
+              <div class="field-view-controls">
+                <label class="field-control compact-control"><span>Displayed quantity</span>
+                  <select id="field-component" aria-label="Field component">
+                    <option value="magnitude">Magnitude |B|</option><option value="bx">Bx</option><option value="by">By</option><option value="bz">Bz</option>
+                  </select>
+                </label>
+                <div class="slice-status"><span class="status-chip status-muted">XY · CONNECTED</span><span class="status-chip status-muted">XZ · NOT CONNECTED</span><span class="status-chip status-muted">YZ · NOT CONNECTED</span></div>
+              </div>
               <div class="map-frame">
-                <canvas id="field-map" width="720" height="460" aria-label="Calculated magnetic flux density magnitude map"></canvas>
+                <canvas id="field-map" width="720" height="460" aria-label="Calculated magnetic field component map"></canvas>
+              </div>
+              <div class="probe-controls">
+                <strong>XY probe</strong>
+                <label class="field-control"><span>X (mm)</span><input id="probe-x" type="number" value="0" step="1"></label>
+                <label class="field-control"><span>Y (mm)</span><input id="probe-y" type="number" value="0" step="1"></label>
+                <span id="probe-status" role="status">Nearest calculated sample to the origin.</span>
               </div>
               <div class="map-legend">
                 <span>|B| scale</span>
@@ -293,6 +306,29 @@
               </details>
             </div>
           </section>
+        </div>
+      </section>
+
+      <section class="research-section" id="research-workspace" aria-labelledby="research-title">
+        <div class="section-heading">
+          <div><h2 id="research-title">Research workspace</h2></div>
+          <p>A compact record of model scope, inputs, evidence and current project boundaries. No unrun experiment or unavailable solver is represented as a result.</p>
+        </div>
+        <div class="research-grid">
+          <article class="research-card">
+            <span class="eyebrow">01 / MODEL STATUS</span><h3>Implemented calculations</h3>
+            <ul><li>Analytic exterior field of uniformly magnetized finite rectangular prisms</li><li>Vector superposition for bounded XY sampling grids</li><li>Deterministic, bounded Halbach angle coordinate search</li></ul>
+            <p class="evidence-note">Outputs are numerical model results, not physical measurements.</p>
+          </article>
+          <article class="research-card">
+            <span class="eyebrow">02 / PARAMETERS</span><h3>Declared operating bounds</h3>
+            <dl><div><dt>Field magnets</dt><dd>1–12 non-overlapping prisms</dd></div><div><dt>XY resolution</dt><dd>11 × 11 to 25 × 25 samples</dd></div><div><dt>Halbach ring</dt><dd>3–6 magnets · one search pass</dd></div><div><dt>CMG topology</dt><dd>2 : 5 pole pairs · 7 segments</dd></div></dl>
+          </article>
+          <article class="research-card">
+            <span class="eyebrow">03 / EVIDENCE</span><h3>What remains unverified</h3>
+            <ul><li>No coupled turbine–CMG–generator simulation</li><li>No 3D magnetic field solver or XZ/YZ field slices</li><li>No thermal, structural or demagnetization analysis</li><li>No physical prototype measurements</li></ul>
+            <p class="evidence-note">Unavailable capabilities are explicitly marked; no placeholder data is generated.</p>
+          </article>
         </div>
       </section>
 
