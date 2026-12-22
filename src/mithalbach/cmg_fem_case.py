@@ -45,7 +45,7 @@ def _annulus(lines: list[str], tag: int, r_inner: float, r_outer: float) -> int:
     lines.extend([
         f"Disk({outer}) = {{0, 0, 0, {r_outer:.16g}, {r_outer:.16g}}};",
         f"Disk({inner}) = {{0, 0, 0, {r_inner:.16g}, {r_inner:.16g}}};",
-        f"annulus_{tag}[] = BooleanDifference{{ Surface{{{outer}}}; Delete; }}{{ Surface{{{inner}}}; Delete; }};",
+        f"annulus_{tag}[] = BooleanDifference{{ Surface{{{outer}}}; Delete; }} {{ Surface{{{inner}}}; Delete; }};",
     ])
     return tag + 10
 
@@ -144,10 +144,10 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
 
     lines.extend([
         "Coherence;",
-        "shaft() = Closest {0, 0, 0}{ Surface{:}; };",
+        "shaft() = Closest {0, 0, 0} { Surface{:}; };",
         f"inner_back_iron() = Closest {{{(radii[0]+radii[1])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"inner_air_gap() = Closest{{{(radii[2]+radii[3])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
-        f"outer_air_gap() = Closest{{{(radii[4]+radii[5])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
+        f"inner_air_gap() = Closest {{{(radii[2]+radii[3])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
+        f"outer_air_gap() = Closest {{{(radii[4]+radii[5])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         f"outer_back_iron() = Closest{{{(radii[6]+radii[7])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         f"outer_air() = Closest{{{(radii[7]+outer_radius_m)/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         'Physical Surface("Shaft", 100) = {shaft(0)};',
