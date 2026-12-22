@@ -69,6 +69,19 @@ The exploded view deliberately offsets inner/outer rotor groups along the axial 
 - 3D electromagnetic field solution: **NOT STARTED** — extrusion is visual geometry only.
 - Physical validation: **BLOCKED BY EXTERNAL DEPENDENCY** — requires a defined physical machine, source magnetization confirmation, material data, and accessible measurement or independent 3D FEM resources.
 
+## Published finite-length end-effect evidence
+
+Javanmardi & Rahideh (2024), Table 6, reports separate 3D FEM torque-per-axial-length values:
+- 50 mm active length: inner 44.8 Nm/m, outer 119.2 Nm/m.
+- 100 mm: inner 48.4 Nm/m, outer 128.2 Nm/m.
+- 150 mm: inner 49.9 Nm/m, outer 130.8 Nm/m.
+- 200 mm: inner 50.4 Nm/m, outer 132.6 Nm/m.
+- Infinite-length 2D FEM reference: inner 56 Nm/m, outer 140 Nm/m.
+
+At 50 mm, the finite-length 3D values are about 20.0% lower for the inner rotor and 14.9% lower for the outer rotor than the infinite-length 2D reference. At 200 mm they remain about 10.0% and 5.3% lower, respectively. This directly demonstrates that an axial extrusion of 2D geometry is not a torque-valid 3D model. In particular, the 20 mm geometry test fixture must never be used to scale the 2D torque result into a claimed machine torque. A finite-length 3D field solution or a separately validated end-effect correction is required.
+
+Source: Javanmardi & Rahideh (2024), DOI 10.1049/elp2.12438, Table 6 and the modelling assumptions in Table 1. The article assumes homogeneous, isotropic, linear materials and a static magnetostatic field, and explicitly neglects end effects in its 2D model.
+
 ## Known assumptions and missing physics
 
 1. Active axial length is not specified in the 2024 source; caller must supply it.
