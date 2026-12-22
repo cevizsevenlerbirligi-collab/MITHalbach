@@ -112,7 +112,7 @@
     const direction=[0,Math.cos(angle),Math.sin(angle)];
     const side=[0,-Math.sin(angle),Math.cos(angle)];
     const across=(r,w,sign)=>[direction[1]*r+side[1]*w*sign,direction[2]*r+side[2]*w*sign];
-    const x0=-0.055,x1=0.055;
+    const x0=-4.52,x1=-4.42; // Blade root is attached to the HAWT hub at x = -4.45.
     const r0=0.22,r1=radius;
     const vertices=[
       [x0,...across(r0,widthRoot/2,-1)],[x0,...across(r0,widthRoot/2,1)],
