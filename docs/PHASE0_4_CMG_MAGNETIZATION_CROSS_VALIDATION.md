@@ -191,7 +191,46 @@ This field comparison is deliberately **not** called independent solver validati
 
 The reproducible CI study is implemented in `scripts/run_cmg_magnetization_cross_validation.py`. It sweeps harmonic order and angular resolution, and runs paired sector/Fourier field solves at two radial/angular grids. Its JSON output is archived by the CI workflow as `cmg-magnetization-cross-validation`.
 
-**Numerical table status:** to be populated from the completed CI artifact for the final validated branch head. No numerical result is inferred from a test's existence or from a run that has not completed.
+### 8.1 First completed numerical study (CI run #46)
+
+- Workflow run: `51131832084`
+- Tested commit: `bb3f136f6f1eb7792444aeb943a6907787a93f42`
+- Unit tests: **616 passed, 2 skipped** in 64.167 s.
+- Dashboard JavaScript syntax check: passed.
+- Cross-validation script: passed.
+- Uploaded artifact ID: `17578341604`; SHA-256 digest: `f010dda30ecd3548a2ab9d7ae9058b34b23eeeab8af34ebdf17ce4952b5a3bf7`.
+
+Fourier magnetization-vector relative RMS errors:
+
+| Scenario | Angular cells | Max harmonic | Relative RMS vector error |
+|---|---:|---:|---:|
+| Piecewise global-fixed | 128 | 16 | 19.33% |
+| Piecewise global-fixed | 128 | 32 | 16.58% |
+| Piecewise global-fixed | 256 | 32 | 17.37% |
+| Piecewise global-fixed | 256 | 64 | 11.79% |
+| Local-radial | 128 | 16 | 19.81% |
+| Local-radial | 128 | 32 | 16.67% |
+| Local-radial | 256 | 32 | 17.49% |
+| Local-radial | 256 | 64 | 11.74% |
+
+At fixed angular resolution, increasing the truncation order reduces the vector RMS error. Increasing angular cell count at fixed order did not monotonically reduce this sampled error; the grid alignment with sector edges changes the discrete norm. For the local-radial case, exact (M_\theta=0); the computed absolute (M_\theta) RMS is approximately (2.1\times10^{-12}\) to (4.8\times10^{-12}\) A/m, so its relative error is not meaningful.
+
+Air-gap field relative RMS errors from paired runs (same finite-volume solver for both sources):
+
+| Scenario | Grid (N_r\times N_\theta) | Harmonic order | Inner (|B|) | Outer (|B|) | Inner (B_\theta) | Outer (B_\theta) |
+|---|---:|---:|---:|---:|---:|---:|
+| Piecewise global-fixed | 200×128 | 32 | 3.85% | 5.50% | 6.58% | 10.17% |
+| Piecewise global-fixed | 240×256 | 64 | 2.60% | 3.37% | 4.65% | 6.53% |
+| Local-radial | 200×128 | 32 | 3.49% | 5.87% | 5.78% | 10.83% |
+| Local-radial | 240×256 | 64 | 3.02% | 3.12% | 4.96% | 6.33% |
+
+Both PCG solutions converged in all paired runs, with reported relative residuals approximately (9.5\times10^{-8}\) to (9.9\times10^{-8}\). The air-gap differences are the effect of finite Fourier truncation propagated through the same field solver. They do not constitute an independent solver benchmark.
+
+**Interpretation:** at the tested truncation order 64, the Fourier approximation is not pointwise or RMS-equivalent to the sector remanence map; the vector RMS discrepancy remains about 11.7%. The field discrepancy is smaller but non-negligible (roughly 2.6–5.9% in (|B|) RMS, and up to about 10.8% in (B_\theta) RMS). No predeclared engineering acceptance tolerance exists for these errors, so this is a quantified result, not a pass/fail physical acceptance.
+
+The run #46 grid pairs changed radial resolution, angular resolution, and harmonic order together. A follow-up factorial sweep has been added to isolate radial-only and angular-only effects and to extend the Fourier order to 128 and 192. Its results must supersede this first study for the final resolution-sensitivity conclusion.
+
+
 
 ## 9. Discrepancies and unresolved questions
 
