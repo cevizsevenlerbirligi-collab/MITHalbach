@@ -9,7 +9,7 @@ The current increment adds:
 - `GET /api/v1/cmg/assembly`: provenance-tagged assembly endpoint. Requires explicit `axial_length_m`; returns benchmark and assembly SHA-256 digests.
 - `mithalbach.cmg_operating_state.build_cmg_operating_state`: ideal modulation-harmonic position/speed calculation.
 - `GET /api/v1/cmg/operating-state`: returns 101 sampled states over a requested duration and a content digest.
-- Local dashboard tab `CMG 3D Lab`: SVG-based orbit/zoom/pan inspection, component selection, PM magnetization arrows, layer visibility, exploded view, and an explicit half-plane sector-hiding control.
+- Local dashboard tab `CMG 3D Lab`: SVG-based orbit/zoom/pan inspection, component selection, PM magnetization arrows, layer visibility, transparent back-iron inspection, exploded view, and an x≥0 half-section cutaway.
 - An animation control that applies the backend-computed ideal kinematic trajectory to the 3D geometry. It does not independently choose rotor speeds.
 
 ## Kinematic model
@@ -56,7 +56,7 @@ Kinematic groups:
 
 For each backend trajectory sample, the UI applies the corresponding rotor-group angular displacement to geometry and rotates the PM global magnetization vector by the same rigid-body angle. This preserves the distinction between rotor motion and local/global magnetization frames.
 
-The exploded view deliberately offsets inner/outer rotor groups along the axial display axis. It is an assembly inspection mode, not a physical operating state. The sector visibility control hides discrete PM/tooth sectors on the negative-x half-plane; continuous annular back irons remain whole, so this is not a true cut through every solid.
+The exploded view deliberately offsets inner/outer rotor groups along the axial display axis. It is an assembly inspection mode, not a physical operating state. Half-section mode clips each angular component interval to the x≥0 half-plane, including the shaft and continuous back-iron rings; radial cut faces are rendered at the section plane. Transparent-yoke mode reduces opacity only for shaft/back-iron solids so internal PM sectors can be inspected.
 
 ## Evidence and acceptance status
 
