@@ -65,6 +65,12 @@ try{
   }
  }
  await page.locator('[data-scene-mode="assembly"]').click();
+ const play=page.locator("#scene-play");
+ const playLabelBefore=await play.getAttribute("aria-label");
+ await play.click();
+ assert.notEqual(await play.getAttribute("aria-label"),playLabelBefore,"play/pause control must change animation state");
+ await page.locator("#scene-speed").selectOption("2");
+ assert.equal(await page.locator("#scene-speed").inputValue(),"2","motion speed control must retain selected speed");
  const before=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.toArray());
  const bounds=await page.locator("#wind-scene-webgl").boundingBox();assert.ok(bounds&&bounds.width>300&&bounds.height>250);
  await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);await page.mouse.down();
@@ -83,7 +89,7 @@ try{
  await mkdir("artifacts/screenshots",{recursive:true});
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
   await page.setViewportSize(size);await page.waitForTimeout(250);
-  await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png"});
+  await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png",fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
  }
  assert.deepEqual(errors,[]);
