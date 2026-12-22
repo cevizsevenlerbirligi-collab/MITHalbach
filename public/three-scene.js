@@ -6,6 +6,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const fallback = document.querySelector("#wind-scene");
   const notice = document.querySelector("#scene-fallback");
   const caption = document.querySelector("#scene-mode-caption");
+  const rendererStatus = document.querySelector("#scene-renderer-status");
   if (!canvas || !fallback) return;
 
   let renderer;
@@ -226,6 +227,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&playing)setPlaying(false);});
 
   setMode("assembly");resize();fallback.hidden=true;canvas.hidden=false;
+  if(rendererStatus)rendererStatus.textContent="THREE.JS · WEBGL2";
   if(notice)notice.hidden=true;setPlaying(playing);
   window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance};
   window.__MITHALBACH_THREE_READY__=true;
