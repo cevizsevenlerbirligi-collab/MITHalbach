@@ -76,7 +76,7 @@
     return "#" + rgb.map(channel => Math.max(0,Math.min(255,Math.round(channel*factor))).toString(16).padStart(2,"0")).join("");
   }
 
-  function cylinderX(x0, x1, radius, color, segments = 28, rotation = 0, alpha = 1) {
+  function cylinderX(x0, x1, radius, color, segments = 28, rotation = 0, alpha = 1, caps = true) {
     const near = [], far = [];
     for (let i=0;i<segments;i++) {
       const a = TAU*i/segments + rotation;
@@ -88,16 +88,18 @@
       const shade=0.68+0.32*(0.5+0.5*Math.sin(TAU*i/segments+0.8));
       add([near[i],near[j],far[j],far[i]],tint(color,shade),"#0a1722",alpha);
     }
-    add(near.slice().reverse(),tint(color,0.72),"#0a1722",alpha);
-    add(far,tint(color,1.12),"#0a1722",alpha);
+    if(caps){
+      add(near.slice().reverse(),tint(color,0.72),"#0a1722",alpha);
+      add(far,tint(color,1.12),"#0a1722",alpha);
+    }
   }
 
-  function cylinderZ(z0,z1,r0,r1,color,segments=24) {
+  function cylinderZ(z0,z1,r0,r1,color,segments=24,cx=-1.25,cy=0) {
     const low=[],high=[];
     for(let i=0;i<segments;i++){
       const a=TAU*i/segments;
-      low.push([r0*Math.cos(a),r0*Math.sin(a),z0]);
-      high.push([r1*Math.cos(a),r1*Math.sin(a),z1]);
+      low.push([cx+r0*Math.cos(a),cy+r0*Math.sin(a),z0]);
+      high.push([cx+r1*Math.cos(a),cy+r1*Math.sin(a),z1]);
     }
     for(let i=0;i<segments;i++){
       const j=(i+1)%segments;
@@ -126,8 +128,7 @@
     const shift=exploded?0.55:0;
     const center=-0.05;
     // Outer rotor yoke and modulator ring.
-    cylinderX(center-0.34+shift,center+0.34+shift,1.02,palette.steelDark,40,state.outerAngle, state.mode==="magnetic"?0.22:0.72);
-    cylinderX(center-0.28+shift,center+0.28+shift,0.91,palette.graphite,40,state.outerAngle,0.94);
+    cylinderX(center-0.34+shift,center+0.34+shift,1.02,palette.steelDark,40,state.outerAngle, state.mode==="magnetic"?0.22:0.72,false);
     // Inner rotor core.
     cylinderX(center-0.47-shift,center+0.47-shift,0.48,palette.blueDark,36,state.innerAngle);
     cylinderX(center-0.52-shift,center+0.52-shift,0.24,palette.steel,28,state.innerAngle);
@@ -171,21 +172,21 @@
     const separation=exploded?0.7:0;
 
     // Foundation and tapered tower.
-    cylinderZ(-3.2,-3.0,0.55,0.55,palette.steelDark,32);
-    cylinderZ(-3.0,-0.12,0.23,0.12,palette.steel,28);
-    cylinderZ(-0.15,0.03,0.2,0.2,palette.steelDark,24);
+    cylinderZ(-3.2,-3.0,0.55,0.55,palette.steelDark,32,-1.25,0);
+    cylinderZ(-3.0,-0.12,0.23,0.12,palette.steel,28,-1.25,0);
+    cylinderZ(-0.15,0.03,0.2,0.2,palette.steelDark,24,-1.25,0);
     // Main nacelle: transparent in X-Ray and magnetic inspection modes.
-    box(-2.25,0,0.28,2.65,0.72,0.68,palette.shell,{
+    box(-1.25,0,0.28,5.9,0.72,0.68,palette.shell,{
       alpha:xray?0.14:magnetic?0.24:0.88,
       stroke:xray?"#8bb7c8":"#182f40"
     });
-    box(-2.35,0,0.64,1.7,0.68,0.06,palette.steelDark,{alpha:xray?0.12:0.68});
+    box(-1.25,0,0.64,5.55,0.68,0.06,palette.steelDark,{alpha:xray?0.12:0.68});
     // Turbine hub and three blades.
     cylinderX(-4.45,-4.08,0.38,palette.steel,28);
     cylinderX(-4.58,-4.43,0.27,palette.steelDark,24);
     for(let i=0;i<3;i++) beamBlade(state.bladeAngle+TAU*i/3,2.15,0.35,0.11,i===1?palette.white:palette.steel);
     // Main shaft and coupling, aligned on drivetrain axis.
-    cylinderX(-4.08,-0.65,palette.copper===null?0.1:0.105,palette.copper,24);
+    cylinderX(-4.08,-0.65,0.105,palette.copper,24);
     cylinderX(-0.75,-0.45,0.19,palette.steel,24);
     cylinderX(-0.6,0.9,0.11,palette.copper,20);
     // Gear body and axial separators.
