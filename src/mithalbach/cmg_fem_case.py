@@ -145,7 +145,7 @@ def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
     lines.extend([
         "Coherence;",
         "shaft() = Closest{0, 0, 0}{ Surface{:}; };",
-        f"inner_back_iron() = Closest{{{(radii[0]+radii[1])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
+        f"inner_back_iron() = Closest {{{(radii[0]+radii[1])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         f"inner_air_gap() = Closest{{{(radii[2]+radii[3])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         f"outer_air_gap() = Closest{{{(radii[4]+radii[5])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
         f"outer_back_iron() = Closest{{{(radii[6]+radii[7])/2:.16g}, 0, 0}}{{ Surface{{:}}; }};",
