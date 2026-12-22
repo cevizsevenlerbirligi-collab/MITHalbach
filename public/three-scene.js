@@ -46,7 +46,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
     designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:1.9/5.18,towerLengthToRotorDiameter:2.9/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05},
-    cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.085,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
+    cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.025,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
     generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -139,7 +139,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     // creating a continuous, inspectable blade-to-hub transition.
     const boot=add(blades,"BladeRootFairing"+(i+1),new THREE.SphereGeometry(1,24,16),m.steel);
     boot.scale.set(.225,.43,.17);
-    boot.position.set(0,.39,0);
+    boot.position.set(0,.39*Math.cos(azimuth),.39*Math.sin(azimuth));
     boot.rotation.x=azimuth;
   }
 
