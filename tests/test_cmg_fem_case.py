@@ -22,13 +22,13 @@ class CmgIndependentFemCaseTests(unittest.TestCase):
         geo = build_cmg_2d_geo(CASE)
         for index in range(4):
             self.assertIn(f'Physical Surface("InnerPM{index:02d}"', geo)
-            self.assertIn(f'Physical Surface("InnerPMSlot{index:02d}"', geo)
         for index in range(10):
             self.assertIn(f'Physical Surface("OuterPM{index:02d}"', geo)
-            self.assertIn(f'Physical Surface("OuterPMSlot{index:02d}"', geo)
         for index in range(7):
             self.assertIn(f'Physical Surface("ModulatorTooth{index:02d}"', geo)
-            self.assertIn(f'Physical Surface("ModulatorSlot{index:02d}"', geo)
+        self.assertIn('Physical Surface("InnerPMSlots", 220)', geo)
+        self.assertIn('Physical Surface("ModulatorSlots", 320)', geo)
+        self.assertIn('Physical Surface("OuterPMSlots", 420)', geo)
         self.assertIn('Physical Curve("OuterBoundary", 9000)', geo)
         self.assertNotIn("Closest", geo)
         self.assertIn("Circle(", geo)
@@ -57,6 +57,12 @@ class CmgIndependentFemCaseTests(unittest.TestCase):
         self.assertIn("InnerPMSlots", global_model)
         self.assertIn("ModulatorSlots", global_model)
         self.assertIn("OuterPMSlots", global_model)
+        self.assertIn("InnerPMSlots = Region[220];", global_model)
+        self.assertIn("ModulatorSlots = Region[320];", global_model)
+        self.assertIn("OuterPMSlots = Region[420];", global_model)
+        self.assertNotIn("Region[{ 220, 221", global_model)
+        self.assertNotIn("Region[{ 320, 321", global_model)
+        self.assertNotIn("Region[{ 420, 421", global_model)
 
     def test_airgap_sample_points_have_exact_physical_radii(self):
         ids, points = build_cmg_2d_sample_points(CASE, samples_per_gap=24)
