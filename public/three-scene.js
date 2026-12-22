@@ -84,6 +84,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const nacelle=makeGroup("Nacelle");
   const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,1.9,1.9),m.shell); body.position.set(-.8,0,.05);
   const roof=add(nacelle,"NacelleTop",new THREE.BoxGeometry(6.6,1.86,.08),m.dark); roof.position.set(-.8,0,1.02);
+  const nacelleOutline=new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(6.8,1.9,1.9)),
+    new THREE.LineBasicMaterial({color:0x6e9bb1,transparent:true,opacity:.78})
+  );
+  nacelleOutline.name="NacelleEnvelopeOutline";nacelleOutline.position.copy(body.position);nacelle.add(nacelleOutline);
 
   const turbine=makeGroup("TurbineRotor");
   const hub=add(turbine,"HAWTHub",new THREE.SphereGeometry(.34,28,20),m.steel); hub.position.set(-4.12,0,.05);
@@ -193,6 +198,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     renderer.setSize(r.width,r.height,false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix(); invalidate();
   }
   function applyMode(){
+    nacelleOutline.visible=mode!=="magnetic";
     root.traverse(o=>{
       if(!o.isMesh||!o.material)return;
       const material=o.material;
