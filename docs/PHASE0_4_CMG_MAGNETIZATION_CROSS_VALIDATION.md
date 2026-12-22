@@ -1,6 +1,6 @@
 # Phase 0.4 — CMG magnetization reconstruction and independent model cross-validation
 
-**Status: IN PROGRESS**  
+**Status: PARTIALLY VERIFIED**  
 **Research branch:** `research/cmg-source-reconciliation-20261222`  
 **Scope:** read-only with respect to `main`, production deployment, and divergent model integration.
 
@@ -246,6 +246,26 @@ All paired PCG solves converged. Reported relative residuals range from approxim
 
 The artifact is reproducible from `scripts/run_cmg_magnetization_cross_validation.py` and archived under workflow run #50. The next extension adds an order-192 field solve to test whether the field discrepancy continues to fall at high spectral order.
 
+### 8.2 High-order field comparison (CI run #53)
+
+- Workflow run: `51132899633`
+- Tested code commit: `43031b12e546526ddaf89b4f018f11eb6f60d597`
+- Unit tests: **617 passed, 2 skipped** in 62.645 s.
+- Dashboard JavaScript syntax check: passed.
+- Factorial/high-order cross-validation script: passed.
+- Uploaded artifact ID: `17579621091`; SHA-256 digest: `525d1e16ce26fe7e4672c6875c58b1cad352b866a215fdeb03e494c08c3b1e97`.
+
+At (N_r=240), (N_\theta=512), and maximum harmonic order 192, the field differences fall further:
+
+| Scenario | Inner gap |B| RMS relative error | Outer gap |B| RMS relative error | Inner gap Btheta | Outer gap Btheta |
+|---|---:|---:|---:|---:|---:|
+| Piecewise global-fixed | 0.658% | 1.943% | 1.427% | 3.526% |
+| Local-radial | 0.835% | 1.862% | 1.545% | 3.551% |
+
+Both sector-source and Fourier-source PCG solves converged, with relative residuals from approximately (9.62\times10^{-8}\) to (9.98\times10^{-8}\). The magnetization-vector RMS truncation error remains about 6.71% (global-fixed) and 6.75% (local-radial) at order 192. The smaller field discrepancy is consistent with spatial smoothing by the elliptic field operator; it does not make the magnetization vectors themselves equivalent at this finite order.
+
+A separate CI run #52 (commit `b529f0fac824670ca89962ade6fb4cc1f9b4962c`) failed one unrelated HTTP integration test, `test_inverse_design_http_route_returns_bounded_simulation_result`, because its local server request timed out after 3 seconds. The FEM benchmark gate passed in that run. The same 617-test suite passed in run #53. The failure is retained as a transient integration-test failure, not hidden or reclassified as a CMG test failure.
+
 ## 9. Discrepancies and unresolved questions
 
 1. **Source pattern:** the 2024 Table 3 does not identify the exact PM pattern. The global-fixed and local-radial scenarios must remain separate until the source case is confirmed. — UNRESOLVED.
@@ -270,16 +290,20 @@ The artifact is reproducible from `scripts/run_cmg_magnetization_cross_validatio
 
 No conclusion in this phase is EXPERIMENTALLY-VALIDATED. The dense-quadrature check independently verifies the Fourier coefficient formulas, but the two field runs still share one PDE solver.
 
-## 11. Next research task
+## 11. Next research task — independent 2D FEM
 
-After the CI artifact is reviewed, the next independent check should be an external field solution for the *same explicitly declared magnetization pattern*:
+GetDP's official magnetostatics library and Tutorial 3 provide a 2D planar vector-potential formulation with (A=(0,0,A_z(x,y))), a nodal perpendicular-edge function space, linear permeability, remanence source terms and Dirichlet boundary conditions. The existing FEM workflow already installs Gmsh and GetDP in CI. An independent 2D FEM benchmark is therefore technically feasible; it is not blocked by unavailable software.
 
-- Prefer a reproducible 2D FEM benchmark with matching sector geometry, (\mu_r), (B_{rem}), phase, air boundary, and air-gap sample locations.
-- Compare the polar solver against FEM for both the global-fixed and local-radial scenarios separately.
-- Only after independent field agreement should the project use the field solution for Maxwell-stress torque/force and CMG phase/torque-position studies.
-- Obtain primary-source clarification or reconstruct the 2024 case's magnetization from its complete figures/formulations before calling either scenario a paper reproduction.
+The next controlled task is to implement a 2D Gmsh/GetDP CMG cross-section for the exact same two declared magnetization scenarios:
 
-The source-pattern ambiguity does not block the independent solver benchmark: both clearly labelled scenarios can be cross-checked without claiming either is the 2024 paper's exact configuration.
+- Use the 2024 radii, pole counts, PM widths, tooth count, linear permeabilities and remanence; keep the active axial length out of this 2D magnetostatic comparison.
+- Use a conformal triangular mesh and physical surface groups for every PM, tooth, back-iron and air region.
+- Use GetDP's independent 2D (A_z) FEM formulation. Encode the PM remanence as the equivalent coercive source field (\mathbf H_c=-\mathbf B_{rem}/(\mu_0\mu_r)), with a distinct vector for each global-fixed PM and a spatially radial vector field for the local-radial scenario.
+- Match the polar solver's outer Dirichlet boundary radius and material assumptions.
+- Sample (B_x,B_y) at identical physical coordinates in both air gaps; convert to (B_r,B_\theta) for component-wise comparison.
+- Run at least three mesh levels and a separate outer-boundary sensitivity study. Keep solver residual, mesh convergence, source representation error and cross-solver disagreement as separate metrics.
+
+Only after independent field agreement should the project proceed to Maxwell-stress torque/force and CMG phase/torque-position studies. The exact 2024 case magnetization and absolute phase remain unresolved; both explicit scenarios can be FEM-validated without claiming either is the source's exact configuration.
 
 ## References
 
