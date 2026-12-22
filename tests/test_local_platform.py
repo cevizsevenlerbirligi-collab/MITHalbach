@@ -358,8 +358,8 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         self.assertAlmostEqual(first["time_s"], 0.0)
         self.assertAlmostEqual(last["time_s"], 2.0)
         self.assertAlmostEqual(
-            last["rotor_speeds_rad_s"]["outer"]
-            / last["rotor_speeds_rad_s"]["inner"],
+            last["rotor_speeds_rad_s"]["inner"]
+            / last["rotor_speeds_rad_s"]["outer"],
             -2.5,
         )
         self.assertLess(
