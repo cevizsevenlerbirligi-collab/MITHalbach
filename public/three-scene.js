@@ -57,7 +57,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     gold:material(0xe0b76d,.68,.25), graphite:material(0x172b3b,.65,.36),
     blade:material(0xd5e3eb,.48,.3), green:material(0x65c7a2,.45,.32)
   };
-  function makeGroup(name,source=provenance.illustrative){
+  function makeGroup(name,source=provenance.representative){
     const g=new THREE.Group(); g.name=name; g.userData.provenance=source; groups[name]=g; root.add(g); return g;
   }
   function add(parent,name,geometry,mat,source="ILLUSTRATIVE_GEOMETRY"){
