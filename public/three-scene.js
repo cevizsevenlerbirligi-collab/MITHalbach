@@ -49,7 +49,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     const g=new THREE.Group(); g.name=name; g.userData.provenance=source; groups[name]=g; root.add(g); return g;
   }
   function add(parent,name,geometry,mat,source="ILLUSTRATIVE_GEOMETRY"){
-    const o=new THREE.Mesh(geometry,mat); o.name=name; o.castShadow=true; o.receiveShadow=true; o.userData.provenance=source; parent.add(o); return o;
+    const o=new THREE.Mesh(geometry,mat.clone()); o.name=name; o.castShadow=true; o.receiveShadow=true; o.userData.provenance=source; parent.add(o); return o;
   }
   function cylX(parent,name,x,len,r,mat,seg=32){
     const g=new THREE.CylinderGeometry(r,r,len,seg); g.rotateZ(Math.PI/2);
@@ -86,6 +86,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   cylX(shaft,"MainDriveShaft",-2.05,4.05,.105,m.shaft,24);
   cylX(shaft,"GearInputCoupling",-.16,.48,.19,m.steel,24);
   cylX(shaft,"GearOutputCoupling",.58,.8,.12,m.shaft,20);
+  cylX(shaft,"GeneratorInputShaft",1.12,.52,.10,m.shaft,20);
 
   // CMG topology counts are source-backed; solid dimensions and axial length are not.
   const inner=makeGroup("CMGInnerRotor",provenance.sourceTopology+"; dimensions illustrative");
@@ -150,12 +151,23 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   function applyMode(){
     root.traverse(o=>{
       if(!o.isMesh||!o.material)return;
-      const mat=o.material;
-      mat.clippingPlanes=mode==="xray"&&o!==ground?[sectionPlane]:[];
-      mat.clipShadows=mode==="xray";
-      mat.transparent=mode==="xray";
-      mat.opacity=mode==="xray"?((o===body||o===roof)?0.18:0.48):1;
-      mat.depthWrite=mode!=="xray"; mat.needsUpdate=true;
+      const material=o.material;
+      const parentName=o.parent?.name||"";
+      const cmgPart=["CMGInnerRotor","CMGOuterRotor","CMGModulator"].includes(parentName);
+      material.clippingPlanes=mode==="xray"&&o!==ground?[sectionPlane]:[];
+      material.clipShadows=mode==="xray";
+      if(mode==="xray"){
+        material.transparent=true;
+        material.opacity=(o===body||o===roof)?0.18:0.48;
+        material.depthWrite=false;
+      }else if(mode==="magnetic"){
+        material.transparent=!cmgPart;
+        material.opacity=cmgPart?1:0.13;
+        material.depthWrite=cmgPart;
+      }else{
+        material.transparent=false;material.opacity=1;material.depthWrite=true;
+      }
+      material.needsUpdate=true;
     });
   }
   function setMode(next){
