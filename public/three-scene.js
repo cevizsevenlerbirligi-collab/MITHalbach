@@ -160,7 +160,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
         material.opacity=cmgPart?1:0.13;
         material.depthWrite=cmgPart;
       }else{
-        const shell=o===body||o===roof;\n        material.transparent=shell;material.opacity=shell?0.24:1;material.depthWrite=!shell;
+        const shell=o===body||o===roof;
+        material.transparent=shell;material.opacity=shell?0.24:1;material.depthWrite=!shell;
       }
       material.needsUpdate=true;
     });
