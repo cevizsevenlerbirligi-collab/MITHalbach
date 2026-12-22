@@ -340,6 +340,49 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         req = Request(self.base + path, data=data, headers=headers, method=method)
         return urlopen(req, timeout=3)
 
+    def test_cmg_operating_state_endpoint_returns_ideal_kinematic_trajectory(self):
+        project_root = Path(__file__).resolve().parents[1]
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            response = self.request(
+                "/api/v1/cmg/operating-state?duration_s=2"
+                "&inner_rotor_speed_rad_s=10.471975511965978"
+                "&modulator_speed_rad_s=0"
+            )
+        payload = json.loads(response.read())
+        self.assertEqual(payload["sample_count"], 101)
+        self.assertEqual(
+            payload["evidence_status"],
+            "IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC",
+        )
+        first, last = payload["samples"][0], payload["samples"][-1]
+        self.assertAlmostEqual(first["time_s"], 0.0)
+        self.assertAlmostEqual(last["time_s"], 2.0)
+        self.assertAlmostEqual(
+            last["rotor_speeds_rad_s"]["outer"]
+            / last["rotor_speeds_rad_s"]["inner"],
+            -2.5,
+        )
+        self.assertLess(
+            max(abs(item["kinematic_phase_residual_rad"]) for item in payload["samples"]),
+            1e-12,
+        )
+        self.assertEqual(len(payload["trajectory_sha256"]), 64)
+
+    def test_cmg_operating_state_endpoint_rejects_missing_duplicate_and_unbounded_duration(self):
+        invalid_paths = (
+            "/api/v1/cmg/operating-state",
+            "/api/v1/cmg/operating-state?duration_s=2&inner_rotor_speed_rad_s=1",
+            "/api/v1/cmg/operating-state?duration_s=61&inner_rotor_speed_rad_s=1&modulator_speed_rad_s=0",
+            "/api/v1/cmg/operating-state?duration_s=2&duration_s=3&inner_rotor_speed_rad_s=1&modulator_speed_rad_s=0",
+        )
+        project_root = Path(__file__).resolve().parents[1]
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            for path in invalid_paths:
+                with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                    self.request(path)
+                self.assertEqual(caught.exception.code, 400)
+                caught.exception.close()
+
     def test_cmg_assembly_endpoint_returns_provenance_tagged_derived_geometry(self):
         project_root = Path(__file__).resolve().parents[1]
         with patch("mithalbach.local_platform.ROOT", project_root):
