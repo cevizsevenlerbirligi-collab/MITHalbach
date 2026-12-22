@@ -107,11 +107,18 @@ def _local_component_segment_coefficients(segment, harmonic_order):
     n = harmonic_order
     magnitude = segment.magnetization_magnitude_Am
     angle = segment.orientation_angle_rad
-    integral_cos = (sin(n * end) - sin(n * start)) / n
-    integral_sin = (cos(n * start) - cos(n * end)) / n
     radial = magnitude * cos(angle)
     tangential = magnitude * sin(angle)
     scale = 1.0 / pi
+    if n == 0:
+        return {
+            "a_n_Am": scale * radial * (end - start),
+            "b_n_Am": 0.0,
+            "d_n_Am": scale * tangential * (end - start),
+            "e_n_Am": 0.0,
+        }
+    integral_cos = (sin(n * end) - sin(n * start)) / n
+    integral_sin = (cos(n * start) - cos(n * end)) / n
     return {
         "a_n_Am": scale * radial * integral_cos,
         "b_n_Am": scale * radial * integral_sin,
@@ -245,8 +252,8 @@ def compute_magnetization_fourier_coefficients(
     orders = list(harmonic_orders)
     if not orders:
         raise ValueError("harmonic_orders must not be empty")
-    if any(isinstance(n, bool) or not isinstance(n, int) or n <= 0 for n in orders):
-        raise ValueError("harmonic orders must be positive integers")
+    if any(isinstance(n, bool) or not isinstance(n, int) or n < 0 for n in orders):
+        raise ValueError("harmonic orders must be non-negative integers (include 0 for DC)")
     if len(set(orders)) != len(orders):
         raise ValueError("harmonic orders must be unique")
 
@@ -268,3 +275,37 @@ def compute_magnetization_fourier_coefficients(
         "units": "A/m",
         "segment_count": len(segments),
     }
+
+
+
+def evaluate_magnetization_fourier(coefficients, theta_rad):
+    """Evaluate truncated Fourier series for local polar M_r and M_theta.
+
+    Coefficients follow f(theta)=a0/2 + sum_{n>=1}(a_n cos(n theta)+b_n sin(n theta)).
+    Returns arrays in A/m. This reconstructs the magnetization representation,
+    not the magnetic field.
+    """
+    import numpy as np
+
+    if not isinstance(coefficients, dict) or "harmonic_coefficients" not in coefficients:
+        raise ValueError("coefficients must be a Fourier result dictionary")
+    theta = np.asarray(theta_rad, dtype=float)
+    if not np.all(np.isfinite(theta)):
+        raise ValueError("theta_rad must contain finite values")
+    harmonics = coefficients["harmonic_coefficients"]
+    if not harmonics:
+        raise ValueError("harmonic coefficients must not be empty")
+    mr = np.zeros_like(theta, dtype=float)
+    mt = np.zeros_like(theta, dtype=float)
+    if 0 in harmonics:
+        mr += 0.5 * float(harmonics[0]["a_n_Am"])
+        mt += 0.5 * float(harmonics[0]["d_n_Am"])
+    for order, values in harmonics.items():
+        if order == 0:
+            continue
+        n = int(order)
+        mr += float(values["a_n_Am"]) * np.cos(n * theta)
+        mr += float(values["b_n_Am"]) * np.sin(n * theta)
+        mt += float(values["d_n_Am"]) * np.cos(n * theta)
+        mt += float(values["e_n_Am"]) * np.sin(n * theta)
+    return mr, mt
