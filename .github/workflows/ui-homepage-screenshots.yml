@@ -68,6 +68,7 @@ jobs:
               await button.click();
               if (await button.getAttribute("aria-pressed") !== "true") throw new Error("Mode did not activate: " + mode);
             }
+            await page.locator('[data-scene-mode="assembly"]').click();
             await page.locator("#scene-play").click();
             await page.locator("#scene-speed").selectOption("2");
             await page.screenshot({ path: "artifacts/ui-homepage/after-desktop.png" });
