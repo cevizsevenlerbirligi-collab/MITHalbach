@@ -98,13 +98,13 @@ def compare_sector_and_fourier_magnetization(
     solve_fields: bool = True,
     relative_tolerance: float = 1e-8,
 ) -> dict:
-    """Compare the same piecewise-global-vector PM distribution two ways.
+    """Compare one declared sector PM distribution in sector and Fourier form.
 
-    The sector representation is the exact input distribution for this
-    benchmark scenario. Fourier coefficients are integrated analytically over
-    those same sector intervals, then reconstructed at the same polar cell
-    centres. The same mu_r map, grid, outer boundary and PCG solver are used
-    for both field calculations.
+    The selected scenario may use fixed global Cartesian vectors or constant
+    local-polar remanence components. Fourier coefficients are integrated
+    analytically over the same sector intervals and reconstructed at the same
+    polar cell centres. The same mu_r map, grid, outer boundary and PCG solver
+    are used for both field calculations.
     """
     from .gear_benchmarks import build_javanmardi_2024_sectors
 
@@ -174,7 +174,7 @@ def compare_sector_and_fourier_magnetization(
             "global_x": "0 rad",
             "global_y": "+pi/2 rad, counterclockwise",
             "polar_angle": "theta measured from +x toward +y",
-            "magnetization_angle": "global Cartesian vector angle",
+            "magnetization_angle": "global Cartesian vector angle for global-fixed mode; local radial offset for local-polar mode",
             "remanence_to_equivalent_M": "M = B_rem / mu_0; Fourier units A/m",
             "polar_components": "M_r=M_x*cos(theta)+M_y*sin(theta); M_theta=-M_x*sin(theta)+M_y*cos(theta)",
         },
