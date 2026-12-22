@@ -65,5 +65,40 @@ class PublicWebAssetTests(unittest.TestCase):
         self.assertIn("No demonstration values are preloaded", (ROOT / "public" / "index.html").read_text(encoding="utf-8"))
 
 
+    def test_wind_energy_homepage_exposes_complete_system_and_local_scene_assets(self):
+        page = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+        parser = PublicPageParser()
+        parser.feed(page)
+
+        duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+        self.assertEqual(duplicates, [])
+        self.assertTrue(set(parser.fragment_links).issubset(parser.ids))
+        self.assertIn("wind-assembly", parser.ids)
+        self.assertIn("wind-scene", parser.ids)
+        self.assertIn("research-workspace", parser.ids)
+        self.assertIn('src="/wind-scene.js"', page)
+        for mode in ("assembly", "xray", "magnetic", "exploded"):
+            self.assertIn(f'data-scene-mode="{mode}"', page)
+        for system_part in (
+            "HAWT rotor", "Mechanical drive", "Magnetic gear", "Generator",
+            "Power electronics", "MPPT",
+        ):
+            self.assertIn(system_part, page)
+        for asset in parser.local_assets:
+            self.assertTrue((ROOT / "public" / asset.lstrip("/")).is_file(), asset)
+
+    def test_wind_scene_is_local_interactive_and_reduced_motion_aware(self):
+        scene = (ROOT / "public" / "wind-scene.js").read_text(encoding="utf-8")
+        for mode in ("assembly", "xray", "magnetic", "exploded"):
+            self.assertIn(f'"{mode}"', scene)
+        for interaction in (
+            "pointerdown", "pointermove", "wheel", "requestAnimationFrame",
+            "prefers-reduced-motion", "scene-speed",
+        ):
+            self.assertIn(interaction, scene)
+        self.assertIn("MPPT controller cabinet", scene)
+        self.assertNotIn("https://", scene)
+
+
 if __name__ == "__main__":
     unittest.main()
