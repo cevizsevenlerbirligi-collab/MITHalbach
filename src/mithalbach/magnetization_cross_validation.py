@@ -39,7 +39,7 @@ def _wrap_segments(sector: dict, magnitude_am: float) -> list[MagnetizationSegme
     return [MagnetizationSegment(start, end, alpha, magnitude_am, sid)]
 
 
-def _segments_for_ring(sectors: list[dict], prefix: str) -> list[MagnetizationSegment]:
+def _segments_for_ring(sectors: list[dict], prefix: str) -> tuple[list[MagnetizationSegment], str]:
     selected = [
         sector for sector in sectors
         if str(sector["sector_id"]).startswith(prefix)
@@ -47,12 +47,23 @@ def _segments_for_ring(sectors: list[dict], prefix: str) -> list[MagnetizationSe
     ]
     if not selected:
         raise ValueError(f"no permanent-magnet sectors found for {prefix}")
+    frames = {sector.get("magnetization_frame", "global_cartesian_fixed") for sector in selected}
+    if len(frames) != 1:
+        raise ValueError(f"inconsistent magnetization frames for {prefix}")
+    frame = next(iter(frames))
+    fourier_frame = (
+        "global_vector_fixed" if frame == "global_cartesian_fixed"
+        else "local_components_constant" if frame == "local_polar_components_constant"
+        else None
+    )
+    if fourier_frame is None:
+        raise ValueError(f"unsupported magnetization frame: {frame}")
     segments = []
     for sector in selected:
         segments.extend(
             _wrap_segments(sector, float(sector["remanence_t"]) / MU0)
         )
-    return segments
+    return segments, fourier_frame
 
 
 def _error_metrics(reference: np.ndarray, candidate: np.ndarray) -> dict:
@@ -83,6 +94,7 @@ def compare_sector_and_fourier_magnetization(
     radial_cells: int = 100,
     angular_cells: int = 512,
     maximum_harmonic_order: int = 64,
+    magnetization_pattern: str = "piecewise_global_vector",
     solve_fields: bool = True,
     relative_tolerance: float = 1e-8,
 ) -> dict:
@@ -105,6 +117,7 @@ def compare_sector_and_fourier_magnetization(
         inner_rotor_angle_rad=0.0,
         outer_rotor_angle_rad=0.0,
         modulator_phase_rad=0.0,
+        magnetization_pattern=magnetization_pattern,
     )
     material = build_polar_material_map(
         outer_radius_m, radial_cells, angular_cells, sectors
@@ -123,10 +136,10 @@ def compare_sector_and_fourier_magnetization(
             if str(sector["sector_id"]).startswith(prefix)
             and float(sector["remanence_t"]) > 0.0
         ]
-        segments = _segments_for_ring(sectors, prefix)
+        segments, fourier_frame = _segments_for_ring(sectors, prefix)
         coefficients = compute_magnetization_fourier_coefficients(
             segments, list(range(maximum_harmonic_order + 1)),
-            frame="global_vector_fixed",
+            frame=fourier_frame,
         )
         reconstructed_mr, reconstructed_mt = evaluate_magnetization_fourier(
             coefficients, theta
@@ -206,9 +219,10 @@ def compare_sector_and_fourier_magnetization(
         return bx, by
 
     fields = {}
+    geometry = benchmark["geometry_m"]
     for label, rlo, rhi in (
-        ("inner_airgap", 0.029, 0.030),
-        ("outer_airgap", 0.035, 0.036),
+        ("inner_airgap", float(geometry["inner_pm_outer_radius"]), float(geometry["inner_airgap_outer_radius"])),
+        ("outer_airgap", float(geometry["modulator_outer_radius"]), float(geometry["outer_airgap_outer_radius"])),
     ):
         mask = (radii >= rlo) & (radii < rhi)
         if not np.any(mask):
