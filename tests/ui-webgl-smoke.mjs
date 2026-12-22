@@ -6,6 +6,10 @@ const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  page.on("pageerror",e=>errors.push(e.message));
+ page.on("response",r=>{
+  const path=new URL(r.url()).pathname;
+  if(r.status()>=400&&!["/api/health","/favicon.ico"].includes(path))errors.push(r.status()+" "+path);
+ });
  await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
  const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
