@@ -115,7 +115,7 @@ M_r(	heta)=(-1)^j M,qquad M_	heta(	heta)=0.
 
 The global vector direction follows the local radial basis as (	heta) varies. This is the mathematical interpretation of a radial magnetization pattern.
 
-The distinction is not cosmetic. At a PM arc edge, the global-fixed vector's projection into the local polar basis has a tangential component; the local-radial pattern has none. The PM half-span is (36^circ) for inner PMs and (14.4^circ) for outer PMs. The maximum directional difference from the centre-radial vector is therefore 36° and 14.4°, respectively, at the arc edges. These angles are **ANALYTICALLY-DERIVED** from the Table 3 width ratios and pole counts.
+The distinction is not cosmetic. At a PM arc edge, the global-fixed vector's projection into the local polar basis has a tangential component; the local-radial pattern has none. The PM half-span is (36^circ) for inner PMs and (14.4^circ) for outer PMs. The maximum directional difference from the centre-radial vector is therefore 36° and 14.4°, respectively, at the arc edges. These angles are **ANALYTICALLY-DERIVED** from the Table 3 width ratios and pole counts. The angularly weighted RMS vector difference between these two unit-magnitude distributions over a PM arc is M*sqrt(2*(1-sin(h)/h)), where h is the PM half-span: 35.92% of M for inner PMs and 14.49% for outer PMs. These are **ANALYTICALLY-DERIVED** geometry-only discrepancies, not field or torque errors.
 
 ## 5. Governing equations and units
 
