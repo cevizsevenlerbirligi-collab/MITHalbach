@@ -251,9 +251,9 @@ The artifact is reproducible from `scripts/run_cmg_magnetization_cross_validatio
 1. **Source pattern:** the 2024 Table 3 does not identify the exact PM pattern. The global-fixed and local-radial scenarios must remain separate until the source case is confirmed. — UNRESOLVED.
 2. **Absolute phase:** the 2024 parameter table does not completely establish the absolute PM/tooth angular origin. — UNRESOLVED.
 3. **Global-fixed versus local-polar:** these are analytically different magnetization distributions, not two numerical methods for one distribution. — ANALYTICALLY-DERIVED.
-4. **Fourier truncation:** finite-order Fourier series smooths the discontinuous PM/gap boundaries and can introduce Gibbs oscillations. Its quantitative impact is reported in the CI artifact. — NUMERICALLY-VERIFIED when artifact is available.
-5. **Field solver independence:** both representations use the same polar PCG solver. No independent analytical SVM or FEM field solver is included in this comparison. — SOURCE-CONFIRMED / NOT CLAIMED.
-6. **3D and experiment:** this phase is 2D magnetostatic. It does not validate axial end effects, dynamic eddy currents, nonlinear saturation, physical tolerances, or an experimental machine. — NOT VALIDATED.
+4. **Fourier truncation:** finite-order Fourier series smooths the discontinuous PM/gap boundaries and can introduce Gibbs oscillations. Its quantitative impact is reported in the CI artifact. — NUMERICALLY-VERIFIED.
+5. **Field solver independence:** both representations use the same polar PCG solver. No independent analytical SVM or FEM field solver is included in this comparison. — UNRESOLVED.
+6. **3D and experiment:** this phase is 2D magnetostatic. It does not validate axial end effects, dynamic eddy currents, nonlinear saturation, physical tolerances, or an experimental machine. — UNRESOLVED.
 
 ## 10. Evidence classification
 
