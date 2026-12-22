@@ -47,7 +47,7 @@ def _annulus(lines: list[str], tag: int, r_inner: float, r_outer: float) -> int:
         f"Disk({inner}) = {{0, 0, 0, {r_inner:.16g}, {r_inner:.16g}}};",
         f"annulus_{tag}[] = BooleanDifference{{ Surface{{{outer}}}; Delete; }}{{ Surface{{{inner}}}; Delete; }};",
     ])
-    return tag + 2
+    return tag + 10
 
 
 def build_cmg_2d_geo(benchmark: dict, *, outer_radius_m: float = 0.1,
