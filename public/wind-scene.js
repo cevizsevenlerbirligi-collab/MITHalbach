@@ -13,7 +13,7 @@
   const TAU = Math.PI * 2;
   const state = {
     mode: "assembly",
-    yaw: 0.95,
+    yaw: 0.65,
     pitch: 0.20,
     zoom: 1,
     panX: 0,
@@ -177,10 +177,10 @@
     cylinderZ(-0.15,0.03,0.2,0.2,palette.steelDark,24,-1.25,0);
     // Main nacelle: transparent in X-Ray and magnetic inspection modes.
     box(-1.25,0,0.28,5.9,0.72,0.68,palette.shell,{
-      alpha:xray?0.14:magnetic?0.24:0.88,
+      alpha:xray?0.10:magnetic?0.16:0.32,
       stroke:xray?"#8bb7c8":"#182f40"
     });
-    box(-1.25,0,0.64,5.55,0.68,0.06,palette.steelDark,{alpha:xray?0.12:0.68});
+    box(-1.25,0,0.64,5.55,0.68,0.06,palette.steelDark,{alpha:xray?0.08:0.24});
     // Turbine hub and three blades.
     cylinderX(-4.45,-4.08,0.38,palette.steel,28);
     cylinderX(-4.58,-4.43,0.27,palette.steelDark,24);
@@ -398,7 +398,7 @@
   if(speed)speed.addEventListener("change",()=>{state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1));});
   const reset=document.getElementById("scene-reset");
   if(reset)reset.addEventListener("click",()=>{
-    state.yaw=0.95;state.pitch=0.20;state.zoom=1;state.panX=0;state.panY=0;
+    state.yaw=0.65;state.pitch=0.20;state.zoom=1;state.panX=0;state.panY=0;
     invalidate();
   });
 
