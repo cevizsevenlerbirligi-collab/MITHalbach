@@ -15,6 +15,8 @@ try{
  const nav=await page.locator('.primary-nav a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
  assert.equal(nav.length,6);assert.ok(nav.every(item=>item.target),"all primary navigation links must resolve");
  assert.equal(await page.locator("#field-component option").count(),4);
+ assert.equal(await page.locator("#halbach-angle-diagram").count(),1);
+ assert.equal(await page.locator("#halbach-angle-diagram").evaluate(c=>c.width>0&&c.height>0),true);
  assert.equal(await page.locator("#probe-x").count(),1);assert.equal(await page.locator("#probe-y").count(),1);
  assert.equal(await page.locator("#research-workspace").count(),1);
  await page.locator("#add-magnet").click();assert.equal(await page.locator(".magnet-card").count(),3);
