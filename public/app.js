@@ -349,6 +349,45 @@ function renderAngleInputs(count, angleValues = existingHalbachAngles()) {
     label.append(title, input);
     container.append(label);
   }
+  drawHalbachDiagram();
+}
+
+function drawHalbachDiagram() {
+  const canvas = $("#halbach-angle-diagram");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const angles = existingHalbachAngles();
+  const count = angles.length;
+  const phase = radians(Number($("#halbach-form [name='rotor-phase']").value) || 0);
+  const cx = canvas.width / 2, cy = canvas.height / 2, radius = 88;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = "rgba(105, 151, 175, .45)";
+  context.lineWidth = 1.5;
+  context.beginPath(); context.arc(cx, cy, radius, 0, Math.PI * 2); context.stroke();
+  context.beginPath(); context.arc(cx, cy, 5, 0, Math.PI * 2); context.fillStyle = "#53d4e4"; context.fill();
+  for (let index = 0; index < count; index += 1) {
+    const azimuth = 2 * Math.PI * index / count + phase;
+    const x = cx + radius * Math.cos(azimuth), y = cy + radius * Math.sin(azimuth);
+    const direction = azimuth + radians(angles[index] ?? 0);
+    context.save(); context.translate(x, y); context.rotate(azimuth);
+    context.fillStyle = "#263f55"; context.strokeStyle = "#73a9bb"; context.lineWidth = 2;
+    context.fillRect(-13, -8, 26, 16); context.strokeRect(-13, -8, 26, 16);
+    context.restore();
+    const length = 31, x2 = x + length * Math.cos(direction), y2 = y + length * Math.sin(direction);
+    context.strokeStyle = "#62d9e6"; context.fillStyle = "#62d9e6"; context.lineWidth = 3;
+    context.beginPath(); context.moveTo(x, y); context.lineTo(x2, y2); context.stroke();
+    const head = 8, side = 0.48;
+    context.beginPath();
+    context.moveTo(x2, y2);
+    context.lineTo(x2 - head * Math.cos(direction - side), y2 - head * Math.sin(direction - side));
+    context.lineTo(x2 - head * Math.cos(direction + side), y2 - head * Math.sin(direction + side));
+    context.closePath(); context.fill();
+    context.fillStyle = "#b9cbd7"; context.font = "12px Segoe UI, sans-serif";
+    context.textAlign = "center"; context.fillText(`M${String(index + 1).padStart(2, "0")}`, x + 22 * Math.cos(azimuth), y + 22 * Math.sin(azimuth) + 4);
+  }
+  context.fillStyle = "#7894a8"; context.font = "11px Segoe UI, sans-serif";
+  context.textAlign = "left"; context.fillText("Radial placement · local magnetization angles", 16, canvas.height - 18);
 }
 
 function readHalbachRequest() {
@@ -530,6 +569,8 @@ $("#field-form").addEventListener("submit", async (event) => {
 $("#ring-count").addEventListener("change", (event) => {
   renderAngleInputs(Number(event.target.value));
 });
+$("#angle-list").addEventListener("input", drawHalbachDiagram);
+$("#halbach-form [name='rotor-phase']").addEventListener("input", drawHalbachDiagram);
 
 $("#halbach-form").addEventListener("submit", async (event) => {
   event.preventDefault();
