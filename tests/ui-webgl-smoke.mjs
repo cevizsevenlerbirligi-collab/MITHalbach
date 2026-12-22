@@ -18,6 +18,18 @@ try{
  assert.equal(dims.nacelle.xMin,-4.2);assert.equal(dims.nacelle.xMax,2.6);
  assert.ok(dims.generator.axialMax<dims.nacelle.xMax,"generator must fit inside nacelle axial envelope");
  assert.ok(dims.generator.outerRadius<dims.nacelle.height/2,"generator must fit inside nacelle vertical envelope");
+ const actualBounds=await page.evaluate(()=>{
+  const api=window.__MITHALBACH_SCENE__;
+  return {nacelle:api.getBounds("NacelleEnvelope"),cmgInner:api.getBounds("CMGInnerRotor"),cmgOuter:api.getBounds("CMGOuterRotor"),modulator:api.getBounds("CMGModulator"),generator:api.getBounds("Generator")};
+ });
+ const envelope=actualBounds.nacelle;
+ for(const name of ["cmgInner","cmgOuter","modulator","generator"]){
+  const b=actualBounds[name];assert.ok(b, name+" bounds must exist");
+  for(let axis=0;axis<3;axis++){
+   assert.ok(b.min[axis]>=envelope.min[axis]-1e-6,name+" minimum must remain inside nacelle on axis "+axis);
+   assert.ok(b.max[axis]<=envelope.max[axis]+1e-6,name+" maximum must remain inside nacelle on axis "+axis);
+  }
+ }
  assert.equal(dims.mainShaft.axis,"X");assert.equal(dims.mainShaft.centerZ,0.05);
  assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.cmg.modulatorSegments,7);
 
