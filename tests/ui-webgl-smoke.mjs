@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { mkdir } from "node:fs/promises";
+const browser=await chromium.launch({headless:true,args:["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
+const errors=[];
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ page.on("pageerror",e=>errors.push(e.message));
+ page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+ await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
+ await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
+ const capability=await page.evaluate(()=>({webgl2:window.__MITHALBACH_SCENE__.renderer.capabilities.isWebGL2,visible:!document.querySelector("#wind-scene-webgl").hidden,fallbackHidden:document.querySelector("#wind-scene").hidden}));
+ assert.equal(capability.webgl2,true);assert.equal(capability.visible,true);assert.equal(capability.fallbackHidden,true);
+ for(const mode of ["assembly","xray","magnetic","exploded"]){
+  await page.locator('[data-scene-mode="'+mode+'"]').click();await page.waitForTimeout(120);
+  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.mode),mode);
+  assert.equal(await page.locator('[data-scene-mode="'+mode+'"]').getAttribute("aria-pressed"),"true");
+ }
+ await page.locator('[data-scene-mode="assembly"]').click();
+ const before=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.toArray());
+ const bounds=await page.locator("#wind-scene-webgl").boundingBox();assert.ok(bounds&&bounds.width>300&&bounds.height>250);
+ await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);await page.mouse.down();
+ await page.mouse.move(bounds.x+bounds.width*.64,bounds.y+bounds.height*.6,{steps:5});await page.mouse.up();await page.mouse.wheel(0,-150);
+ const after=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.toArray());assert.notDeepEqual(after,before);
+ await mkdir("artifacts/screenshots",{recursive:true});
+ for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
+  await page.setViewportSize(size);await page.waitForTimeout(250);
+  await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png"});
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
+ }
+ assert.deepEqual(errors,[]);
+ console.log(JSON.stringify({status:"PASS",capability,modes:["assembly","xray","magnetic","exploded"],camera:"orbit+zoom",screenshots:["1440x900","1280x800","1024x768"]}));
+}finally{await browser.close();}
