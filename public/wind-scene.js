@@ -29,6 +29,7 @@
     dpr: 1,
     lastTime: 0,
     frame: 0,
+    cameraFrame: 0,
     dragging: null,
     geometry: []
   };
@@ -343,9 +344,37 @@
     else invalidate();
   }
 
+  const cameraPresets = {
+    assembly: { yaw: 0.65, pitch: 0.20, zoom: 1, panX: 0, panY: 0 },
+    xray: { yaw: 0.72, pitch: 0.22, zoom: 1.12, panX: 0, panY: 0 },
+    magnetic: { yaw: 0.92, pitch: 0.12, zoom: 1.34, panX: -18, panY: 4 },
+    exploded: { yaw: 0.48, pitch: 0.23, zoom: 0.96, panX: 0, panY: 0 }
+  };
+
+  function transitionCamera(target, duration = 520) {
+    if (state.cameraFrame) cancelAnimationFrame(state.cameraFrame);
+    const start = {
+      yaw: state.yaw, pitch: state.pitch, zoom: state.zoom,
+      panX: state.panX, panY: state.panY
+    };
+    const startedAt = performance.now();
+    const tick = now => {
+      const linear = Math.min(1, (now - startedAt) / duration);
+      const eased = linear < 0.5 ? 4 * linear * linear * linear : 1 - Math.pow(-2 * linear + 2, 3) / 2;
+      for (const key of ["yaw", "pitch", "zoom", "panX", "panY"]) {
+        state[key] = start[key] + (target[key] - start[key]) * eased;
+      }
+      render();
+      if (linear < 1) state.cameraFrame = requestAnimationFrame(tick);
+      else state.cameraFrame = 0;
+    };
+    state.cameraFrame = requestAnimationFrame(tick);
+  }
+
   function setMode(mode) {
     if(!["assembly","xray","magnetic","exploded"].includes(mode))return;
     state.mode=mode;
+    transitionCamera(cameraPresets[mode]);
     const descriptions={
       assembly:"Complete system · turbine, drivetrain, magnetic transmission and generator",
       xray:"X-Ray view · nacelle transparency reveals the internal shaft and transmission",
@@ -363,6 +392,7 @@
   }
 
   canvas.addEventListener("pointerdown",event=>{
+    if(state.cameraFrame){cancelAnimationFrame(state.cameraFrame);state.cameraFrame=0;}
     state.dragging={x:event.clientX,y:event.clientY,yaw:state.yaw,pitch:state.pitch,panX:state.panX,panY:state.panY,pan:event.shiftKey||event.button===1};
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("is-dragging");
@@ -398,8 +428,7 @@
   if(speed)speed.addEventListener("change",()=>{state.speed=Math.max(0.25,Math.min(2,Number(speed.value)||1));});
   const reset=document.getElementById("scene-reset");
   if(reset)reset.addEventListener("click",()=>{
-    state.yaw=0.65;state.pitch=0.20;state.zoom=1;state.panX=0;state.panY=0;
-    invalidate();
+    transitionCamera(cameraPresets.assembly);
   });
 
   if("ResizeObserver" in window)new ResizeObserver(resize).observe(canvas);
