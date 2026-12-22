@@ -33,7 +33,7 @@ def run() -> dict:
     for pattern in ("piecewise_global_vector", "radial_local_components"):
         sweep = []
         for angular_cells, order in (
-            (128, 16), (128, 32), (256, 32), (256, 64)
+            (128, 16), (128, 32), (256, 32), (256, 64), (512, 128), (512, 192)
         ):
             result = compare_sector_and_fourier_magnetization(
                 CASE,
@@ -52,7 +52,10 @@ def run() -> dict:
         report["representation_sweeps"][pattern] = sweep
         field_grid_results = []
         for radial_cells, angular_cells, order in (
-            (200, 128, 32), (240, 256, 64)
+            (200, 128, 32),  # baseline
+            (240, 128, 32),  # radial refinement only
+            (200, 256, 32),  # angular refinement only
+            (240, 256, 64),  # joint refinement and higher Fourier order
         ):
             field_result = compare_sector_and_fourier_magnetization(
                 CASE,
