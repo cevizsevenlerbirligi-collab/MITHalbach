@@ -44,10 +44,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     nacelle:{length:6.8,width:2.1,height:2.1,xMin:-4.2,xMax:2.6},
     tower:{mastLength:4.04,hubHeight:5.17,baseRadius:0.34,axisX:-0.8},
     rotor:{hubRadius:0.34,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22},
-    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:5.17/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:0.94/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
+    designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:5.17/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:1.22/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05,bearingStations:[-3.2,-1.0],bearingHousingOuterRadius:0.26},
     cmg:{innerBackIronRadius:0.30,innerMagnetCenterRadius:0.41,innerMagnetRadialThickness:0.12,innerAirGap:0.04,modulatorToothCenterRadius:0.57,modulatorRadialThickness:0.12,outerAirGap:0.025,outerMagnetCenterRadius:0.715,outerMagnetRadialThickness:0.12,outerBackIronRadius:0.84,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,radialNesting:"inner rotor → inner air gap → 7-piece modulator → outer air gap → outer rotor"},
-    generator:{axialMin:1.20,axialMax:2.30,outerRadius:0.62,rotorCoreRadius:0.29}
+    generator:{axialMin:1.10,axialMax:2.48,statorActiveLength:1.22,rotorActiveLength:1.02,airGap:0.10,outerRadius:0.62,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
   const m={
@@ -191,16 +191,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   ringX(outer,"OuterRotorEndCheekRear",.84,.035,m.steel).position.x=.39;
 
   const generator=makeGroup("Generator"); generator.position.z=.05;
-  ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.28;
-  ringX(generator,"GeneratorStatorRearRim",.54,.08,m.dark).position.x=2.22;
-  ringX(generator,"GeneratorStatorCoreRim",.51,.05,m.steel).position.x=1.75;
+  ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.18;
+  ringX(generator,"GeneratorStatorRearRim",.54,.08,m.dark).position.x=2.40;
+  ringX(generator,"GeneratorStatorCoreRim",.51,.05,m.steel).position.x=1.79;
   const genRotor=new THREE.Group(); genRotor.name="GeneratorRotor"; generator.add(genRotor);
-  cylX(genRotor,"GeneratorRotorCore",1.75,.78,.29,m.shaft,32);
+  cylX(genRotor,"GeneratorRotorCore",1.79,1.02,.29,m.shaft,32);
   ringX(genRotor,"GeneratorRotorRim",.30,.045,m.cyan);
   for(let i=0;i<12;i++){
     const a=i*Math.PI*2/12;
-    const coil=add(generator,"WindingRepresentation"+(i+1),new THREE.BoxGeometry(.48,.08,.08),i%2?m.blue:m.cyan);
-    coil.position.set(1.75,.45*Math.cos(a),.45*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
+    const coil=add(generator,"WindingRepresentation"+(i+1),new THREE.BoxGeometry(.68,.08,.08),i%2?m.blue:m.cyan);
+    coil.position.set(1.79,.45*Math.cos(a),.45*Math.sin(a)); coil.rotation.x=a+Math.PI/2;
   }
 
   const axes=new THREE.AxesHelper(1.15); axes.position.set(-5.05,-1.55,-4.8); scene.add(axes);
