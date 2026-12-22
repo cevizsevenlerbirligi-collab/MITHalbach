@@ -32,6 +32,12 @@ try{
  }
  assert.equal(dims.mainShaft.axis,"X");assert.equal(dims.mainShaft.centerZ,0.05);
  assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.cmg.modulatorSegments,7);
+ assert.ok(dims.rotor.bladeRootChord>dims.rotor.bladeTipChord,"blade chord must taper toward the tip");
+ assert.ok(dims.rotor.bladeRootThicknessRatio>=dims.rotor.bladeTipThicknessRatio,"blade thickness ratio must not increase toward the tip");
+ const bladeBounds=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getBounds("HAWTBlade1"));
+ assert.ok(bladeBounds&&bladeBounds.max[1]-bladeBounds.min[1]>2,"blade geometry must span the declared rotor radius");
+ const ratios=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getDesignRatios());
+ assert.ok(ratios.nacelleLengthToRotorDiameter>1&&ratios.nacelleHeightToRotorDiameter>0,"normalized concept ratios must be exposed");
 
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_CANVAS_FALLBACK__.active),false,"hidden Canvas fallback must stop its render loop");
  for(const mode of ["assembly","xray","magnetic","exploded"]){
