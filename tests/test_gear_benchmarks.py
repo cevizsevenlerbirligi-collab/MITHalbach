@@ -25,7 +25,7 @@ class Javanmardi2024BenchmarkGeometryTests(unittest.TestCase):
         sectors, metadata = build_javanmardi_2024_sectors(BENCHMARK, 0.1)
         self.assertEqual(len(sectors), 1 + 1 + 4 + 7 + 10 + 1)
         self.assertEqual(metadata["magnetization_scenario"],
-                         "radial_alternating_assumed_not_source_confirmed")
+                         "piecewise_global_vector_radial_at_magnet_centres_assumed_not_source_confirmed")
         ids = {item["sector_id"] for item in sectors}
         self.assertIn("shaft", ids)
         self.assertIn("inner_back_iron", ids)

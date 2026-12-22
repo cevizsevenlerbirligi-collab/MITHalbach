@@ -340,6 +340,83 @@ class LocalPlatformHTTPTests(unittest.TestCase):
         req = Request(self.base + path, data=data, headers=headers, method=method)
         return urlopen(req, timeout=3)
 
+    def test_cmg_operating_state_endpoint_returns_ideal_kinematic_trajectory(self):
+        project_root = Path(__file__).resolve().parents[1]
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            response = self.request(
+                "/api/v1/cmg/operating-state?duration_s=2"
+                "&inner_rotor_speed_rad_s=10.471975511965978"
+                "&modulator_speed_rad_s=0"
+            )
+        payload = json.loads(response.read())
+        self.assertEqual(payload["sample_count"], 101)
+        self.assertEqual(
+            payload["evidence_status"],
+            "IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC",
+        )
+        first, last = payload["samples"][0], payload["samples"][-1]
+        self.assertAlmostEqual(first["time_s"], 0.0)
+        self.assertAlmostEqual(last["time_s"], 2.0)
+        self.assertAlmostEqual(
+            last["rotor_speeds_rad_s"]["inner"]
+            / last["rotor_speeds_rad_s"]["outer"],
+            -2.5,
+        )
+        self.assertLess(
+            max(abs(item["kinematic_phase_residual_rad"]) for item in payload["samples"]),
+            1e-12,
+        )
+        self.assertEqual(len(payload["trajectory_sha256"]), 64)
+
+    def test_cmg_operating_state_endpoint_rejects_missing_duplicate_and_unbounded_duration(self):
+        invalid_paths = (
+            "/api/v1/cmg/operating-state",
+            "/api/v1/cmg/operating-state?duration_s=2&inner_rotor_speed_rad_s=1",
+            "/api/v1/cmg/operating-state?duration_s=61&inner_rotor_speed_rad_s=1&modulator_speed_rad_s=0",
+            "/api/v1/cmg/operating-state?duration_s=2&duration_s=3&inner_rotor_speed_rad_s=1&modulator_speed_rad_s=0",
+        )
+        project_root = Path(__file__).resolve().parents[1]
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            for path in invalid_paths:
+                with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                    self.request(path)
+                self.assertEqual(caught.exception.code, 400)
+                caught.exception.close()
+
+    def test_cmg_assembly_endpoint_returns_provenance_tagged_derived_geometry(self):
+        project_root = Path(__file__).resolve().parents[1]
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            response = self.request("/api/v1/cmg/assembly?axial_length_m=0.02")
+        payload = json.loads(response.read())
+        self.assertEqual(payload["api_version"], "v1")
+        self.assertEqual(
+            payload["evidence_status"],
+            "GEOMETRY_DERIVED_FROM_2D_ASSUMED_MAGNETIZATION_SCENARIO",
+        )
+        self.assertEqual(len(payload["assembly"]["components"]), 24)
+        self.assertEqual(
+            payload["assembly"]["axial_length"]["provenance"],
+            "EXPLICIT_CALLER_ASSUMPTION_NOT_SPECIFIED_BY_2024_SOURCE",
+        )
+        self.assertEqual(len(payload["benchmark_sha256"]), 64)
+        self.assertEqual(len(payload["assembly_sha256"]), 64)
+
+    def test_cmg_assembly_endpoint_requires_explicit_axial_length_and_rejects_bad_query(self):
+        project_root = Path(__file__).resolve().parents[1]
+        invalid_paths = (
+            "/api/v1/cmg/assembly",
+            "/api/v1/cmg/assembly?axial_length_m=NaN",
+            "/api/v1/cmg/assembly?axial_length_m=0",
+            "/api/v1/cmg/assembly?axial_length_m=0.02&unexpected=1",
+            "/api/v1/cmg/assembly?axial_length_m=0.02&axial_length_m=0.03",
+        )
+        with patch("mithalbach.local_platform.ROOT", project_root):
+            for path in invalid_paths:
+                with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                    self.request(path)
+                self.assertEqual(caught.exception.code, 400)
+                caught.exception.close()
+
     def test_health_is_loopback_host_checked_and_get_needs_no_origin(self):
         response = self.request("/api/health")
         self.assertEqual(response.status, 200)

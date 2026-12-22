@@ -1,0 +1,41 @@
+name: CMG independent 2D FEM cross-validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/mithalbach/cmg_fem_case.py"
+      - "src/mithalbach/fem_backend.py"
+      - "scripts/run_cmg_2d_fem_cross_validation.py"
+      - ".github/workflows/cmg-2d-fem-validation.yml"
+      - "data/javanmardi_2024_reference_case.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cmg-2d-fem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install Gmsh and GetDP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gmsh getdp
+          gmsh --version
+          getdp -info
+      - name: Install MITHalbach
+        run: python -m pip install -e .
+      - name: Run independent CMG 2D FEM cross-validation
+        run: python scripts/run_cmg_2d_fem_cross_validation.py
+      - name: Upload 2D FEM evidence package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cmg-independent-2d-fem-cross-validation
+          path: artifacts/cmg_2d_fem_cross_validation/
+          if-no-files-found: error

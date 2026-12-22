@@ -40,6 +40,24 @@ class PublicWebAssetTests(unittest.TestCase):
         for asset in parser.local_assets:
             self.assertTrue((ROOT / "public" / asset.lstrip("/")).is_file(), asset)
 
+    def test_local_dashboard_exposes_cmg_3d_geometry_and_ideal_kinematics_contracts(self):
+        page = (ROOT / "src" / "mithalbach" / "dashboard.html").read_text(encoding="utf-8")
+        parser = PublicPageParser()
+        parser.feed(page)
+        duplicates = sorted({item for item in parser.ids if parser.ids.count(item) > 1})
+        self.assertEqual(duplicates, [])
+        for element_id in (
+            "cmgScene", "cmgComponentInfo", "cmgAssemblyFacts",
+            "cmgInnerSpeedRpm", "cmgModSpeedRpm", "cmgDuration",
+            "generateCmgTrajectory", "playCmgTrajectory", "cmgTimeScrub", "cmgSection", "cmgTransparent",
+        ):
+            self.assertIn(element_id, parser.ids)
+        self.assertIn('data-view="cmg3d"', page)
+        self.assertIn("/api/v1/cmg/assembly?", page)
+        self.assertIn("/api/v1/cmg/operating-state?", page)
+        self.assertIn("IDEAL_KINEMATIC_TRAJECTORY_NOT_FIELD_COUPLED_DYNAMIC", page)
+        self.assertIn("demonstration defaults only", page)
+
     def test_page_exposes_only_implemented_calculation_routes(self):
         script = (ROOT / "public" / "app.js").read_text(encoding="utf-8")
         self.assertIn('postJson("/api/v1/field"', script)
