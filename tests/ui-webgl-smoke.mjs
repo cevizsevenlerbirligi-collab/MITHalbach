@@ -22,6 +22,15 @@ try{
  await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);await page.mouse.down();
  await page.mouse.move(bounds.x+bounds.width*.64,bounds.y+bounds.height*.6,{steps:5});await page.mouse.up();await page.mouse.wheel(0,-150);
  const after=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.toArray());assert.notDeepEqual(after,before);
+ const targetBefore=await page.evaluate(()=>window.__MITHALBACH_SCENE__.target);
+ await page.keyboard.down("Shift");
+ await page.mouse.move(bounds.x+bounds.width*.5,bounds.y+bounds.height*.5);
+ await page.mouse.down();
+ await page.mouse.move(bounds.x+bounds.width*.57,bounds.y+bounds.height*.56,{steps:4});
+ await page.mouse.up();
+ await page.keyboard.up("Shift");
+ const targetAfter=await page.evaluate(()=>window.__MITHALBACH_SCENE__.target);
+ assert.notDeepEqual(targetAfter,targetBefore,"shift-drag must pan the camera target");
  await mkdir("artifacts/screenshots",{recursive:true});
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
   await page.setViewportSize(size);await page.waitForTimeout(250);
