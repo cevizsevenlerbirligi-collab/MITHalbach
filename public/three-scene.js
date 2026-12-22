@@ -81,7 +81,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const base=add(tower,"TowerBase",new THREE.CylinderGeometry(.24,.34,.18,24),m.dark); base.rotation.x=Math.PI/2; base.position.set(-.8,0,-5.0);
   const mast=add(tower,"TowerMast",new THREE.CylinderGeometry(.11,.28,4.04,32,1,true),m.steel); mast.rotation.x=Math.PI/2; mast.position.set(-.8,0,-3.0);
   const baseFlange=add(tower,"TowerBaseFlange",new THREE.TorusGeometry(.30,.035,12,48),m.dark);baseFlange.position.set(-.8,0,-5.02);
-  const topFlange=add(tower,"TowerTopFlange",new THREE.TorusGeometry(.135,.025,10,40),m.steel);topFlange.position.set(-.8,0,-.99);
+  const topFlange=add(tower,"TowerTopFlange",new THREE.TorusGeometry(.135,.025,10,40),m.steel);topFlange.position.set(-.8,0,-1.01);
 
   const nacelle=makeGroup("Nacelle");
   const body=add(nacelle,"NacelleEnvelope",new THREE.BoxGeometry(6.8,2.1,2.1),m.shell); body.position.set(-.8,0,.05);
