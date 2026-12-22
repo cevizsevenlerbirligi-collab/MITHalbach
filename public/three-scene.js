@@ -154,7 +154,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
       mat.clippingPlanes=mode==="xray"&&o!==ground?[sectionPlane]:[];
       mat.clipShadows=mode==="xray";
       mat.transparent=mode==="xray";
-      mat.opacity=mode==="xray"?(o===body||o===roof?.18:.48):1;
+      mat.opacity=mode==="xray"?((o===body||o===roof)?0.18:0.48):1;
       mat.depthWrite=mode!=="xray"; mat.needsUpdate=true;
     });
   }
