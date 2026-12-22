@@ -111,6 +111,7 @@ try{
  await page.locator("#scene-reset").click();
  await mkdir("artifacts/screenshots",{recursive:true});
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.setViewportSize(size);await page.waitForTimeout(250);
   await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png",fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
