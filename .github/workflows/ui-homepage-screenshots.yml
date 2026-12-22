@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   browser-preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,14 +28,6 @@ jobs:
           git fetch origin main:refs/remotes/origin/main --depth=1
           mkdir -p /tmp/mithalbach-before artifacts/ui-homepage
           git archive origin/main public | tar -x -C /tmp/mithalbach-before
-          python -m http.server 4173 --bind 127.0.0.1 --directory /tmp/mithalbach-before/public >/tmp/mithalbach-before.log 2>&1 &
-          echo $! >/tmp/mithalbach-before.pid
-          python -m http.server 4174 --bind 127.0.0.1 --directory public >/tmp/mithalbach-after.log 2>&1 &
-          echo $! >/tmp/mithalbach-after.pid
-          for attempt in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:4173/ >/dev/null && curl -fsS http://127.0.0.1:4174/ >/dev/null && break
-            sleep 1
-          done
       - name: Install headless Chromium
         run: |
           npm install --prefix /tmp/mithalbach-ui-check playwright@1.55.0
@@ -44,7 +36,18 @@ jobs:
         run: |
           cat >/tmp/mithalbach-ui-check/capture.cjs <<'JS'
           const { chromium } = require("/tmp/mithalbach-ui-check/node_modules/playwright");
+          const { spawn } = require("child_process");
           (async () => {
+            const beforeServer = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1", "--directory", "/tmp/mithalbach-before/public"], { stdio: "ignore" });
+            const afterServer = spawn("python3", ["-m", "http.server", "4174", "--bind", "127.0.0.1", "--directory", "public"], { stdio: "ignore" });
+            for (let attempt = 0; attempt < 30; attempt++) {
+              try {
+                const [beforeResponse, afterResponse] = await Promise.all([fetch("http://127.0.0.1:4173/"), fetch("http://127.0.0.1:4174/")]);
+                if (beforeResponse.ok && afterResponse.ok) break;
+              } catch (_) {}
+              await new Promise(resolve => setTimeout(resolve, 250));
+              if (attempt === 29) throw new Error("Static preview servers did not start");
+            }
             const browser = await chromium.launch({ headless: true });
             const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
             const errors = [];
@@ -78,6 +81,8 @@ jobs:
 
             if (errors.length) throw new Error("Browser runtime errors: " + errors.join(" | "));
             await browser.close();
+            beforeServer.kill();
+            afterServer.kill();
           })().catch(error => { console.error(error); process.exit(1); });
           JS
           node /tmp/mithalbach-ui-check/capture.cjs
