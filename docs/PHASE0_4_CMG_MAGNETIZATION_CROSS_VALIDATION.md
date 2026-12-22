@@ -323,20 +323,18 @@ A region-ID mismatch between Gmsh physical groups and GetDP region declarations 
 
 **Execution status at this report revision:** unit and representation CI completed successfully on commit `76d26258a6be3088dd1760b13abd6f25d34525ab` (workflow run #83, 624 tests passed, 2 skipped; Fourier cross-validation artifact uploaded). The independent FEM workflow run #16 (`51137330412`) was still executing its Gmsh/GetDP comparison when this report revision was prepared. No FEM agreement numbers are claimed until that run and its artifact are inspected.
 
-## 11. Next research task — independent 2D FEM
+## 12. Next research task — outer-boundary sensitivity and field-to-torque validation
 
-GetDP's official magnetostatics library and Tutorial 3 provide a 2D planar vector-potential formulation with (A=(0,0,A_z(x,y))), a nodal perpendicular-edge function space, linear permeability, remanence source terms and Dirichlet boundary conditions. The existing FEM workflow already installs Gmsh and GetDP in CI. An independent 2D FEM benchmark is therefore technically feasible; it is not blocked by unavailable software.
+The FEM implementation is now present; its numerical execution and artifact review are the active gate. Once the two declared magnetization scenarios pass the independent FVM/FEM field comparison, continue in this order:
 
-The next controlled task is to implement a 2D Gmsh/GetDP CMG cross-section for the exact same two declared magnetization scenarios:
+1. **Outer-boundary sensitivity:** repeat both solvers at outer radii 100, 150 and 200 mm, keeping identical sample coordinates in both air gaps. Report changes in \(B_r\), \(B_\theta\), \(B_x\), \(B_y\), \(|B|\), solver residuals and mesh convergence separately. The finite \(A_z=0\) boundary at 100 mm is a matched numerical condition, not proof that the open-domain approximation is adequate.
+2. **Field-to-torque validation:** implement Maxwell-stress torque and force post-processing from both independent field solutions on the same air-gap contours. Check contour-radius invariance, action/reaction, and torque signs. Keep the 2D result per unit axial length; do not silently assign it a finite stack length.
+3. **Published reference comparison:** Javanmardi–Rahideh (2024) report 2D/infinite-axial-length FEM torque values of 56 and 140 N·m per metre for inner and outer rotors (ratio 0.4), and 3D FEM values for finite axial lengths 0.05, 0.10, 0.15 and 0.20 m. These are reference targets, not acceptance values until the source magnetization pattern, relative phase, torque sign convention and contour definitions are reconciled. Compare both explicitly declared magnetization scenarios without tuning either to force a match.
+4. **Phase-coupled operating map:** calculate torque over independent inner-rotor, outer-rotor and modulator phase coordinates; then evaluate the torque-position periodicity and ripple under the prescribed gear kinematics. Ideal speed relationships remain a separate kinematic check, not evidence of electromagnetic coupling or torque capacity.
+5. **Source interpretation:** retain the exact 2024 magnetization pattern and absolute phase as UNRESOLVED unless primary-source evidence establishes them. A good numerical match to one assumed scenario does not convert that assumption into a source fact.
 
-- Use the 2024 radii, pole counts, PM widths, tooth count, linear permeabilities and remanence; keep the active axial length out of this 2D magnetostatic comparison.
-- Use a conformal triangular mesh and physical surface groups for every PM, tooth, back-iron and air region.
-- Use GetDP's independent 2D (A_z) FEM formulation. Encode the PM remanence as the equivalent coercive source field (\mathbf H_c=-\mathbf B_{rem}/(\mu_0\mu_r)), with a distinct vector for each global-fixed PM and a spatially radial vector field for the local-radial scenario.
-- Match the polar solver's outer Dirichlet boundary radius and material assumptions.
-- Sample (B_x,B_y) at identical physical coordinates in both air gaps; convert to (B_r,B_\theta) for component-wise comparison.
-- Run at least three mesh levels and a separate outer-boundary sensitivity study. Keep solver residual, mesh convergence, source representation error and cross-solver disagreement as separate metrics.
+The 2024 article's Table 3 supplies the geometry/material inputs, while its Table 6 explicitly distinguishes finite-length 3D results from the 2D infinite-length result. The article also identifies saturation, eddy-current reaction and axial end effects as limitations of its analytical treatment. This MITHalbach phase currently addresses only linear, isotropic, static 2D magnetostatics; it does not claim those effects are validated.
 
-Only after independent field agreement should the project proceed to Maxwell-stress torque/force and CMG phase/torque-position studies. The exact 2024 case magnetization and absolute phase remain unresolved; both explicit scenarios can be FEM-validated without claiming either is the source's exact configuration.
 
 ## References
 
