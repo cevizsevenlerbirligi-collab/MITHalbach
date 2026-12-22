@@ -21,7 +21,7 @@ jobs:
       - run: npm install --no-save playwright@1.56.1
       - run: npx playwright install --with-deps chromium
       - run: python -m unittest discover -s tests -p 'test_web_assets.py' -v
-      - run: node --input-type=module --check < public/three-scene.js && node --check public/wind-scene.js
+      - run: node --check public/app.js && node --input-type=module --check < public/three-scene.js && node --check public/wind-scene.js
       - run: python -m http.server 4173 --directory public > /tmp/mithalbach-http.log 2>&1 &
       - run: node tests/ui-webgl-smoke.mjs
         env: { BASE_URL: "http://127.0.0.1:4173" }
