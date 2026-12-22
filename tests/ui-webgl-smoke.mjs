@@ -95,6 +95,8 @@ try{
   }
  }
  await page.locator('[data-scene-mode="assembly"]').click();
+ const shellOpacity=await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("NacelleEnvelope").material.opacity);
+ assert.ok(shellOpacity>=0.35,"assembly mode must visibly communicate the nacelle envelope");
  const play=page.locator("#scene-play");
  const playLabelBefore=await play.getAttribute("aria-label");
  await play.click();
@@ -115,7 +117,9 @@ try{
  await page.keyboard.up("Shift");
  const targetAfter=await page.evaluate(()=>window.__MITHALBACH_SCENE__.target);
  assert.notDeepEqual(targetAfter,targetBefore,"shift-drag must pan the camera target");
- await page.locator("#scene-reset").click();
+ await page.locator("#scene-reset").click();await page.waitForTimeout(100);
+ const resetRadius=await page.evaluate(()=>window.__MITHALBACH_SCENE__.camera.position.distanceTo(new (window.__MITHALBACH_SCENE__.camera.position.constructor)(0,0,-.25)));
+ assert.ok(Math.abs(resetRadius-13.2)<.05,"reset view must restore the documented assembly framing");
  await mkdir("artifacts/screenshots",{recursive:true});
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
