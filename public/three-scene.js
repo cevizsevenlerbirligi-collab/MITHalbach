@@ -234,6 +234,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
   setMode("assembly");resize();fallback.hidden=true;canvas.hidden=false;
   if(notice)notice.hidden=true;setPlaying(playing);
-  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},provenance};
+  window.__MITHALBACH_SCENE__={renderer,scene,camera,setMode,get mode(){return mode;},get target(){return target.toArray();},provenance};
   window.__MITHALBACH_THREE_READY__=true;
 })();
