@@ -20,13 +20,38 @@ try{
  })});});
  await page.goto(process.env.BASE_URL||"http://127.0.0.1:4173",{waitUntil:"networkidle",timeout:60000});
  await page.waitForFunction(()=>window.__MITHALBACH_THREE_READY__===true,{timeout:45000});
- const nav=await page.locator('.primary-nav a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
+ const nav=await page.locator('.primary-nav > a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
  assert.equal(nav.length,6);assert.ok(nav.every(item=>item.target),"all primary navigation links must resolve");
+ const moduleNav=await page.locator('.nav-labs-menu a').evaluateAll(links=>links.map(a=>({href:a.getAttribute("href"),target:document.querySelector(a.getAttribute("href"))!==null})));
+ assert.equal(moduleNav.length,6);assert.ok(moduleNav.every(item=>item.target),"all subsystem menu links must resolve");
+ await page.locator(".nav-labs summary").click();
+ await page.locator('.nav-labs-menu a[href="#fluid-lab"]').click();
+ assert.equal(new URL(page.url()).hash,"#fluid-lab","subsystem navigation must reach its section");
  assert.equal(await page.locator("#field-component option").count(),4);
  assert.equal(await page.locator("#halbach-angle-diagram").count(),1);
  assert.equal(await page.locator("#halbach-angle-diagram").evaluate(c=>c.width>0&&c.height>0),true);
  assert.equal(await page.locator("#probe-x").count(),1);assert.equal(await page.locator("#probe-y").count(),1);
  assert.equal(await page.locator("#research-workspace").count(),1);
+ assert.equal(await page.locator("#laboratory-suite").count(),1);
+ for(const id of ["magnetic-gear-lab","fluid-lab","mechanical-thermal-lab","materials-lab","electrical-control-lab","system-integration-lab","calculation-trace-lab"])
+  assert.equal(await page.locator("#"+id).count(),1,"laboratory section "+id+" must exist");
+ // Exercise each implemented equation with explicit inputs and verify numerical outputs.
+ await page.locator('[name="inner-rpm"]').fill("100");
+ await page.locator("#cmg-kinematics-form button[type=submit]").click();
+ assert.match(await page.locator("#cmg-kinematics-result").innerText(),/-40\s*rpm/,"fixed-modulator CMG relation must return -40 rpm for 100 rpm inner rotor");
+ await page.locator('[name="density"]').fill("1.225");
+ await page.locator('[name="area"]').fill("10");
+ await page.locator('[name="velocity"]').fill("10");
+ await page.locator("#wind-power-form button[type=submit]").click();
+ assert.match(await page.locator("#wind-power-result").innerText(),/6,125\s*W|6125\s*W/,"wind calculator must evaluate entered values");
+ await page.locator('[name="torque"]').fill("12");
+ await page.locator('[name="angular-speed"]').fill("5");
+ await page.locator("#mechanical-power-form button[type=submit]").click();
+ assert.match(await page.locator("#mechanical-power-result").innerText(),/60\s*W/,"mechanical calculator must evaluate entered values");
+ await page.locator('[name="voltage"]').fill("24");
+ await page.locator('[name="current"]').fill("2");
+ await page.locator("#electrical-power-form button[type=submit]").click();
+ assert.match(await page.locator("#electrical-power-result").innerText(),/48\s*W/,"DC calculator must evaluate entered values");
  await page.locator("#add-magnet").click();assert.equal(await page.locator(".magnet-card").count(),3);
  await page.locator(".magnet-card").last().locator(".remove-magnet").click();assert.equal(await page.locator(".magnet-card").count(),2);
  await page.locator("#ring-count").selectOption("4");assert.equal(await page.locator("#angle-list input").count(),4);
@@ -159,6 +184,7 @@ try{
  }
  assert.deepEqual(errors,[]);
  const fallbackPage=await browser.newPage({viewport:{width:1280,height:800}});
+ fallbackPage.on("pageerror",e=>errors.push("fallback: "+e.message));
  await fallbackPage.addInitScript(()=>{
   const original=HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==="webgl2")return null;return original.call(this,type,...args);};
@@ -168,6 +194,7 @@ try{
  assert.equal(await fallbackPage.locator("#wind-scene").isVisible(),true);
  assert.equal(await fallbackPage.locator("#wind-scene-webgl").isVisible(),false);
  assert.equal(await fallbackPage.evaluate(()=>window.__MITHALBACH_SCENE__===undefined),true);
+ assert.match(await fallbackPage.locator("#scene-renderer-status").innerText(),/CANVAS 2D FALLBACK/);
  await fallbackPage.close();
  console.log(JSON.stringify({status:"PASS",capability,fallback:"PASS",navigation:nav.length,formControls:"PASS",modes:["assembly","xray","magnetic","exploded"],camera:"orbit+zoom+pan+reset",screenshots:["1440x900","1280x800","1024x768"]}));
 }finally{await browser.close();}

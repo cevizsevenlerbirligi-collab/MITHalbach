@@ -7,7 +7,9 @@
     <meta name="theme-color" content="#080d14">
     <title>MITHalbach | Virtual Wind Energy Laboratory</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/laboratory-suite.css">
     <script src="/app.js" defer></script>
+    <script src="/laboratory-suite.js" defer></script>
     <script src="/wind-scene.js" defer></script>
     <script type="module" src="/three-scene.js"></script>
   </head>
@@ -25,6 +27,17 @@
         <a href="#halbach-lab">Halbach Designer</a>
         <a href="#methods">Scientific Analysis</a>
         <a href="#research-workspace">Research Workspace</a>
+        <details class="nav-labs">
+          <summary>More laboratories <span aria-hidden="true">⌄</span></summary>
+          <div class="nav-labs-menu">
+            <a href="#magnetic-gear-lab">Magnetic Gear</a>
+            <a href="#fluid-lab">Fluid Dynamics</a>
+            <a href="#mechanical-thermal-lab">Mechanical &amp; Thermal</a>
+            <a href="#materials-lab">Materials &amp; Quantum</a>
+            <a href="#electrical-control-lab">Electrical &amp; Control</a>
+            <a href="#system-integration-lab">System Integration</a>
+          </div>
+        </details>
       </nav>
       <p class="service-state" id="service-state" role="status">Checking calculation service</p>
     </header>
@@ -310,6 +323,156 @@
               </details>
             </div>
           </section>
+        </div>
+      </section>
+
+
+      <section class="suite-intro" id="laboratory-suite" aria-labelledby="suite-title">
+        <div class="section-heading">
+          <div><span class="eyebrow">RESEARCH MODULES / 02–07</span><h2 id="suite-title">Subsystem laboratories</h2></div>
+          <p>Each module exposes the currently supported calculation boundary. A design preview is not a solver, and an unavailable solver produces no synthetic result.</p>
+        </div>
+        <div class="suite-state-legend" aria-label="Implementation state legend">
+          <span class="state-tag state-implemented">IMPLEMENTED</span><span>Working equation or verified calculation path</span>
+          <span class="state-tag state-connected">CONNECTED</span><span>Data supplied by an existing backend</span>
+          <span class="state-tag state-preview">DESIGN PREVIEW</span><span>Interface and research inputs only</span>
+          <span class="state-tag state-unavailable">UNAVAILABLE</span><span>No supported solver or measured data</span>
+        </div>
+      </section>
+
+      <section class="module-section" id="magnetic-gear-lab" aria-labelledby="cmg-title">
+        <div class="section-heading"><div><span class="eyebrow">TRANSMISSION / 02</span><h2 id="cmg-title">Magnetic gear laboratory</h2></div><span class="state-tag state-preview">DESIGN PREVIEW</span></div>
+        <p class="module-lede">Reference coaxial magnetic gear topology. Magnet count, pole count, pole-pair count and modulator segment count are separate quantities.</p>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>Reference topology</h3>
+            <dl class="parameter-list">
+              <div><dt>Inner rotor magnets / poles</dt><dd>4</dd></div><div><dt>Inner pole pairs, pᵢ</dt><dd>2</dd></div>
+              <div><dt>Outer rotor magnets / poles</dt><dd>10</dd></div><div><dt>Outer pole pairs, pₒ</dt><dd>5</dd></div>
+              <div><dt>Modulator segments, Nₛ</dt><dd>7</dd></div><div><dt>Working air gaps</dt><dd>1 mm + 1 mm</dd></div>
+            </dl>
+            <p class="module-note">Reference topology and gaps are source-based inputs. Radial stack assumptions and scene proportions remain identified in the geometry evidence register.</p>
+            <a class="text-link" href="https://github.com/cevizsevenlerbirligi-collab/MITHalbach/blob/ui/final-virtual-laboratory-20261223/docs/WEBGL_MECHANICAL_GEOMETRY.md">Open geometry and provenance register</a>
+          </article>
+          <article class="module-panel">
+            <h3>Ideal kinematic relation</h3>
+            <p class="equation">pᵢωᵢ + pₒωₒ = Nₛωₛ</p>
+            <p class="equation">ωₒ = (Nₛωₛ − pᵢωᵢ) / pₒ</p>
+            <form id="cmg-kinematics-form" class="mini-form">
+              <label class="field-control"><span>Inner rotor speed ωᵢ <abbr title="revolutions per minute">rpm</abbr></span><input name="inner-rpm" type="number" step="any" required placeholder="Enter speed"></label>
+              <label class="field-control"><span>Modulator speed ωₛ <abbr title="revolutions per minute">rpm</abbr></span><input name="modulator-rpm" type="number" step="any" value="0" required></label>
+              <button class="button button-primary" type="submit">Calculate ideal speed relation</button>
+            </form>
+            <output id="cmg-kinematics-result" class="trace-output" aria-live="polite">No calculation yet. Torque and force are not calculated by this kinematic relation.</output>
+          </article>
+        </div>
+        <div class="capability-strip"><span class="state-tag state-unavailable">UNAVAILABLE</span><span>Electromagnetic torque, torque ripple, radial force, mechanical losses and coupled transient CMG solver are not connected to this web module.</span></div>
+      </section>
+
+      <section class="module-section" id="fluid-lab" aria-labelledby="fluid-title">
+        <div class="section-heading"><div><span class="eyebrow">AERODYNAMICS / 03</span><h2 id="fluid-title">Fluid dynamics laboratory</h2></div><span class="state-tag state-implemented">IMPLEMENTED · EQUATION</span></div>
+        <p class="module-lede">Calculate incident wind power from explicit inputs. This is not turbine-extracted power, a BEM solution or a CFD result.</p>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>Wind power input</h3>
+            <form id="wind-power-form" class="mini-form">
+              <label class="field-control"><span>Air density ρ <abbr title="kilograms per cubic metre">kg/m³</abbr></span><input name="density" type="number" min="0.01" step="any" required placeholder="e.g. 1.225"></label>
+              <label class="field-control"><span>Swept area A <abbr title="square metres">m²</abbr></span><input name="area" type="number" min="0.001" step="any" required placeholder="Enter area"></label>
+              <label class="field-control"><span>Wind velocity v <abbr title="metres per second">m/s</abbr></span><input name="velocity" type="number" min="0" step="any" required placeholder="Enter velocity"></label>
+              <button class="button button-primary" type="submit">Calculate incident wind power</button>
+            </form>
+            <output id="wind-power-result" class="trace-output" aria-live="polite">No calculation yet. Inputs are required; no default operating point is assumed.</output>
+          </article>
+          <article class="module-panel">
+            <h3>Model boundary</h3>
+            <p class="equation">P<sub>wind</sub> = ½ ρ A v³</p>
+            <ul class="boundary-list"><li><span class="state-tag state-preview">DESIGN PREVIEW</span>Tip-speed ratio and Cp operating map</li><li><span class="state-tag state-unavailable">UNAVAILABLE</span>BEM blade-element solver</li><li><span class="state-tag state-unavailable">UNAVAILABLE</span>CFD flow field and turbulence solution</li></ul>
+            <p class="module-note">Incident wind power is the kinetic power crossing the swept area. Aerodynamic extraction requires a supported Cp or aerodynamic model and is not inferred here.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-section" id="mechanical-thermal-lab" aria-labelledby="mechanical-title">
+        <div class="section-heading"><div><span class="eyebrow">MECHANICS / 04</span><h2 id="mechanical-title">Mechanical and thermal laboratory</h2></div><span class="state-tag state-implemented">IMPLEMENTED · EQUATION</span></div>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>Rotational mechanical power</h3>
+            <form id="mechanical-power-form" class="mini-form">
+              <label class="field-control"><span>Torque T <abbr title="newton metres">N·m</abbr></span><input name="torque" type="number" step="any" required placeholder="Enter torque"></label>
+              <label class="field-control"><span>Angular speed ω <abbr title="radians per second">rad/s</abbr></span><input name="angular-speed" type="number" step="any" required placeholder="Enter angular speed"></label>
+              <button class="button button-primary" type="submit">Calculate mechanical power</button>
+            </form>
+            <output id="mechanical-power-result" class="trace-output" aria-live="polite">No calculation yet. No shaft load or bearing-loss model is implied.</output>
+            <p class="equation">P<sub>mech</sub> = Tω</p>
+          </article>
+          <article class="module-panel">
+            <h3>Engineering analyses</h3>
+            <ul class="boundary-list"><li><span class="state-tag state-preview">DESIGN PREVIEW</span>Shaft loading, bearing stations and friction inputs</li><li><span class="state-tag state-unavailable">UNAVAILABLE</span>Stress / deformation FEM</li><li><span class="state-tag state-unavailable">UNAVAILABLE</span>Transient thermal field and cooling simulation</li></ul>
+            <p class="module-note">The equation calculator reports only Tω for the entered values. It does not infer bearing losses, stress, deformation or temperature distribution.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-section" id="materials-lab" aria-labelledby="materials-title">
+        <div class="section-heading"><div><span class="eyebrow">MATERIAL SCIENCE / 05</span><h2 id="materials-title">Materials and quantum research</h2></div><span class="state-tag state-preview">DESIGN PREVIEW</span></div>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>Permanent-magnet characterization</h3>
+            <p>Record material properties only when a datasheet, measurement or traceable database source is attached.</p>
+            <dl class="parameter-list"><div><dt>Remanence Bᵣ</dt><dd>Not supplied</dd></div><div><dt>Coercivity Hcj</dt><dd>Not supplied</dd></div><div><dt>Relative permeability μᵣ</dt><dd>Not supplied</dd></div><div><dt>Temperature coefficients</dt><dd>Not supplied</dd></div><div><dt>Demagnetization margin</dt><dd>Not evaluated</dd></div></dl>
+          </article>
+          <article class="module-panel">
+            <h3>Electronic-structure research</h3>
+            <span class="state-tag state-unavailable">UNAVAILABLE</span>
+            <p>DFT / quantum calculations are not connected. This area is reserved for material-scale properties such as electronic structure and magnetocrystalline anisotropy; it is not a direct solver for the macroscopic turbine.</p>
+            <p class="module-note">No material measurement, DFT output or demagnetization result is generated by this interface.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-section" id="electrical-control-lab" aria-labelledby="electrical-title">
+        <div class="section-heading"><div><span class="eyebrow">ELECTRICAL CONVERSION / 06</span><h2 id="electrical-title">Electrical and control laboratory</h2></div><span class="state-tag state-implemented">IMPLEMENTED · EQUATION</span></div>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>DC electrical power</h3>
+            <form id="electrical-power-form" class="mini-form">
+              <label class="field-control"><span>Voltage V <abbr title="volts">V</abbr></span><input name="voltage" type="number" step="any" required placeholder="Enter voltage"></label>
+              <label class="field-control"><span>Current I <abbr title="amperes">A</abbr></span><input name="current" type="number" step="any" required placeholder="Enter current"></label>
+              <button class="button button-primary" type="submit">Calculate DC power</button>
+            </form>
+            <output id="electrical-power-result" class="trace-output" aria-live="polite">No calculation yet. No converter efficiency is assumed.</output>
+            <p class="equation">P<sub>DC</sub> = VI</p>
+          </article>
+          <article class="module-panel">
+            <h3>Conversion chain</h3>
+            <ol class="chain-list"><li>PMSG electrical terminals</li><li>Rectifier</li><li>DC link</li><li>DC/DC converter</li><li>MPPT operating-point controller</li><li>Electrical load</li></ol>
+            <p class="module-note">MPPT controls the operating point of the energy conversion system. Permanent-magnet orientation is a design-time variable, not an MPPT control input.</p>
+            <div class="capability-strip"><span class="state-tag state-unavailable">UNAVAILABLE</span><span>Switching converter, PMSG transient model, closed-loop MPPT and load dynamics are not exposed as web solvers.</span></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="module-section" id="system-integration-lab" aria-labelledby="integration-title">
+        <div class="section-heading"><div><span class="eyebrow">WHOLE-SYSTEM ACCOUNTING / 07</span><h2 id="integration-title">System integration and energy balance</h2></div><span class="state-tag state-preview">DESIGN PREVIEW</span></div>
+        <ol class="energy-chain"><li>Wind input</li><li>Aerodynamic conversion</li><li>Mechanical transmission</li><li>Magnetic gear</li><li>Generator</li><li>Power electronics</li><li>Useful load</li></ol>
+        <div class="capability-strip"><span class="state-tag state-unavailable">UNAVAILABLE</span><span>There is no coupled system operating point or traceable subsystem-loss dataset. Therefore total system efficiency and net electrical output are intentionally not displayed.</span></div>
+        <p class="module-note">The magnetic gear transfers power and changes the torque–speed relationship; it is not an energy source. Losses must be assigned once at their physical subsystem boundary to avoid double counting.</p>
+      </section>
+
+      <section class="module-section" id="calculation-trace-lab" aria-labelledby="trace-title">
+        <div class="section-heading"><div><span class="eyebrow">REPRODUCIBILITY / 08</span><h2 id="trace-title">Calculation trace and scientific analysis</h2></div><span class="state-tag state-connected">CONNECTED · FIELD &amp; HALBACH APIs</span></div>
+        <div class="module-grid">
+          <article class="module-panel">
+            <h3>Connected scientific calculation paths</h3>
+            <ul class="boundary-list"><li><span class="state-tag state-connected">CONNECTED</span>Finite-prism field samples — inputs, model ID, field components, grid, reproducibility metadata and input hash are returned by the field API.</li><li><span class="state-tag state-connected">CONNECTED</span>Halbach ring evaluation — baseline, bounded local-search candidate, objective metadata and input hash are returned by the Halbach API.</li></ul>
+            <p class="module-note">Open the Field Explorer or Halbach Designer to run a calculation. The returned JSON is the calculation record; no synthetic trace is added here.</p>
+            <a class="text-link" href="#field-lab">Open Field Explorer</a> · <a class="text-link" href="#halbach-lab">Open Halbach Designer</a>
+          </article>
+          <article class="module-panel">
+            <h3>Trace fields not universally available</h3>
+            <ul class="boundary-list"><li>Uncertainty propagation is not returned by these public browser endpoints.</li><li>Solver convergence history is not returned by the current bounded APIs.</li><li>Physical validation status remains distinct from software tests.</li><li>Torque, stress, thermal and converter traces require future subsystem APIs.</li></ul>
+            <p class="module-note">The API JSON exposes its own provenance fields. Missing fields are not fabricated to make the record appear complete.</p>
+          </article>
         </div>
       </section>
 

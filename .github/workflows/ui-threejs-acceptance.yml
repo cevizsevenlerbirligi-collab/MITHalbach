@@ -23,7 +23,15 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: python -m unittest discover -s tests -p 'test_web_assets.py' -v
       - run: node --check public/app.js && node --check public/laboratory-suite.js && node --input-type=module --check < public/three-scene.js && node --check public/wind-scene.js
-      - run: python -m http.server 4173 --directory public > /tmp/mithalbach-http.log 2>&1 &
+      - name: Start static web server and wait until ready
+        run: |
+          python -m http.server 4173 --directory public > /tmp/mithalbach-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/mithalbach-http.log
+          exit 1
       - run: node tests/ui-webgl-smoke.mjs
         env: { BASE_URL: "http://127.0.0.1:4173" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -31,5 +39,5 @@ jobs:
         with:
           name: mithalbach-threejs-viewport-acceptance
           path: artifacts/screenshots/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
