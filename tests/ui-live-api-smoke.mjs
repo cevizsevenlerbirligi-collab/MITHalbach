@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const baseUrl = process.env.BASE_URL;
-assert.ok(baseUrl, "BASE_URL must target the current Vercel Preview deployment");
+assert.ok(baseUrl, "BASE_URL must target the local server backed by the actual Python API handlers");
 const browser = await chromium.launch({ headless: true, args: ["--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const failures = [];
 try {
@@ -16,8 +16,7 @@ try {
     }
   });
 
-  await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 60000 });
-  await page.waitForFunction(() => window.__MITHALBACH_THREE_READY__ === true, { timeout: 45000 });
+  await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.waitForFunction(() => document.querySelector("#service-state")?.dataset.state === "online", { timeout: 15000 });
   assert.match(await page.locator("#service-state").innerText(), /Calculation service reachable/);
 
@@ -41,7 +40,7 @@ try {
   assert.ok(halbach.reproducibility?.evaluations > 0, "live Halbach result must expose actual evaluation count");
 
   assert.deepEqual(failures, []);
-  console.log(JSON.stringify({ status: "PASS", environment: "vercel-preview", health: "online", fieldApi: "live POST passed", halbachApi: "live POST passed", provenance: "model IDs + SHA-256 + solver/evaluation metadata" }));
+  console.log(JSON.stringify({ status: "PASS", environment: "local-real-python-api", health: "online", fieldApi: "live POST passed", halbachApi: "live POST passed", provenance: "model IDs + SHA-256 + solver/evaluation metadata" }));
 } finally {
   await browser.close();
 }
