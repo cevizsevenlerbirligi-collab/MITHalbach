@@ -87,6 +87,7 @@ try{
  }
  assert.ok(Math.abs(actualBounds.tower.max[2]-actualBounds.nacelle.min[2])<.03,"tower mast must meet nacelle underside");
  const envelope=actualBounds.nacelle;
+ console.log("GEOMETRY_BOUNDS "+JSON.stringify(actualBounds));
  for(const name of ["cmgInner","cmgOuter","modulator","generator"]){
   const b=actualBounds[name];assert.ok(b, name+" bounds must exist");
   for(let axis=0;axis<3;axis++){
