@@ -23,7 +23,7 @@ try {
   await page.locator("#field-submit").click();
   await page.waitForFunction(() => ["success", "error"].includes(document.querySelector("#field-status")?.dataset.state), { timeout: 30000 });
   assert.equal(await page.locator("#field-status").getAttribute("data-state"), "success", await page.locator("#field-status").innerText());
-  const field = JSON.parse(await page.locator("#field-json").innerText());
+  const field = JSON.parse(await page.locator("#field-json").textContent());
   assert.ok(field.model_id, "live finite-prism endpoint must return a model ID");
   assert.match(field.input_sha256, /^[a-f0-9]{64}$/i, "live finite-prism endpoint must return an input hash");
   assert.equal(field.grid.field_B_T.length, 17, "live finite-prism endpoint must return the requested 17-row grid");
@@ -33,7 +33,7 @@ try {
   await page.locator("#halbach-submit").click();
   await page.waitForFunction(() => ["success", "error"].includes(document.querySelector("#halbach-status")?.dataset.state), { timeout: 30000 });
   assert.equal(await page.locator("#halbach-status").getAttribute("data-state"), "success", await page.locator("#halbach-status").innerText());
-  const halbach = JSON.parse(await page.locator("#halbach-json").innerText());
+  const halbach = JSON.parse(await page.locator("#halbach-json").textContent());
   assert.ok(halbach.model_id, "live Halbach endpoint must return a model ID");
   assert.match(halbach.input_sha256, /^[a-f0-9]{64}$/i, "live Halbach endpoint must return an input hash");
   assert.equal(halbach.optimized.magnetization_angles_rad.length, 6, "live Halbach endpoint must return six optimized magnetization angles");
