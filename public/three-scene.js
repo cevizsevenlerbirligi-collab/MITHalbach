@@ -99,10 +99,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   for(let i=0;i<12;i++){
     const a=i*Math.PI*2/12;
     const bolt=add(turbine,"HubFlangeBolt"+(i+1),new THREE.CylinderGeometry(.018,.018,.045,10),m.gold);
-    bolt.rotation.x=Math.PI/2;bolt.position.set(-4.39,.245*Math.cos(a),.05+.245*Math.sin(a));
+    bolt.rotation.z=Math.PI/2;bolt.position.set(-4.39,.245*Math.cos(a),.05+.245*Math.sin(a));
   }
   const hubCap=add(turbine,"AerodynamicSpinner",new THREE.ConeGeometry(.235,.62,48),m.shell);
-  hubCap.rotation.z=Math.PI/2;hubCap.position.set(-4.49,0,.05);
+  hubCap.rotation.z=Math.PI/2;hubCap.position.set(-4.70,0,.05);
   // Smooth, tapered conceptual blade: airfoil-like sections preserve a coherent chord/thickness hierarchy.
   function makeBladeGeometry(){
     const stations=[
