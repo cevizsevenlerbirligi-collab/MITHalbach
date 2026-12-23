@@ -180,6 +180,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     const a=i*Math.PI/2;
     const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.62,.090,.0336),i%2?m.cyan:m.gold,"DERIVED 4 pole positions from 2 source pole pairs; REPRESENTATIVE magnet solid geometry");
     pm.position.set(0,.6468*Math.cos(a),.6468*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    pm.userData.magnetizationVector=null;pm.userData.magnetizationStatus="UNRESOLVED: source does not specify absolute vector or angular phase";pm.userData.polePositionIndex=i;
   }
   for(let i=0;i<7;i++){
     const a=i*Math.PI*2/7;
@@ -190,6 +191,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     const a=i*Math.PI*2/10;
     const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.62,.058,.0336),i%2?m.blue:m.cyan,"DERIVED 10 pole positions from 5 source pole pairs; REPRESENTATIVE magnet solid");
     pm.position.set(0,.7644*Math.cos(a),.7644*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    pm.userData.magnetizationVector=null;pm.userData.magnetizationStatus="UNRESOLVED: source does not specify absolute vector or angular phase";pm.userData.polePositionIndex=i;
   }
   ringX(outer,"OuterRotorBackIron",.8148,.0252,m.dark,"CLASS_C_PRELIMINARY_RADIUS; OUTER SURFACE NORMALIZED TO 100 MM REFERENCE");
   // Axial end cheeks visually tie each rotor into a rigid assembly.
@@ -278,7 +280,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   function animate(now){
     if(!playing){frame=0;return;}
     if(!last)last=now; const dt=Math.min((now-last)/1000,.05); last=now;
-    blades.rotation.x+=dt*.38*speed; inner.rotation.x+=dt*.46*speed; outer.rotation.x-=dt*.18*speed; genRotor.rotation.x+=dt*.62*speed;
+    blades.rotation.x+=dt*.38*speed; inner.rotation.x+=dt*.46*speed; outer.rotation.x-=dt*.184*speed; genRotor.rotation.x+=dt*.62*speed;
     draw(); frame=requestAnimationFrame(animate);
   }
   function setPlaying(next){
