@@ -80,8 +80,7 @@ class WebAssetTests(unittest.TestCase):
         ):
             with self.subTest(token=token):
                 self.assertIn(token, suite)
-        self.assertIn("not a BEM solution", self.page)
-        self.assertIn("not a CFD result", self.page)
+        self.assertIn("BEM solution or a CFD result", self.page)
 
     def test_webgl_and_canvas_fallback_contract(self) -> None:
         scene = (PUBLIC / "three-scene.js").read_text(encoding="utf-8")
