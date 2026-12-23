@@ -76,7 +76,7 @@ try{
  assert.ok(Math.abs(dims.cmg.innerAirGap-.0084)<1e-9,"1 mm inner air gap must use the 100 mm reference normalization");
  assert.ok(Math.abs(dims.cmg.outerAirGap-.0084)<1e-9,"1 mm outer air gap must use the 100 mm reference normalization");
  assert.ok(Math.abs(dims.cmg.innerMagnetRadialThickness-.0336)<1e-9&&Math.abs(dims.cmg.outerMagnetRadialThickness-.0336)<1e-9,"both PM radial thicknesses must represent 4 mm");
- assert.ok(Math.abs(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2-(dims.cmg.outerBackIronCenterRadius-.0126)-.0084)<1e-6,"outer air gap must separate outer PM from back iron");
+ assert.ok(Math.abs(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2-(dims.cmg.outerBackIronCenterRadius-.0252)-.0084)<1e-6,"outer air gap must separate outer PM from back iron");
  assert.equal(dims.cmg.modulatorFixedSpeedRatio,-2.5,"fixed-modulator kinematic ratio must be -2.5");
  assert.equal(dims.cmg.classification.modulatorToothRadialThickness[0],"C");
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("HAWTHub").geometry.type),"CylinderGeometry","hub must be a cylindrical hub, not a sphere");
