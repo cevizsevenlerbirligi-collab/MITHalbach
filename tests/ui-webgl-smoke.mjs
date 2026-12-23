@@ -77,6 +77,9 @@ try{
  const rotorRimBounds=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getBounds("GeneratorRotorRim"));
  assert.ok(rotorRimBounds,"generator rotor rim must exist");
  assert.ok(Math.abs((rotorRimBounds.min[0]+rotorRimBounds.max[0])/2-1.79)<.01,"generator rotor rim must be centered on rotor core axial station");
+ // Freeze illustrative rotor motion before world-space bounds checks; this keeps AABB assertions deterministic.
+ await page.locator("#scene-play").click();
+ assert.equal(await page.locator("#scene-play").getAttribute("aria-label"),"Play illustrative animation");
  const actualBounds=await page.evaluate(()=>{
   const api=window.__MITHALBACH_SCENE__;
   return {nacelle:api.getBounds("NacelleEnvelope"),cmgInner:api.getBounds("CMGInnerRotor"),cmgOuter:api.getBounds("CMGOuterRotor"),modulator:api.getBounds("CMGModulator"),generator:api.getBounds("Generator"),shaft:api.getBounds("MainDriveShaft"),genRotor:api.getBounds("GeneratorRotorCore"),tower:api.getBounds("TowerMast")};
@@ -87,7 +90,6 @@ try{
  }
  assert.ok(Math.abs(actualBounds.tower.max[2]-actualBounds.nacelle.min[2])<.03,"tower mast must meet nacelle underside");
  const envelope=actualBounds.nacelle;
- console.log("GEOMETRY_BOUNDS "+JSON.stringify(actualBounds));
  for(const name of ["cmgInner","cmgOuter","modulator","generator"]){
   const b=actualBounds[name];assert.ok(b, name+" bounds must exist");
   for(let axis=0;axis<3;axis++){
