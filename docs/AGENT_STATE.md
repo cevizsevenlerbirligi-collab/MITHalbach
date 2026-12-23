@@ -367,3 +367,23 @@ data and executable FEM dependencies are available.
 - Calibration, real transfer, independent measurement validation, nonlinear
   material response and real experimental inverse-design success remain
   BLOCKED/UNVALIDATED. This implementation is numerical simulation only.
+
+
+### 2026-12-23 — Final virtual laboratory UI integration
+
+- Created the user-authorized working branch `ui/final-virtual-laboratory-20261223`
+  from mechanical geometry HEAD `07776ef1c1e9a55e696a87a813614759e4c5fecb`.
+- Kept the existing static HTML/CSS/JavaScript + Three.js + Vercel Python API
+  architecture; no framework migration or scientific engine replacement.
+- Added navigable Magnetic Gear, Fluid Dynamics, Mechanical/Thermal, Materials/
+  Quantum, Electrical/Control, System Integration and Calculation Trace workspaces.
+- Added transparent IMPLEMENTED / CONNECTED / DESIGN PREVIEW / UNAVAILABLE
+  states. Only the existing field and Halbach endpoints are marked connected.
+- Added auditable equation-only browser calculators for incident wind power,
+  rotational mechanical power, DC terminal power and ideal CMG kinematics.
+  These calculators do not claim BEM, CFD, FEM, torque, converter, MPPT or
+  coupled system solutions. System efficiency remains withheld.
+- Added browser smoke assertions for navigation, module presence and the four
+  equation calculators. Test execution and responsive screenshots remain to be
+  verified in a browser-capable runner; GitHub API access alone cannot report a
+  local working-tree status or produce screenshots.
