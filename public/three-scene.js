@@ -46,7 +46,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     rotor:{hubRadius:0.29,hubAxialLength:0.58,bladeSpan:2.25,bladeCount:3,bladeSpacingDeg:120,bladeRootChord:0.42,bladeTipChord:0.09,bladeRootThicknessRatio:0.20,bladeTipThicknessRatio:0.10,rootBlendRadius:0.22,spinnerLength:0.62,hubBoltCount:12},
     designRatios:{rotorDiameter:5.18,nacelleLengthToRotorDiameter:6.8/5.18,nacelleHeightToRotorDiameter:2.1/5.18,towerLengthToRotorDiameter:5.17/5.18,shaftDiameterToRotorDiameter:0.21/5.18,generatorActiveLengthToNacelleLength:1.22/6.8,basis:"normalized concept proportions; not a universal wind-turbine standard or validated CAD"},
     mainShaft:{length:4.05,radius:0.105,axis:"X",centerZ:0.05,bearingStations:[-3.2,-1.0],bearingHousingOuterRadius:0.26},
-    cmg:{referenceOuterRadiusMm:100,sceneUnitsPerMm:0.0084,innerBackIronOuterRadius:0.6216,innerMagnetCenterRadius:0.6468,innerMagnetRadialThickness:0.0336,innerAirGap:0.0084,modulatorToothCenterRadius:0.7056,modulatorRadialThickness:0.0672,outerAirGap:0.0084,outerMagnetCenterRadius:0.7644,outerMagnetRadialThickness:0.0336,outerBackIronCenterRadius:0.8148,outerBackIronRadialThickness:0.0504,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,referenceInnerPolePairs:2,referenceOuterPolePairs:5,modulatorFixedSpeedRatio:-2.5,radialNesting:"inner back iron → 4 mm inner PM → 1 mm inner gap → 8 mm modulator → 1 mm outer gap → 4 mm outer PM → outer back iron",classification:{outerRadius:"A: 100 mm reference",magnetThickness:"A: 4 mm reference",airGaps:"A: 1 mm reference each",modulatorToothRadialThickness:"C: 8 mm illustrative design assumption",ringRadii:"C: preliminary geometric closure; not source-verified"}},
+    cmg:{referenceOuterRadiusMm:100,sceneUnitsPerMm:0.0084,innerBackIronOuterRadius:0.6300,innerBackIronRadialThickness:0.0504,innerMagnetCenterRadius:0.6468,innerMagnetRadialThickness:0.0336,innerAirGap:0.0084,modulatorToothCenterRadius:0.7056,modulatorRadialThickness:0.0672,outerAirGap:0.0084,outerMagnetCenterRadius:0.7644,outerMagnetRadialThickness:0.0336,outerBackIronCenterRadius:0.8106,outerBackIronRadialThickness:0.0588,innerMagnetPositions:4,outerMagnetPositions:10,modulatorSegments:7,axialActiveLength:0.62,referenceInnerPolePairs:2,referenceOuterPolePairs:5,modulatorFixedSpeedRatio:-2.5,radialNesting:"inner back iron → 4 mm inner PM → 1 mm inner gap → 8 mm modulator → 1 mm outer gap → 4 mm outer PM → outer back iron",classification:{outerRadius:"A: 100 mm reference",magnetThickness:"A: 4 mm reference",airGaps:"A: 1 mm reference each",modulatorToothRadialThickness:"C: 8 mm illustrative design assumption",ringRadii:"C: preliminary geometric closure; not source-verified"}},
     generator:{axialMin:1.10,axialMax:2.48,statorActiveLength:1.22,rotorActiveLength:1.02,airGap:0.10,outerRadius:0.62,rotorCoreRadius:0.29}
   };
   const material=(color,metalness=.65,roughness=.32,extra={})=>new THREE.MeshStandardMaterial({color,metalness,roughness,...extra});
@@ -184,7 +184,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   const inner=makeGroup("CMGInnerRotor","SOURCE-BASED topology: 2 inner pole pairs; DERIVED 4 pole positions; REPRESENTATIVE dimensions"); inner.position.z=.05;
   const outer=makeGroup("CMGOuterRotor","SOURCE-BASED topology: 5 outer pole pairs; DERIVED 10 pole positions; REPRESENTATIVE dimensions"); outer.position.z=.05;
   const modulator=makeGroup("CMGModulator","SOURCE-BASED topology: 7 modulator segments; REPRESENTATIVE tooth geometry and dimensions"); modulator.position.z=.05;
-  ringX(inner,"InnerRotorBackIron",.5964,.0252,m.blue,"CLASS_C_PRELIMINARY_RADIUS; REFERENCE OUTER RADIUS NORMALIZATION");
+  ringX(inner,"InnerRotorBackIron",.6048,.0252,m.blue,"CLASS_C_PRELIMINARY_RADIUS; REFERENCE OUTER RADIUS NORMALIZATION");
   cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2;
@@ -203,12 +203,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
     pm.rotation.x=a;
     pm.userData.magnetizationVector=null;pm.userData.magnetizationStatus="UNRESOLVED: source does not specify absolute vector or angular phase";pm.userData.polePositionIndex=i;
   }
-  ringX(outer,"OuterRotorBackIron",.8148,.0252,m.dark,"CLASS_C_PRELIMINARY_RADIUS; OUTER SURFACE NORMALIZED TO 100 MM REFERENCE");
+  ringX(outer,"OuterRotorBackIron",.8106,.0294,m.dark,"CLASS_C_PRELIMINARY_RADIUS; OUTER SURFACE NORMALIZED TO 100 MM REFERENCE");
   // Axial end cheeks visually tie each rotor into a rigid assembly.
-  ringX(inner,"InnerRotorEndCheekFront",.6216,.018,m.steel).position.x=-.34;
-  ringX(inner,"InnerRotorEndCheekRear",.6216,.018,m.steel).position.x=.34;
-  ringX(outer,"OuterRotorEndCheekFront",.8148,.018,m.steel).position.x=-.39;
-  ringX(outer,"OuterRotorEndCheekRear",.8148,.018,m.steel).position.x=.39;
+  ringX(inner,"InnerRotorEndCheekFront",.6048,.018,m.steel).position.x=-.34;
+  ringX(inner,"InnerRotorEndCheekRear",.6048,.018,m.steel).position.x=.34;
+  ringX(outer,"OuterRotorEndCheekFront",.8106,.018,m.steel).position.x=-.39;
+  ringX(outer,"OuterRotorEndCheekRear",.8106,.018,m.steel).position.x=.39;
 
   const generator=makeGroup("Generator"); generator.position.z=.05;
   ringX(generator,"GeneratorStatorFrontRim",.54,.08,m.dark).position.x=1.18;
