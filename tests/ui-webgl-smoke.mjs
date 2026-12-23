@@ -126,7 +126,7 @@ try{
  assert.ok(dims.rotor.bladeRootChord>dims.rotor.bladeTipChord,"blade chord must taper toward the tip");
  assert.ok(dims.rotor.bladeRootThicknessRatio>=dims.rotor.bladeTipThicknessRatio,"blade thickness ratio must not increase toward the tip");
  const bladeBounds=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getBounds("HAWTBlade1"));
- assert.ok(bladeBounds&&bladeBounds.max[1]-bladeBounds.min[1]>2,"blade geometry must span the declared rotor radius");
+ assert.ok(bladeBounds&&Math.hypot(bladeBounds.max[1]-bladeBounds.min[1],bladeBounds.max[2]-bladeBounds.min[2])>2,"blade geometry must span the declared rotor radius in the transverse plane");
  const ratios=await page.evaluate(()=>window.__MITHALBACH_SCENE__.getDesignRatios());
  assert.ok(ratios.nacelleLengthToRotorDiameter>1&&ratios.nacelleHeightToRotorDiameter>0,"normalized concept ratios must be exposed");
  assert.ok(Math.abs(dims.tower.hubHeight/dims.designRatios.rotorDiameter-1)<.01,"tower hub height must be approximately one rotor diameter in this concept layout");
