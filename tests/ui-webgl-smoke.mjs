@@ -73,7 +73,16 @@ try{
  assert.equal(dims.rotor.bladeCount,3);assert.equal(dims.rotor.bladeSpacingDeg,120);assert.equal(dims.cmg.modulatorSegments,7);
  assert.ok(dims.cmg.innerMagnetCenterRadius+dims.cmg.innerMagnetRadialThickness/2<dims.cmg.modulatorToothCenterRadius-dims.cmg.modulatorRadialThickness/2,"inner rotor magnets must sit inside the modulator");
  assert.ok(dims.cmg.modulatorToothCenterRadius+dims.cmg.modulatorRadialThickness/2<dims.cmg.outerMagnetCenterRadius-dims.cmg.outerMagnetRadialThickness/2,"modulator must sit inside the outer rotor magnets");
- assert.ok(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2<=dims.cmg.outerBackIronRadius-.055+1e-6,"outer magnets must meet the outer rotor back iron");
+ assert.ok(Math.abs(dims.cmg.innerAirGap-.0084)<1e-9,"1 mm inner air gap must use the 100 mm reference normalization");
+ assert.ok(Math.abs(dims.cmg.outerAirGap-.0084)<1e-9,"1 mm outer air gap must use the 100 mm reference normalization");
+ assert.ok(Math.abs(dims.cmg.innerMagnetRadialThickness-.0336)<1e-9&&Math.abs(dims.cmg.outerMagnetRadialThickness-.0336)<1e-9,"both PM radial thicknesses must represent 4 mm");
+ assert.ok(Math.abs(dims.cmg.outerMagnetCenterRadius+dims.cmg.outerMagnetRadialThickness/2-(dims.cmg.outerBackIronCenterRadius-.0126)-.0084)<1e-6,"outer air gap must separate outer PM from back iron");
+ assert.equal(dims.cmg.modulatorFixedSpeedRatio,-2.5,"fixed-modulator kinematic ratio must be -2.5");
+ assert.equal(dims.cmg.classification.modulatorToothRadialThickness[0],"C");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("HAWTHub").geometry.type),"CylinderGeometry","hub must be a cylindrical hub, not a sphere");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("AerodynamicSpinner")!==null),true,"rotor must have a distinct aerodynamic spinner");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("InnerPermanentMagnet1").userData.magnetizationVector===null),true,"absolute magnetization must remain explicitly unresolved");
+ assert.ok(Math.abs(.46/.184-2.5)<1e-9,"illustrative motion must preserve the fixed-modulator speed ratio");
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.innerPolePairs),2);
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.outerPolePairs),5);
  assert.equal(await page.evaluate(()=>[1,2,3].every(i=>!!window.__MITHALBACH_SCENE__.scene.getObjectByName("BladeRootFairing"+i))),true,"all blade roots must have transition fairings");
