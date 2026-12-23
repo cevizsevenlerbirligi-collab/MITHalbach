@@ -39,3 +39,16 @@ The first post-repair workflow run exposed a false-negative in the newly written
 ## Preservation
 
 No scientific Python engine, finite-prism field calculation, CMG electromagnetic solver, Halbach optimization algorithm, research dataset, `main` branch, or Production deployment was changed by this UI repair.
+
+## Final acceptance result
+
+The complete workflow subsequently passed on commit `c9146a2364435ba27a23994468b31f406f58f63b`:
+
+- GitHub Actions run: [51420484057](https://github.com/cevizsevenlerbirligi-collab/MITHalbach/actions/runs/51420484057)
+- Static web asset tests: 5 passed.
+- JavaScript syntax checks: passed.
+- Browser acceptance: WebGL2 and Canvas fallback passed; navigation, form controls, assembly/X-Ray/Magnetic/Exploded modes, orbit/zoom/pan/reset passed.
+- Live Python backend integration: finite-prism field POST and Halbach optimization POST passed with model IDs, input SHA-256 values and solver/evaluation provenance.
+- Screenshot artifact: `mithalbach-threejs-viewport-acceptance` (artifact ID `17700425636`), containing exactly 1440×900, 1280×800 and 1024×768 PNGs.
+
+The Vercel Preview deployment for this branch is READY. Its `/api/health` endpoint returns HTTP 200. The health response intentionally reports `scientific_engine: not_executed`; actual scientific calculation verification is provided by the live POST integration tests above, not by the health endpoint.
