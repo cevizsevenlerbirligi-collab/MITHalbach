@@ -34,6 +34,21 @@ jobs:
           exit 1
       - run: node tests/ui-webgl-smoke.mjs
         env: { BASE_URL: "http://127.0.0.1:4173" }
+      - name: Wait for Vercel Preview and verify live scientific APIs
+        env:
+          BASE_URL: "https://mithalbach-git-ui-final-virtua-e44570-cevizsevenlerbirligi-3398.vercel.app"
+        run: |
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --show-error --max-time 5 "$BASE_URL/api/health" > /tmp/mithalbach-preview-health.json 2>/dev/null; then
+              if grep -q '"status":"ok"' /tmp/mithalbach-preview-health.json; then
+                node tests/ui-live-api-smoke.mjs
+                exit $?
+              fi
+            fi
+            sleep 2
+          done
+          echo "Vercel Preview health endpoint did not become ready."
+          exit 1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
