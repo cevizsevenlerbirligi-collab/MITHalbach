@@ -70,6 +70,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   function ringX(parent,name,r,t,mat,source="ILLUSTRATIVE_GEOMETRY"){
     const g=new THREE.TorusGeometry(r,t,14,64); g.rotateY(Math.PI/2); return add(parent,name,g,mat,source);
   }
+  // True annular-sector solid extruded along the common X drivetrain axis.
+  function annularSectorX(rInner,rOuter,halfAngle,axialLength,segments=16){
+    const shape=new THREE.Shape();
+    const point=(r,a)=>new THREE.Vector2(-r*Math.sin(a),r*Math.cos(a));
+    for(let i=0;i<=segments;i++){const a=-halfAngle+2*halfAngle*i/segments,p=point(rOuter,a);if(i===0)shape.moveTo(p.x,p.y);else shape.lineTo(p.x,p.y);}
+    for(let i=segments;i>=0;i--){const a=-halfAngle+2*halfAngle*i/segments,p=point(rInner,a);shape.lineTo(p.x,p.y);}
+    shape.closePath();
+    const g=new THREE.ExtrudeGeometry(shape,{depth:axialLength,bevelEnabled:false,curveSegments:segments,steps:1});
+    g.rotateY(Math.PI/2);g.translate(-axialLength/2,0,0);g.computeVertexNormals();return g;
+  }
 
   // Coordinate convention: X drivetrain, Y lateral, Z vertical.
   const ground=add(root,"GroundReference",new THREE.PlaneGeometry(24,12),material(0x0b1723,.05,.92));
@@ -178,19 +188,19 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   cylX(inner,"InnerRotorHub",0,.62,.14,m.steel,28);
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2;
-    const pm=add(inner,"InnerPermanentMagnet"+(i+1),new THREE.BoxGeometry(.62,.090,.0336),i%2?m.cyan:m.gold,"DERIVED 4 pole positions from 2 source pole pairs; REPRESENTATIVE magnet solid geometry");
-    pm.position.set(0,.6468*Math.cos(a),.6468*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    const pm=add(inner,"InnerPermanentMagnet"+(i+1),annularSectorX(.6300,.6636,Math.PI/4*.82,.62,18),m.cyan,"DERIVED 4 pole positions from 2 source pole pairs; REPRESENTATIVE magnet solid geometry");
+    pm.rotation.x=a;
     pm.userData.magnetizationVector=null;pm.userData.magnetizationStatus="UNRESOLVED: source does not specify absolute vector or angular phase";pm.userData.polePositionIndex=i;
   }
   for(let i=0;i<7;i++){
     const a=i*Math.PI*2/7;
-    const tooth=add(modulator,"ModulatorTooth"+(i+1),new THREE.BoxGeometry(.62,.060,.0672),m.steel,"SOURCE-BASED 7-segment count; REPRESENTATIVE tooth solid");
-    tooth.position.set(0,.7056*Math.cos(a),.7056*Math.sin(a)); tooth.rotation.x=a+Math.PI/2;
+    const tooth=add(modulator,"ModulatorTooth"+(i+1),annularSectorX(.6720,.7392,Math.PI/7*.70,.62,14),m.steel,"SOURCE-BASED 7-segment count; REPRESENTATIVE tooth solid");
+    tooth.rotation.x=a;
   }
   for(let i=0;i<10;i++){
     const a=i*Math.PI*2/10;
-    const pm=add(outer,"OuterPermanentMagnet"+(i+1),new THREE.BoxGeometry(.62,.058,.0336),i%2?m.blue:m.cyan,"DERIVED 10 pole positions from 5 source pole pairs; REPRESENTATIVE magnet solid");
-    pm.position.set(0,.7644*Math.cos(a),.7644*Math.sin(a)); pm.rotation.x=a+Math.PI/2;
+    const pm=add(outer,"OuterPermanentMagnet"+(i+1),annularSectorX(.7476,.7812,Math.PI/10*.82,.62,12),m.blue,"DERIVED 10 pole positions from 5 source pole pairs; REPRESENTATIVE magnet solid");
+    pm.rotation.x=a;
     pm.userData.magnetizationVector=null;pm.userData.magnetizationStatus="UNRESOLVED: source does not specify absolute vector or angular phase";pm.userData.polePositionIndex=i;
   }
   ringX(outer,"OuterRotorBackIron",.8148,.0252,m.dark,"CLASS_C_PRELIMINARY_RADIUS; OUTER SURFACE NORMALIZED TO 100 MM REFERENCE");
