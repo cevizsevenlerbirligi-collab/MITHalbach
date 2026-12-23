@@ -87,7 +87,6 @@ try{
  }
  assert.ok(Math.abs(actualBounds.tower.max[2]-actualBounds.nacelle.min[2])<.03,"tower mast must meet nacelle underside");
  const envelope=actualBounds.nacelle;
- console.log("GEOMETRY_BOUNDS "+JSON.stringify(actualBounds));
  for(const name of ["cmgInner","cmgOuter","modulator","generator"]){
   const b=actualBounds[name];assert.ok(b, name+" bounds must exist");
   for(let axis=0;axis<3;axis++){
@@ -180,7 +179,9 @@ try{
  for(const size of [{width:1440,height:900},{width:1280,height:800},{width:1024,height:768}]){
   await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
   await page.setViewportSize(size);await page.waitForTimeout(250);
-  await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png",fullPage:true});
+  const screenshot=await page.screenshot({path:"artifacts/screenshots/home-"+size.width+"x"+size.height+".png",fullPage:false});
+  assert.equal(screenshot.readUInt32BE(16),size.width,"screenshot pixel width must match viewport "+size.width);
+  assert.equal(screenshot.readUInt32BE(20),size.height,"screenshot pixel height must match viewport "+size.height);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
  }
  assert.deepEqual(errors,[]);
