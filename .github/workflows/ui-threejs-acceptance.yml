@@ -1,5 +1,6 @@
 name: threejs-webgl2-ui-acceptance
 on:
+  workflow_dispatch:
   push:
     branches: [ui/threejs-webgl2-homepage-20261222, ui/final-virtual-laboratory-20261223]
   pull_request:
