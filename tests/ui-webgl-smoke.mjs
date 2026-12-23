@@ -83,6 +83,12 @@ try{
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("HAWTHub").geometry.type),"CylinderGeometry","hub must be a cylindrical hub, not a sphere");
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("AerodynamicSpinner")!==null),true,"rotor must have a distinct aerodynamic spinner");
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("InnerPermanentMagnet1").userData.magnetizationVector===null),true,"absolute magnetization must remain explicitly unresolved");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("InnerPermanentMagnet1").geometry.type),"ExtrudeGeometry","inner PM must be a curved annular sector, not a rectangular block");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("ModulatorTooth1").geometry.type),"ExtrudeGeometry","modulator poles must be curved sector solids");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("OuterPermanentMagnet1").geometry.type),"ExtrudeGeometry","outer PM must be a curved annular sector");
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("CMGInnerRotor").children.filter(o=>o.name.startsWith("InnerPermanentMagnet")).length),4);
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("CMGOuterRotor").children.filter(o=>o.name.startsWith("OuterPermanentMagnet")).length),10);
+ assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.scene.getObjectByName("CMGModulator").children.filter(o=>o.name.startsWith("ModulatorTooth")).length),7);
  assert.ok(Math.abs(.46/.184-2.5)<1e-9,"illustrative motion must preserve the fixed-modulator speed ratio");
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.innerPolePairs),2);
  assert.equal(await page.evaluate(()=>window.__MITHALBACH_SCENE__.provenance.sourceBased.outerPolePairs),5);
