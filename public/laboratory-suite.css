@@ -64,3 +64,17 @@
   .module-panel { padding:14px; }
   .energy-chain { grid-template-columns:1fr 1fr; }
 }
+
+
+/* Keep the calculation-scope list inside narrow module panels. */
+@media (max-width: 980px) {
+  .boundary-list li {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .boundary-list li > * {
+    min-width: 0;
+  }
+}
