@@ -2,7 +2,7 @@ name: threejs-webgl2-ui-acceptance
 on:
   workflow_dispatch:
   push:
-    branches: [ui/threejs-webgl2-homepage-20261222, ui/final-virtual-laboratory-20261223]
+    branches: [ui/threejs-webgl2-homepage-20261222, ui/final-virtual-laboratory-20261223, fix/mobile-boundary-list-overflow-20261225]
   pull_request:
     branches: [main]
     paths: ["public/**","tests/**",".github/workflows/ui-threejs-acceptance.yml"]
