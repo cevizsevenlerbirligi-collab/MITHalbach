@@ -187,6 +187,11 @@ try{
   assert.equal(screenshot.readUInt32BE(20),size.height,"screenshot pixel height must match viewport "+size.height);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
  }
+ for(const size of [{width:980,height:844},{width:768,height:844},{width:390,height:844},{width:360,height:800},{width:320,height:720}]){
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await page.setViewportSize(size);await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,"horizontal overflow "+size.width);
+ }
  assert.deepEqual(errors,[]);
  const fallbackPage=await browser.newPage({viewport:{width:1280,height:800}});
  fallbackPage.on("pageerror",e=>errors.push("fallback: "+e.message));
