@@ -78,3 +78,15 @@
     min-width: 0;
   }
 }
+
+
+/* The live XY probe needs a compact two-column layout at tablet widths. */
+@media (max-width: 980px) {
+  .probe-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .probe-controls > strong,
+  #probe-status {
+    grid-column: 1 / -1;
+  }
+}
